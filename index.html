@@ -624,7 +624,9 @@ function paintBand(){
   const w=band.clientWidth,bh=band.clientHeight,h=bc.clientHeight;if(!w||!h||!C.ink)return;
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
-  SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus),S=spe(),bw=2+focus;
+  SP=w<500?11:14;const cx=w/2,base=h-8,S=spe(),bw=2+focus;let maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus);
+  if(focus>0){const gs=document.querySelector('#dgrip span'),roof=gs?gs.getBoundingClientRect().bottom-bc.getBoundingClientRect().top+30:0; // held, the scale grows up but its name stays clear of the deck handle
+    maxH=Math.max((bh-22)*(.5+.5*rise),Math.min(maxH,base-16-roof))}
   if(!stations.length){paintSeek(w,h,cx,base,maxH);return}
   if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
   const N=stations.length||1,first=Math.max(0,Math.floor(pos-cx/S)-1),last=Math.min(list.length-1,Math.ceil(pos+cx/S)+1);
