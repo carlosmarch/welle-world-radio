@@ -34,8 +34,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight"
 .brand{position:absolute;left:12px;top:10px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;gap:12px;align-items:baseline;pointer-events:none}
 .brand b{font-weight:600;font-size:20px;letter-spacing:-.01em}
 .brand span{font-size:13px;color:var(--mute)}
-.beam{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;pointer-events:none;opacity:0;transition:opacity .35s ease;
-  background:linear-gradient(transparent,color-mix(in srgb,var(--or) 45%,transparent) 30%,color-mix(in srgb,var(--or) 45%,transparent) 70%,transparent);filter:blur(.4px)}
+.beam{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  background:color-mix(in srgb,var(--or) 30%,transparent)}
 .window.sliding .beam{opacity:1;transition-duration:.15s}
 .key{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#e9e7e1;
   background:radial-gradient(circle at 50% 35%,var(--keyhi),var(--key) 70%);box-shadow:0 2px 0 rgba(0,0,0,.25),inset 0 -2px 3px rgba(0,0,0,.25)}
@@ -402,7 +402,6 @@ function paintBand(){
     if(saved.some(z=>z.id===s.id)){bx.globalAlpha=1;bx.fillStyle=C.or;bx.beginPath();bx.arc(x+bw/2,base-hh-6,2.5,0,6.2832);bx.fill()}}
   const ntop=base-maxH-16;
   bx.globalAlpha=1;bx.fillStyle=C.or;bx.fillRect(Math.round(cx)-1.5,ntop,3,h-ntop);
-  bx.beginPath();bx.moveTo(cx-6,ntop);bx.lineTo(cx+6,ntop);bx.lineTo(cx,ntop+7);bx.fill();
   if(focus>.05&&tuned&&list.includes(tuned)){ // name rides on the needle while dragging
     bx.globalAlpha=focus;bx.font='500 14px "Inter Tight",sans-serif';bx.textAlign='center';
     const tw=Math.min(bx.measureText(tuned.name).width,w*.6),lx=Math.max(tw/2+8,Math.min(w-tw/2-8,cx));
