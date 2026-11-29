@@ -86,8 +86,8 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .row.c{min-height:46px}
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
-.menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(130%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-.menu.show{transform:none}
+.menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+.menu.show{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .mhead{padding:10px 12px 8px}.mhead b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mhead small{font-size:13px;color:var(--mute)}
 .mitem{display:block;width:100%;height:52px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;padding:0 12px;cursor:pointer}
 .mitem:hover,.mitem:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
@@ -107,6 +107,16 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .card small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .card.on{box-shadow:inset 0 0 0 2px var(--or)}
 .card.any b{color:var(--mute)}
+.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 8px 2px}
+.selchip{height:34px;padding:0 10px 0 14px;border:0;border-radius:17px;background:var(--ink);color:var(--bg);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;max-width:100%}
+.selchip span{opacity:.6;font-size:16px;line-height:1}
+.tune{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:17px;background:var(--or);color:#fff;font:600 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.tune:disabled{opacity:.4;cursor:default}
+.ftabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:12px 6px 6px}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{flex:none;position:relative;height:36px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
+.ftab.on{color:var(--ink);background:var(--sunk)}
+.ftab.has::after{content:"";position:absolute;top:7px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--or)}
 .step{display:flex;align-items:center;gap:10px;padding:14px 8px 2px}
 .step .flabel{font-size:15px}
 .scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -180,6 +190,10 @@ const audio=new Audio();audio.preload='none';
 
 /* ---------- sample data: fictional stations in real cities, with generated sound ---------- */
 const CITIES=[['Madrid','Spain',40.4,-3.7],['Valencia','Spain',39.47,-.38],['Barcelona','Spain',41.39,2.17],['Sevilla','Spain',37.39,-5.98],['Bilbao','Spain',43.26,-2.93],['Lisbon','Portugal',38.72,-9.14],['Porto','Portugal',41.15,-8.61],['Paris','France',48.86,2.35],['Lyon','France',45.76,4.84],['Marseille','France',43.3,5.37],['London','United Kingdom',51.51,-.13],['Manchester','United Kingdom',53.48,-2.24],['Dublin','Ireland',53.35,-6.26],['Amsterdam','Netherlands',52.37,4.9],['Brussels','Belgium',50.85,4.35],['Berlin','Germany',52.52,13.4],['Hamburg','Germany',53.55,9.99],['Munich','Germany',48.14,11.58],['Cologne','Germany',50.94,6.96],['Vienna','Austria',48.21,16.37],['Zurich','Switzerland',47.38,8.54],['Rome','Italy',41.9,12.5],['Milan','Italy',45.46,9.19],['Naples','Italy',40.85,14.27],['Copenhagen','Denmark',55.68,12.57],['Stockholm','Sweden',59.33,18.07],['Oslo','Norway',59.91,10.75],['Helsinki','Finland',60.17,24.94],['Warsaw','Poland',52.23,21.01],['Prague','Czechia',50.08,14.44],['Budapest','Hungary',47.5,19.04],['Athens','Greece',37.98,23.73],['Istanbul','Türkiye',41.01,28.98],['Bucharest','Romania',44.43,26.1],['Kyiv','Ukraine',50.45,30.52],['Cairo','Egypt',30.04,31.24],['Casablanca','Morocco',33.57,-7.59],['Lagos','Nigeria',6.52,3.38],['Dakar','Senegal',14.72,-17.47],['Nairobi','Kenya',-1.29,36.82],['Johannesburg','South Africa',-26.2,28.05],['Cape Town','South Africa',-33.92,18.42],['New York','United States',40.71,-74],['Chicago','United States',41.88,-87.63],['Los Angeles','United States',34.05,-118.24],['San Francisco','United States',37.77,-122.42],['Austin','United States',30.27,-97.74],['New Orleans','United States',29.95,-90.07],['Seattle','United States',47.61,-122.33],['Toronto','Canada',43.65,-79.38],['Montreal','Canada',45.5,-73.57],['Vancouver','Canada',49.28,-123.12],['Mexico City','Mexico',19.43,-99.13],['Havana','Cuba',23.11,-82.37],['Bogotá','Colombia',4.71,-74.07],['Lima','Peru',-12.05,-77.04],['Santiago','Chile',-33.45,-70.67],['Buenos Aires','Argentina',-34.6,-58.38],['São Paulo','Brazil',-23.55,-46.63],['Rio de Janeiro','Brazil',-22.91,-43.17],['Tokyo','Japan',35.68,139.69],['Osaka','Japan',34.69,135.5],['Seoul','South Korea',37.57,126.98],['Beijing','China',39.9,116.4],['Shanghai','China',31.23,121.47],['Hong Kong','China',22.32,114.17],['Bangkok','Thailand',13.76,100.5],['Singapore','Singapore',1.35,103.82],['Jakarta','Indonesia',-6.2,106.85],['Mumbai','India',19.08,72.88],['Delhi','India',28.61,77.21],['Dubai','United Arab Emirates',25.2,55.27],['Sydney','Australia',-33.87,151.21],['Melbourne','Australia',-37.81,144.96],['Auckland','New Zealand',-36.85,174.76]];
+const LANGS={Spain:['spanish'],Portugal:['portuguese'],France:['french'],'United Kingdom':['english'],Ireland:['english'],Netherlands:['dutch'],Belgium:['dutch','french'],Germany:['german'],Austria:['german'],Switzerland:['german','french'],Italy:['italian'],Denmark:['danish'],Sweden:['swedish'],Norway:['norwegian'],Finland:['finnish'],Poland:['polish'],Czechia:['czech'],Hungary:['hungarian'],Greece:['greek'],Türkiye:['turkish'],Romania:['romanian'],Ukraine:['ukrainian'],Egypt:['arabic'],Morocco:['arabic','french'],Nigeria:['english'],Senegal:['french'],Kenya:['swahili','english'],'South Africa':['english'],'United States':['english'],Canada:['english'],Mexico:['spanish'],Cuba:['spanish'],Colombia:['spanish'],Peru:['spanish'],Chile:['spanish'],Argentina:['spanish'],Brazil:['portuguese'],Japan:['japanese'],'South Korea':['korean'],China:['chinese'],Thailand:['thai'],Singapore:['english'],Indonesia:['indonesian'],India:['hindi','english'],'United Arab Emirates':['arabic'],Australia:['english'],'New Zealand':['english']};
+const CITY_LANG={Barcelona:['catalan','spanish'],Bilbao:['basque','spanish'],Valencia:['spanish','valencian'],Montreal:['french'],'Hong Kong':['cantonese']};
+const REGIONS={Madrid:'Community of Madrid',Valencia:'Valencian Community',Barcelona:'Catalonia',Sevilla:'Andalusia',Bilbao:'Basque Country',Munich:'Bavaria',Cologne:'North Rhine-Westphalia','New York':'New York',Chicago:'Illinois','Los Angeles':'California','San Francisco':'California',Austin:'Texas','New Orleans':'Louisiana',Seattle:'Washington',Toronto:'Ontario',Montreal:'Quebec',Vancouver:'British Columbia',Lyon:'Auvergne-Rhône-Alpes',Marseille:"Provence-Alpes-Côte d'Azur",Milan:'Lombardy',Naples:'Campania','São Paulo':'São Paulo','Rio de Janeiro':'Rio de Janeiro',Sydney:'New South Wales',Melbourne:'Victoria',Manchester:'England',London:'England',Mumbai:'Maharashtra',Delhi:'Delhi'};
+const MOODS=['chill','relax','party','romantic','focus','sleep','energy'],ERAS=['60s','70s','80s','90s','00s','oldies'];
 const GENRES=['Jazz','Classic','News','Soul','Indie','Talk','Folk','Electronic','Hits','Lounge','Blues','Ambient','Rock','Latin','Reggae','Deep House','Bossa','Vinyl','Chill','Sports'];
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function sampleStations(){
@@ -189,7 +203,7 @@ function sampleStations(){
     for(let i=0;i<n;i++){
       const g=GENRES[Math.floor(R()*GENRES.length)],f=(87.5+Math.round(R()*200)/10).toFixed(1);
       const name=[`${city} ${g}`,`Radio ${g} ${city}`,`${g} ${f} FM`,`${f} ${city}`,`${city} ${g} Radio`][Math.floor(R()*5)];
-      out.push({id:'s'+out.length,name,url:'synth:'+out.length,lat:lat+(R()-.5)*.6,lon:lon+(R()-.5)*.8,country,state:city,tags:[g.toLowerCase()],codec:R()>.5?'MP3':'AAC',br:[64,96,128,192,320][Math.floor(R()*5)],genre:g,pop:R()})}}
+      out.push({id:'s'+out.length,name,url:'synth:'+out.length,lat:lat+(R()-.5)*.6,lon:lon+(R()-.5)*.8,country,state:REGIONS[city]||city,city,langs:CITY_LANG[city]||LANGS[country]||[],trend:Math.round((R()-.4)*60),tags:[g.toLowerCase(),...(R()<.45?[MOODS[Math.floor(R()*MOODS.length)]]:[]),...(R()<.35?[ERAS[Math.floor(R()*ERAS.length)]]:[])],codec:R()>.5?'MP3':'AAC',br:[64,96,128,192,320][Math.floor(R()*5)],genre:g,pop:R()})}}
   return out.sort((a,b)=>b.pop-a.pop);
 }
 /* rough continents for the grille when the real coastline file can't load */
@@ -468,7 +482,7 @@ let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20;
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
   sheet.style.transform=`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(){if(!sheetOpen)pickGenre=null;if(!sheetOpen)sfx.click();sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();
+function openSheet(){if(!sheetOpen)sfx.click();sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();
   if(matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
 function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');pull.setAttribute('aria-expanded','false');q.blur()}
 function sheetDrag(el,fromOpen){
@@ -486,14 +500,13 @@ pull.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
-  else if(e.key==='Escape'&&sheetOpen&&pickGenre!==null&&!q.value){pickGenre=null;renderResults()}
   else if(e.key==='Escape'&&sheetOpen){if(filter&&!q.value)setFilter(null);else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen&&!q.value&&!filter)renderResults()}});
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
-const hay=s=>s._h||(s._h=norm(s.name+' '+s.state+' '+s.country+' '+(s.tags||[]).join(' ')));
+const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
 let allCountries=false;
 let filter=null; // {k:'genre'|'country'|'mine'|'popular'|'near', v, label}
 function facets(){
@@ -524,7 +537,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTh
 /* lists: Saved, a genre or a country. Tapping one turns the scale into that list, worldwide. */
 let scope=null;
 function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z.id)).filter(Boolean);
-  if(kind==='pick'){const [g,c]=key.split('|');return stations.filter(s=>(!g||(s.tags||[]).includes(g))&&(!c||s.country===c))}
+  if(kind==='pick'){let o={};try{o=JSON.parse(key)}catch(e){}return stations.filter(s=>matchSel(s,o))}
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label){
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
@@ -534,13 +547,45 @@ function setScope(kind,key,label){
 }
 $('scope').onclick=()=>{sfx.click();setScope(null)};
 /* discovery: pick a genre, then a country; each card says how many stations it holds */
-let pickGenre=null; // null: choosing a genre · '' : any genre · 'jazz' …
+/* discovery: build a selection from facets; every card shows how many stations it would leave */
+const MOOD=new Set(['chill','chillout','chill out','relax','relaxing','calm','easy listening','romantic','party','love','meditation','sleep','smooth','happy','energy','workout','study','focus','feel good','mellow']);
+const TOPIC=new Set(['news','talk','sports','sport','kids','children','comedy','religious','christian','gospel','islam','culture','public radio','community','community radio','college','university','information','weather','traffic','politics','spoken word','education','local news']);
+const isEra=t=>/^((19|20)?\d0s|oldies)$/.test(t);
+const kindOf=t=>MOOD.has(t)?'mood':TOPIC.has(t)?'topic':isEra(t)?'era':'genre';
+const FACETS=[['genre','Genre'],['mood','Mood'],['era','Era'],['topic','Topic'],['lang','Language'],['country','Country'],['region','Region']];
+const PLAIN=new Set(['country','region']); // shown as written; the rest are title-cased tags
+let pick={},tab='genre';const showAll=new Set();
+function vals(s,f){if(f==='lang')return s.langs||[];if(f==='country')return s.country?[s.country]:[];if(f==='region')return s.state&&s.state!==s.country?[s.state]:[];return(s.tags||[]).filter(t=>kindOf(t)===f)}
+function matchSel(s,obj,except){for(const f in obj){if(f===except)continue;if(!vals(s,f).includes(obj[f]))return false}return true}
+function facetCounts(f){const m=new Map();for(const s of stations){if(!matchSel(s,pick,f))continue;for(const v of vals(s,f))m.set(v,(m.get(v)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1])}
+const valLabel=(f,v)=>PLAIN.has(f)?v:title(v);
+const selLabel=obj=>FACETS.filter(([f])=>obj[f]).map(([f])=>valLabel(f,obj[f])).join(' · ');
 function card(label,count,on,onclick){const b=el('button','card'+(on?' on':''));b.append(el('b',null,label),el('small',null,`${count.toLocaleString()} station${count===1?'':'s'}`));
   b.onclick=()=>{sfx.click();onclick()};return b}
-function countriesFor(g){const c=new Map();for(const s of stations)if(!g||(s.tags||[]).includes(g))c.set(s.country,(c.get(s.country)||0)+1);
-  c.delete('');return[...c].sort((a,b)=>b[1]-a[1])}
-function tunePick(g,c){const label=[g?title(g):'',c||''].filter(Boolean).join(' · ')||'All stations';
-  closeSheet();pickGenre=null;setScope('pick',(g||'')+'|'+(c||''),label)}
+function tuneSel(){const keys=Object.keys(pick);closeSheet();setScope('pick',JSON.stringify(pick),keys.length?selLabel(pick):'All stations')}
+const NEXT={genre:'country',mood:'country',era:'country',topic:'country',lang:'country',country:'region'};
+function pickValue(f,v){
+  if(pick[f]===v)delete pick[f];else{pick[f]=v;if(f==='country')delete pick.region;
+    const nx=NEXT[f];if(nx&&!pick[nx]&&facetCounts(nx).length>(nx==='region'?1:0))tab=nx}  // guide: genre → country → region
+  const keep=results.scrollTop;renderResults();results.scrollTop=Math.min(keep,results.querySelector('.ftabs')?.offsetTop||0)}
+function discover(){
+  const keys=Object.keys(pick),n=keys.length?stations.reduce((a,s)=>a+(matchSel(s,pick)?1:0),0):stations.length;
+  if(keys.length){const bar=el('div','selbar');
+    for(const [f] of FACETS)if(pick[f]){const c=el('button','selchip',valLabel(f,pick[f]));c.append(el('span',null,'×'));c.setAttribute('aria-label','Remove '+valLabel(f,pick[f]));
+      c.onclick=()=>{sfx.click();delete pick[f];if(f==='country')delete pick.region;renderResults()};bar.append(c)}
+    const go=el('button','tune',`Tune ${n.toLocaleString()} station${n===1?'':'s'}`);go.disabled=!n;go.onclick=()=>{sfx.click();tuneSel()};bar.append(go);results.append(bar)}
+  if(tab==='region'&&!pick.country)tab='country';
+  const tabs=el('div','ftabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Filter by');
+  for(const [f,label] of FACETS){if(f==='region'&&!pick.country)continue;if(!pick[f]&&!facetCounts(f).length)continue;
+    const b=el('button','ftab'+(tab===f?' on':'')+(pick[f]?' has':''),label);b.setAttribute('role','tab');b.setAttribute('aria-selected',tab===f);
+    b.onclick=()=>{sfx.click();tab=f;renderResults()};tabs.append(b)}
+  results.append(tabs);
+  const box=el('div','cards'),vs=facetCounts(tab),lim=showAll.has(tab)?vs.length:24;
+  if(tab==='genre'&&saved.length&&!keys.length)box.append(card('My stations',saved.length,scope&&scope.kind==='saved',()=>{closeSheet();setScope('saved','saved','My stations')}));
+  for(const [v,c] of vs.slice(0,lim))box.append(card(valLabel(tab,v),c,pick[tab]===v,()=>pickValue(tab,v)));
+  results.append(box);
+  if(vs.length>lim){const m=el('button','back more',`All ${vs.length}`);m.onclick=()=>{sfx.click();showAll.add(tab);const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}
+}
 function setFilter(f){filter=f;sfx.click();q.value='';q.placeholder=f?`Search ${f.label}`:'Search stations, cities, countries';renderResults();results.scrollTop=0}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
@@ -552,6 +597,7 @@ function surprise(){if(!stations.length)return;const pool=stations.slice(0,Math.
 const PILLS=[
   {k:'mine',label:'My stations',n:()=>saved.length},
   {k:'popular',label:'Popular'},
+  {k:'trending',label:'Trending'},
   {k:'near',label:'Nearby'},
   {k:'surprise',label:'Surprise me',act:surprise}];
 function pills(){const box=el('div','pills');box.setAttribute('role','toolbar');box.setAttribute('aria-label','Quick picks');
@@ -561,7 +607,7 @@ function pills(){const box=el('div','pills');box.setAttribute('role','toolbar');
   return box}
 function renderResults(){
   results.textContent='';const term=norm(q.value.trim());
-  if(!filter||['mine','popular','near'].includes(filter.k))results.append(pills());
+  if(!filter||['mine','popular','trending','near'].includes(filter.k))results.append(pills());
   if(!term&&!filter){ // discover
     if(scope){const bar=el('div','fbar');const back=el('button','back','Leave list');back.onclick=()=>{sfx.click();setScope(null);renderResults()};
       bar.append(el('span','flabel',`${scope.label} · ${scope.list.length.toLocaleString()} station${scope.list.length===1?'':'s'}`),back);results.append(bar);
@@ -569,31 +615,18 @@ function renderResults(){
     if(saved.length){const head=el('div','sec',`My stations · ${saved.length}`);results.append(head);
       const list=mine();for(const s of list.slice(0,5))results.append(row(s));
       if(list.length>5){const more=el('button','row c');const t=el('span','t');t.append(el('b',null,`See all ${list.length}`));more.append(t,el('span','n','›'));more.onclick=()=>setFilter({k:'mine',label:'My stations'});results.append(more)}}
-    const {gen}=facets(),cur=scope&&scope.kind==='pick'?scope.key.split('|'):null;
-    if(pickGenre===null){ // step 1: genre
-      results.append(el('div','sec','Genre'));const box=el('div','cards');
-      if(saved.length)box.append(card('My stations',saved.length,scope&&scope.kind==='saved',()=>{closeSheet();setScope('saved','saved','My stations')}));
-      const any=card('Any genre',stations.length,false,()=>{pickGenre='';renderResults();results.scrollTop=0});any.classList.add('any');box.append(any);
-      for(const [t,n] of gen)box.append(card(title(t),n,cur&&cur[0]===t,()=>{pickGenre=t;renderResults();results.scrollTop=0}));
-      results.append(box)}
-    else{ // step 2: country
-      const step=el('div','step'),back=el('button','back','‹ Genre');back.onclick=()=>{sfx.click();pickGenre=null;renderResults()};
-      step.append(back,el('span','flabel',pickGenre?title(pickGenre):'Any genre'));results.append(step);
-      results.append(el('div','sec','Country'));const box=el('div','cards'),list=countriesFor(pickGenre),total=list.reduce((a,c)=>a+c[1],0);
-      const all=card('All countries',total,false,()=>tunePick(pickGenre,''));all.classList.add('any');box.append(all);
-      for(const [c,n] of list)box.append(card(c,n,cur&&cur[0]===pickGenre&&cur[1]===c,()=>tunePick(pickGenre,c)));
-      results.append(box)}
+    discover();
     if(!saved.length){const e=el('div','empty','Tip: long-press a station’s name to add it to My stations, rename it or hide it.');results.append(e)}
     hiddenSection();appearance();return}
   let pool=stations;
-  if(filter)pool=filter.k==='mine'?mine():filter.k==='popular'?stations:filter.k==='near'?nearPool():
+  if(filter)pool=filter.k==='mine'?mine():filter.k==='popular'?stations:filter.k==='trending'?stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend):filter.k==='near'?nearPool():
     stations.filter(s=>filter.k==='genre'?(s.tags||[]).includes(filter.v):s.country===filter.v);
   if(filter&&filter.k==='mine'&&!pool.length&&!term){results.append(el('div','empty','Nothing here yet. Long-press a station’s name (or press S) to add it to My stations.'));return}
   const words=term?term.split(/\s+/):[],out=[];
   for(const s of pool){if(!words.length||words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   if(filter&&(filter.k==='genre'||filter.k==='country')){const bar=el('div','fbar');const back=el('button','back','‹ Discover');back.onclick=()=>setFilter(null);
     bar.append(back,el('span','flabel',`${filter.label} · ${pool.length.toLocaleString()} station${pool.length===1?'':'s'}`));results.append(bar)}
-  results.append(el('div','sec',out.length?(out.length>=100?(filter&&filter.k==='near'?'Closest 100':'Most played 100'):(filter&&!term?({mine:'Recently added first',near:'Closest first'}[filter.k]||'Most played first'):`${out.length} result${out.length>1?'s':''}`)):'No stations match'));
+  results.append(el('div','sec',out.length?(out.length>=100?(filter&&filter.k==='near'?'Closest 100':filter&&filter.k==='trending'?'Rising now · top 100':'Most played 100'):(filter&&!term?({mine:'Recently added first',near:'Closest first',trending:'Rising now'}[filter.k]||'Most played first'):`${out.length} result${out.length>1?'s':''}`)):'No stations match'));
   for(const s of out)results.append(row(s));
 }
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderResults,80)});
@@ -669,7 +702,7 @@ async function loadStations(){
           if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))continue;if(https&&!url.startsWith('https:'))continue;
           const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)continue;
           const key=name.toLowerCase()+'|'+lat.toFixed(1)+lon.toFixed(1);if(seen.has(key))continue;seen.add(key);
-          out.push({id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)})}
+          out.push({id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)})}
         if(out.length){useStations(out,out.length.toLocaleString()+' stations');return}}
       catch(e){}
     }
