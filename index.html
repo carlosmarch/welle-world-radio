@@ -78,6 +78,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .chip:hover,.chip:focus-visible{background:light-dark(#e8e6e0,#2e2e2e);outline:none}
 .chip:active{background:var(--or);color:#fff}
 .row.c{min-height:46px}
+.back.more{margin:6px 8px 4px}
+.seg{display:flex;gap:4px;margin:4px 8px 8px;padding:4px;border-radius:16px;background:light-dark(#f2f1ed,#242424)}
+.seg button{flex:1;height:40px;border:0;border-radius:12px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 .fbar{display:flex;align-items:center;gap:10px;padding:10px 8px 0}
 .back{height:36px;padding:0 12px;border:0;border-radius:18px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;flex:none}
@@ -442,10 +446,12 @@ scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheetOpen){if(filter&&!q.value)setFilter(null);else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
-  else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()});
+  else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
+  else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen&&!q.value&&!filter)renderResults()}});
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
 const hay=s=>s._h||(s._h=norm(s.name+' '+s.state+' '+s.country+' '+(s.tags||[]).join(' ')));
+let allCountries=false;
 let filter=null; // {k:'genre'|'country', v, label}
 function facets(){
   if(facets.c&&facets.n===stations.length)return facets.c;
@@ -460,6 +466,18 @@ function row(s){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,s.tags&&s.tags[0]?title(s.tags[0]):''].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=el('i');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=()=>{closeSheet();const st=byId.get(s.id)||s;haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)};return b}
+/* appearance: auto follows the device; light and dark are remembered */
+const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
+function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.setAttribute('content',dark?'#161616':'#ffffff')}
+function appearance(){results.append(el('div','sec','Appearance'));const box=el('div','seg');box.setAttribute('role','group');box.setAttribute('aria-label','Appearance');
+  const cur=store.get('theme','auto');
+  for(const [k,label] of THEMES){const b=el('button',null,label);b.setAttribute('aria-pressed',k===cur);
+    b.onclick=()=>{store.set('theme',k);applyTheme(k);sfx.click();for(const x of box.children)x.setAttribute('aria-pressed',x===b)};box.append(b)}
+  results.append(box)}
+applyTheme(store.get('theme','auto'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(store.get('theme','auto')));
 function setFilter(f){filter=f;sfx.click();q.value='';q.placeholder=f?`Search ${f.label}`:'Search stations, cities, countries';renderResults();results.scrollTop=0}
 function renderSaved(){if(sheetOpen)renderResults()}
 function renderResults(){
@@ -470,10 +488,12 @@ function renderResults(){
     if(gen.length){results.append(el('div','sec','Genres'));const box=el('div','chips');
       for(const [t,n] of gen){const c=el('button','chip',title(t));c.title=`${n} stations`;c.onclick=()=>setFilter({k:'genre',v:t,label:title(t)});box.append(c)}results.append(box)}
     if(cou.length){results.append(el('div','sec','Countries'));
-      for(const [name,n] of cou){const b=el('button','row c');const t=el('span','t');t.append(el('b',null,name));b.append(t,el('span','n',n.toLocaleString()));
-        b.onclick=()=>setFilter({k:'country',v:name,label:name});results.append(b)}}
+      const shown=allCountries?cou:cou.slice(0,12);
+      for(const [name,n] of shown){const b=el('button','row c');const t=el('span','t');t.append(el('b',null,name));b.append(t,el('span','n',n.toLocaleString()));
+        b.onclick=()=>setFilter({k:'country',v:name,label:name});results.append(b)}
+      if(!allCountries&&cou.length>12){const m=el('button','back more',`All ${cou.length} countries`);m.onclick=()=>{allCountries=true;sfx.click();const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}}
     if(!saved.length){const e=el('div','empty','Tip: long-press a station’s name to save it here.');results.append(e)}
-    return}
+    appearance();return}
   let pool=stations;
   if(filter)pool=stations.filter(s=>filter.k==='genre'?(s.tags||[]).includes(filter.v):s.country===filter.v);
   const words=term?term.split(/\s+/):[],out=[];

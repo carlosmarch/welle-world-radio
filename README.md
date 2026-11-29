@@ -10,7 +10,9 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Tap the station name** to pause. **Long-press it** to save.
 - **Pull down from the top** for search, saved stations, and discovery by genre and country.
 
-Keyboard: `←` `→` tune · `space` pause · `S` save · `/` search · `Esc` close.
+Keyboard: `←` `→` tune · `space` pause · `S` save · `/` search · `T` light/dark · `Esc` close.
+
+Appearance follows your device by default; choose Auto, Light or Dark at the bottom of the pull-down sheet.
 
 ## Data
 
