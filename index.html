@@ -69,10 +69,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .fbtn{position:relative;width:36px;height:36px;border:0;border-radius:14px;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--sunk) 92%,transparent)}
 .fbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .fbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.fbtn svg circle{fill:var(--sunk)}
+.fbtn svg .o{stroke:var(--or)} /* the needle, orange like the one on the scale */
 .fbtn.on{color:var(--or)}
 .fbtn.on::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 0 2px var(--sunk)}
-.fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.fbtn[aria-expanded=true] svg circle{fill:var(--ink)}
+.fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
@@ -245,7 +245,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   <div class="beam" aria-hidden="true"></div>
   <div class="ctl">
     <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
-    <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
+    <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
   </div>
 </div>
 <div class="scrim" id="scrim"></div>
