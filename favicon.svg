@@ -1,3 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect x="12.5" y="3" width="7" height="26" rx="3.5" fill="#ef5a1f"/>
+  <style>.t{fill:#1d1d1b}@media(prefers-color-scheme:dark){.t{fill:#ecebe6}}</style>
+  <rect class="t" x="4.0" y="19" width="2" height="6" rx="1" opacity="0.32"/>
+  <rect class="t" x="9.5" y="19" width="2" height="6" rx="1" opacity="0.6"/>
+  <rect class="t" x="20.5" y="19" width="2" height="6" rx="1" opacity="0.6"/>
+  <rect class="t" x="26.0" y="19" width="2" height="6" rx="1" opacity="0.32"/>
+  <rect x="14.25" y="5" width="3.5" height="21" rx="1.75" fill="#ef5a1f"/>
 </svg>
