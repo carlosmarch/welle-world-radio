@@ -149,15 +149,25 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .views{position:absolute;right:12px;top:10px;z-index:4;display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
 .views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
 .views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.tags{position:absolute;inset:0;display:none;overflow-y:auto;overscroll-behavior:contain;padding:60px max(16px,calc(50% - 480px)) 20px}
-.window.tagmode{touch-action:auto}
-.window.tagmode .tags{display:flex}
+.tags{position:absolute;inset:0;display:none}
+.window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
-.cloud{margin:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}
-.tag{border:0;background:none;color:var(--ink);font-family:"Inter Tight",sans-serif;font-weight:500;letter-spacing:-.015em;line-height:1.15;padding:2px 2px;cursor:pointer;border-radius:6px;transition:color .15s}
-.tag:hover{color:var(--or)}
-.tag sup{font-size:11px;font-weight:400;color:var(--mute);margin-left:3px;letter-spacing:0;font-variant-numeric:tabular-nums}
-.tag.now{color:var(--or);opacity:1!important}
+/* the graph: tags as nodes, lines where tags share stations */
+#graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif}
+#graph:active{cursor:grabbing}
+#graph line{stroke:var(--mute);stroke-opacity:.28;transition:stroke-opacity .2s}
+#graph .node{cursor:pointer;transition:opacity .2s;outline:none}
+#graph .node:focus-visible circle{stroke:var(--or);stroke-width:2;}
+#graph .node circle{fill:var(--mute);transition:fill .2s}
+#graph .node text{fill:var(--ink);font-size:12px;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none;transition:opacity .2s}
+#graph .node.big text{font-size:14px;font-weight:500}
+#graph.far .node:not(.big):not(.now):not(.nb) text{opacity:0}
+#graph .node:hover circle,#graph .node.now circle{fill:var(--or)}
+#graph .node.now text{fill:var(--or);font-weight:600}
+#graph line.cur{stroke:var(--or);stroke-opacity:.6}
+#graph.hl .node:not(.nb){opacity:.18}
+#graph.hl line:not(.nb){stroke-opacity:.06}
+#graph.hl line.nb{stroke:var(--or);stroke-opacity:.75}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
@@ -168,7 +178,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count">Loading stations…</span></div>
-  <div class="tags" id="tags" aria-label="Stations by tag"><div class="cloud" id="cloud"></div></div>
+  <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg></div>
   <div class="beam" aria-hidden="true"></div>
   <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
   <div class="pull" id="pull" role="button" tabindex="0" aria-label="Pull down for search and My stations" aria-expanded="false"><span></span></div>
@@ -410,7 +420,7 @@ const band=$('band'),bc=band.querySelector('canvas'),bx=bc.getContext('2d');
 let list=[],pos=0,SP=14,drag=null,snapT=0;
 function rebuildBand(){
   if(!stations.length||!W)return;
-  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const i=tuned?list.indexOf(tuned):-1;pos=i>=0?i:clampPos(pos);renderCloud();paintBand();return}
+  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const i=tuned?list.indexOf(tuned):-1;pos=i>=0?i:clampPos(pos);renderGraph();paintBand();return}
   const x0=-T.x/T.k,x1=(W-T.x)/T.k,y0=-T.y/T.k,y1=(H-T.y)/T.k;
   let v=scope?scope.list.slice(0,400):stations.filter(s=>s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1);
   if(v.length>400)v=v.slice(0,400);
@@ -727,7 +737,7 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=results.querySelect
 
 /* ---------- tag view ----------
    The same stations, grouped by tag instead of place. Each station sits under its most common tag;
-   the scale runs through the groups biggest first, and the cloud shows where the needle is. */
+   the scale runs through the groups biggest first, and a graph of tags (linked where they share stations) shows where the needle is. */
 const MAXTAGS=48,GENERIC=new Set(['music','radio','fm','am','online','internet','internet radio','webradio','web radio','station','live','stereo','hd','24/7','free','mp3','aac','various']);
 let groups=[],tagOf=new Map(),gStart=new Set();
 const tagOk=t=>!GENERIC.has(t)&&!htSet.has(kindOf(t)+'|'+t);
@@ -743,24 +753,63 @@ function buildGroups(){
   if(rest.length)groups.push({t:'',label:'Other',list:rest});
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
-const cloud=$('cloud'),tagsBox=$('tags');
-function renderCloud(){cloud.textContent='';const max=Math.max(1,...groups.map(g=>g.list.length));
-  groups.forEach((g,i)=>{const t=Math.sqrt(g.list.length/max),b=el('button','tag',g.label);
-    b.style.fontSize=Math.round(15+25*t)+'px';b.style.opacity=(.5+.5*t).toFixed(2);b.append(el('sup',null,g.list.length.toLocaleString()));
-    b.setAttribute('aria-label',`${g.label}, ${nst(g.list.length)}`);
-    b.onclick=()=>{sfx.click();powerUp();vel=0;target=g.start;kick()};cloud.append(b)});
-  if(!groups.length)cloud.append(el('div','empty','No stations to show.'));
+const gsvg=d3.select('#graph'),gRoot=gsvg.append('g'),gLinkG=gRoot.append('g'),gNodeG=gRoot.append('g');
+let sim=null,gN=[],gL=[],gSig='',gFit=false,nbr=new Map(),hov=-1;
+const gzoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent)gFit=false});
+gsvg.call(gzoom).on('dblclick.zoom',null);
+function graphLinks(){ // two tags are linked by the stations that carry both; keep each tag's strongest few
+  const key=new Map(groups.map((g,i)=>[g.t,i]).filter(([t])=>t)),w=new Map();
+  for(const g of groups)for(const s of g.list){const ix=[...new Set((s.tags||[]).map(t=>key.get(t)).filter(i=>i!=null))];
+    for(let a=0;a<ix.length;a++)for(let b=a+1;b<ix.length;b++){const k=Math.min(ix[a],ix[b])+','+Math.max(ix[a],ix[b]);w.set(k,(w.get(k)||0)+1)}}
+  const all=[...w].map(([k,v])=>{const [a,b]=k.split(',').map(Number);return{a,b,v}}).sort((x,y)=>y.v-x.v),deg=new Map(),out=[];
+  for(const l of all){const da=deg.get(l.a)||0,db=deg.get(l.b)||0;if(da>=4&&db>=4)continue;deg.set(l.a,da+1);deg.set(l.b,db+1);out.push(l)}
+  return out}
+function renderGraph(){
+  const sig=W+'x'+H+'|'+groups.map(g=>g.t+':'+g.list.length).join(',');if(sig===gSig){markTag(true);return}
+  const fresh=!gN.length,old=new Map(gN.map(n=>[n.t,n]));gSig=sig;
+  const max=Math.max(1,...groups.map(g=>g.list.length));
+  gN=groups.map((g,i)=>{const o=old.get(g.t),a=i*2.4;const r=3+13*Math.sqrt(g.list.length/max);
+    return{i,t:g.t,label:g.label,n:g.list.length,r,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
+  const lk=graphLinks(),vmax=Math.max(1,...lk.map(l=>l.v));
+  gL=lk.map(l=>({source:l.a,target:l.b,v:l.v,w:l.v/vmax}));
+  nbr=new Map(gN.map(n=>[n.i,new Set([n.i])]));for(const l of gL){nbr.get(l.source).add(l.target);nbr.get(l.target).add(l.source)}
+  const line=gLinkG.selectAll('line').data(gL).join('line').attr('stroke-width',l=>.6+1.6*l.w);
+  const node=gNodeG.selectAll('g').data(gN,n=>n.t).join(en=>{const g=en.append('g').attr('class','node');g.append('circle');g.append('text');return g});
+  node.classed('big',n=>n.r>8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
+  node.select('circle').attr('r',n=>n.r);node.select('text').attr('y',n=>n.r+13).text(n=>n.label);
+  node.on('click',(e,n)=>jumpTag(n.i)).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
+    .on('pointerenter',(e,n)=>{if(e.pointerType==='mouse')lightUp(n.i)}).on('pointerleave',()=>lightUp(-1)).on('focus',(e,n)=>lightUp(n.i)).on('blur',()=>lightUp(-1));
+  node.call(d3.drag().clickDistance(4)
+    .on('start',(e,n)=>{if(!e.active)sim.alphaTarget(.25).restart();n.fx=n.x;n.fy=n.y})
+    .on('drag',(e,n)=>{n.fx=e.x;n.fy=e.y})
+    .on('end',(e,n)=>{if(!e.active)sim.alphaTarget(0);n.fx=n.fy=null}));
+  const area=Math.sqrt(W*H/Math.max(1,gN.length));
+  if(sim)sim.stop();
+  sim=d3.forceSimulation(gN)
+    .force('link',d3.forceLink(gL).distance(l=>area*.9*(1.25-l.w*.5)).strength(l=>.15+.5*l.w))
+    .force('charge',d3.forceManyBody().strength(-area*2.2).distanceMax(area*6))
+    .force('x',d3.forceX(W/2).strength(.06)).force('y',d3.forceY(H/2+10).strength(.08))
+    .force('collide',d3.forceCollide(n=>n.r+10))
+    .alpha(fresh?1:.4).alphaDecay(.03)
+    .on('tick',()=>{line.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);node.attr('transform',n=>`translate(${n.x},${n.y})`)})
+    .on('end',()=>{if(gFit)fitGraph()});
+  if(fresh){gFit=true;gsvg.call(gzoom.transform,d3.zoomIdentity)}
+  if(RM.matches){sim.stop();for(let k=0;k<300;k++)sim.tick();sim.on('tick')()}
   markTag(true)}
+function fitGraph(){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-40),x1=d3.max(gN,n=>n.x+n.r+40),y0=d3.min(gN,n=>n.y-n.r-12),y1=d3.max(gN,n=>n.y+n.r+24);
+  const top=56,k=Math.min(1.4,W/(x1-x0),(H-top)/(y1-y0));gFit=true;
+  gsvg.transition().duration(RM.matches?0:500).call(gzoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k))}
+function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
+  gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));gLinkG.selectAll('line').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
+function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;target=g.start;kick()}
 let curTag=-1;
 function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;if(i===curTag&&!force)return;curTag=i;
-  const bs=cloud.children;for(let k=0;k<bs.length;k++)bs[k].classList.toggle('now',k===i);
-  const b=bs[i];if(!b||!b.classList.contains('tag'))return;const r=b.getBoundingClientRect(),br=tagsBox.getBoundingClientRect();
-  if(r.top<br.top+56||r.bottom>br.bottom)tagsBox.scrollTop+=r.top-br.top-br.height/2+r.height/2}
+  gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('line').classed('cur',l=>l.source.i===i||l.target.i===i)}
 function setMode(m){if(m!==mode){mode=m;store.set('mode',m);haltMotion()}
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
-  curTag=-1;rebuildBand();draw();if(tuned)setTuned(tuned)}
+  curTag=-1;if(mode==='tags')gSig='';rebuildBand();draw();if(tuned)setTuned(tuned)}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
 
 /* ---------- data ---------- */
