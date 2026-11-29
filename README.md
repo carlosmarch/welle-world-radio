@@ -42,6 +42,7 @@ It's a single static page with no build step.
 | File | Purpose |
 | --- | --- |
 | `index.html` | The whole app: markup, styles and script |
+| `about/index.html`, `about/img/` | Public product page explaining Welle, served at `/about/` |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons for installing |

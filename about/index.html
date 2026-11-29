@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welle — world radio</title>
+<meta name="description" content="Welle is a minimal web radio built on a map. Thousands of live stations from every corner of the world, tuned with one control: a scale in the spirit of Braun radios.">
+<meta property="og:title" content="Welle — world radio">
+<meta property="og:description" content="Thousands of live stations, one control. A minimal web radio built on a map.">
+<meta property="og:image" content="img/map-light.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:#ffffff;--sunk:#f2f1ed;--ink:#1d1d1b;--mute:#7c7a74;--line:#e2dfd8;--dot:#d3d0c9;--or:#ef5a1f}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--sunk:#202020;--ink:#ecebe6;--mute:#8d8b85;--line:#2e2e2c;--dot:#333331}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+@media (max-width:600px){.wrap{padding:0 16px}}
+
+/* top bar */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:26px;height:26px}
+.brand b{font-weight:600;font-size:20px;letter-spacing:-.01em}
+nav{display:flex;align-items:center;gap:22px;font-size:15px}
+nav a.l{text-decoration:none;color:var(--mute)}
+nav a.l:hover{color:var(--ink)}
+@media (max-width:640px){nav a.l{display:none}}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.or{background:var(--or);color:#fff}
+.btn.big{padding:14px 26px;font-size:17px}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+
+/* hero */
+.hero{padding:72px 0 40px;text-align:center}
+.eyebrow{font-size:14px;color:var(--mute);letter-spacing:.02em;margin:0 0 18px}
+h1{font-size:clamp(44px,8vw,92px);line-height:1;letter-spacing:-.035em;font-weight:600;margin:0 0 22px}
+h1 em{font-style:normal;color:var(--or)}
+.lede{font-size:clamp(18px,2.2vw,22px);color:var(--mute);max-width:620px;margin:0 auto 32px}
+.cta{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.cta small{color:var(--mute);font-size:14px}
+
+/* the demo scale */
+.dial{margin:56px auto 0;max-width:760px;user-select:none;-webkit-user-select:none}
+.dial .readout{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px;text-align:left}
+.dial .name{font-size:clamp(20px,3vw,28px);font-weight:500;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dial .meta{font-size:14px;color:var(--mute);white-space:nowrap}
+.scale{position:relative;height:64px;cursor:grab;touch-action:pan-y;outline:none}
+.scale:active{cursor:grabbing}
+.scale .bars{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-between;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.scale .bars i{width:2px;height:40%;border-radius:1px;background:var(--ink);opacity:.55;transition:height .25s,opacity .25s}
+.scale .bars i.st{height:70%;opacity:.9}
+.scale .bars i.on{opacity:1}
+.scale .needle{position:absolute;top:0;bottom:-6px;width:4px;margin-left:-2px;border-radius:2px;background:var(--or);left:50%;pointer-events:none;transition:left .08s linear}
+.scale:focus-visible{outline:2px solid var(--or);outline-offset:8px;border-radius:6px}
+.dial .hint{margin-top:16px;font-size:13px;color:var(--mute);text-align:center}
+
+/* showcase */
+.shot{margin:64px auto 0;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+@media (prefers-color-scheme:dark){.shot{box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px var(--line)}}
+
+/* sections */
+section{padding:110px 0}
+section + section{border-top:1px solid var(--line)}
+@media (max-width:600px){section{padding:72px 0}}
+.kicker{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:0 0 16px}
+.kicker::before{content:"";width:3px;height:16px;border-radius:2px;background:var(--or)}
+h2{font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:0 0 20px;max-width:16ch}
+.sub{font-size:19px;color:var(--mute);max-width:600px;margin:0}
+
+.split{display:grid;grid-template-columns:1fr 1.25fr;gap:64px;align-items:center}
+.split.rev{grid-template-columns:1.25fr 1fr}
+.split.rev .txt{order:2}
+@media (max-width:860px){.split,.split.rev{grid-template-columns:1fr;gap:40px}.split.rev .txt{order:0}}
+.split .media{border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.phone{max-width:320px;margin:0 auto;border-radius:36px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.14),0 0 0 8px var(--sunk),0 0 0 9px var(--line)}
+
+ul.points{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}
+ul.points li{padding-left:22px;position:relative}
+ul.points li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:2px;background:var(--ink);border-radius:1px}
+ul.points b{font-weight:600}
+
+/* feature grid */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:56px}
+@media (max-width:860px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:var(--bg);padding:30px 28px 32px}
+.card svg{width:28px;height:28px;margin-bottom:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card svg .o{stroke:var(--or)}
+.card h3{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+.card p{margin:0;color:var(--mute);font-size:16px}
+
+/* filter chips illustration */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+.chip{padding:7px 14px;border-radius:999px;background:var(--sunk);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.rows{margin-top:20px;border-radius:14px;background:var(--sunk);padding:6px 18px}
+.rows div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rows div:last-child{border:0}
+.rows span{color:var(--mute)}
+.rows span.v{color:var(--ink);font-weight:500}
+.dock{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px;font-size:14px}
+.dock .ghost{color:var(--mute)}
+.dock .tune{background:var(--or);color:#fff;padding:9px 16px;border-radius:999px;font-weight:500}
+
+/* keyboard */
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 28px;margin-top:44px}
+.keys div{display:flex;align-items:center;gap:14px;font-size:16px}
+kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 9px;border-radius:9px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 14px "Inter Tight",sans-serif;color:var(--ink)}
+
+/* closing */
+.closing{text-align:center}
+.closing h2{margin-left:auto;margin-right:auto}
+.closing .sub{margin:0 auto 36px}
+.grille{height:120px;margin:0 auto 48px;max-width:520px;
+  background-image:radial-gradient(circle,var(--dot) 2.2px,transparent 2.6px);background-size:14px 14px;
+  -webkit-mask:radial-gradient(ellipse at center,#000 40%,transparent 72%);mask:radial-gradient(ellipse at center,#000 40%,transparent 72%);position:relative}
+.grille::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--or);box-shadow:0 0 0 10px color-mix(in srgb,var(--or) 18%,transparent);animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--or) 35%,transparent)}100%{box-shadow:0 0 0 34px transparent}}
+
+footer{border-top:1px solid var(--line);padding:36px 0 48px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--mute)}
+footer a:hover{color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.grille::after{animation:none}.scale .needle,.scale .bars i,.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Welle">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><rect x="4" y="19" width="2" height="6" rx="1" opacity=".32"/><rect x="9.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="20.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="26" y="19" width="2" height="6" rx="1" opacity=".32"/></g><rect x="14.25" y="5" width="3.5" height="21" rx="1.75" fill="#ef5a1f"/></svg>
+      <b>Welle</b>
+    </a>
+    <nav>
+      <a class="l" href="#tune">Tuning</a>
+      <a class="l" href="#tags">Tags</a>
+      <a class="l" href="#filter">Filters</a>
+      <a class="l" href="#details">Details</a>
+      <a class="btn" href="../">Open Welle</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">A web radio built on a map</p>
+      <h1>The whole world,<br>on <em>one dial</em>.</h1>
+      <p class="lede">Welle puts thousands of live radio stations on a map and gives you a single control to explore them: a tuning scale in the spirit of a Braun radio. No accounts, no feeds. Just turn and listen.</p>
+      <div class="cta">
+        <a class="btn or big" href="../">Start listening</a>
+        <small>Free · runs in your browser · no sign-up</small>
+      </div>
+
+      <div class="dial" aria-label="Try the tuning scale">
+        <div class="readout">
+          <div class="name" id="dName">Radio Fuori Campo</div>
+          <div class="meta" id="dMeta">France · 128 kbps</div>
+        </div>
+        <div class="scale" id="scale" tabindex="0" role="slider" aria-label="Tuning scale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <div class="bars" id="bars"></div>
+          <div class="needle" id="needle"></div>
+        </div>
+        <p class="hint">Drag the scale, or use ← → — this is how you tune in Welle.</p>
+      </div>
+
+      <picture>
+        <source srcset="img/map-dark.jpg" media="(prefers-color-scheme: dark)">
+        <img class="shot" src="img/map-light.jpg" width="2880" height="1800" alt="Welle on desktop: a dotted world map of Europe with thousands of station dots, one highlighted in orange, above a tuning scale with an orange needle." fetchpriority="high">
+      </picture>
+    </div>
+  </div>
+
+  <section id="tune">
+    <div class="wrap split">
+      <div class="txt">
+        <p class="kicker">One control</p>
+        <h2>Every station is a bar on the scale.</h2>
+        <p class="sub">Stations in view line up west to east. Move the needle and the map glides along with you, landing on whatever's playing in that corner of the world.</p>
+        <ul class="points">
+          <li><b>Drag, flick or tap</b> the scale. Hold it and the bars grow for finer control.</li>
+          <li><b>Or drag the map.</b> The station closest to the centre tunes in.</li>
+          <li><b>Between stations,</b> a soft synthetic chord plays instead of static, fading as you land.</li>
+          <li><b>Lock the scale</b> to look around without losing what's playing, then tune to where the needle stopped.</li>
+        </ul>
+      </div>
+      <div class="media-phone">
+        <picture>
+          <source srcset="img/phone-dark.jpg" media="(prefers-color-scheme: dark)">
+          <img class="phone" src="img/phone-light.jpg" width="780" height="1688" alt="Welle on a phone: the map of Europe and Africa with station dots, and the tuning scale at the bottom." loading="lazy">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section id="tags">
+    <div class="wrap split rev">
+      <div class="txt">
+        <p class="kicker">Map or Tags</p>
+        <h2>Explore by sound, not just by place.</h2>
+        <p class="sub">Flip the switch (or press <kbd>V</kbd>) and the map becomes a living graph of genres, moods and topics, drawn over the same dot grille.</p>
+        <ul class="points">
+          <li>Each tag is sized by how many stations carry it. Lines join tags that share stations.</li>
+          <li>The tag you're on glows orange, its stations orbiting it like satellites.</li>
+          <li>Tap a tag to sweep the dial to it. Long-press to play it, narrow to it, save it or hide it.</li>
+        </ul>
+      </div>
+      <div class="media">
+        <picture>
+          <source srcset="img/tags-dark.jpg" media="(prefers-color-scheme: dark)">
+          <img src="img/tags-light.jpg" width="2880" height="1800" alt="The Tags view: a network of genre labels such as Jazz, Rock, Pop and Ambient, with the current tag glowing orange and surrounded by its stations." loading="lazy">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section id="filter">
+    <div class="wrap split">
+      <div class="txt">
+        <p class="kicker">Search and filters</p>
+        <h2>Build a station list one row at a time.</h2>
+        <p class="sub">One search box finds countries, languages and stations at once. Type “germ” and you'll get Germany, German and every matching station.</p>
+        <ul class="points">
+          <li>Narrow by <b>Genre, Mood, Era, Topic, Language, Country</b> and <b>Region</b>. Each list is sorted by how many stations it leaves.</li>
+          <li><b>Tune</b> and the scale becomes that selection, worldwide. Everything else fades on the map.</li>
+          <li><b>Save</b> a filter and it's one tap away in My stations.</li>
+        </ul>
+      </div>
+      <div aria-hidden="true">
+        <div class="chips">
+          <span class="chip on">All</span><span class="chip">My stations</span><span class="chip">Popular</span><span class="chip">Trending</span><span class="chip">Nearby</span>
+        </div>
+        <div class="rows">
+          <div><span>Genre</span><span class="v">Jazz</span></div>
+          <div><span>Mood</span><span>Any</span></div>
+          <div><span>Era</span><span>Any</span></div>
+          <div><span>Topic</span><span>Any</span></div>
+          <div><span>Language</span><span>Any</span></div>
+          <div><span>Country</span><span class="v">Germany</span></div>
+        </div>
+        <div class="dock"><span class="ghost">Clear</span><span class="ghost">☆ Save</span><span class="tune">Tune 48 stations</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="details">
+    <div class="wrap">
+      <p class="kicker">The small things</p>
+      <h2>Less, but better.</h2>
+      <p class="sub">Welle borrows from the radios of the 1960s: one accent colour, quiet type, nothing that doesn't earn its place.</p>
+
+      <div class="grid">
+        <div class="card">
+          <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11"/><path d="M14 9v10M9 14h10"/></svg>
+          <h3>My stations</h3>
+          <p>Tap ⊕ beside a station name to save it. Saved stations and filters live together, ready to tune.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M4 20l5-6 4 3 5-8 6 5"/><path class="o" d="M18 9h4v4"/></svg>
+          <h3>Popular &amp; Trending</h3>
+          <p>See what the world is listening to now, and which stations are on the rise.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><circle cx="14" cy="12" r="4"/><path d="M14 25s-8-7-8-13a8 8 0 0116 0c0 6-8 13-8 13z"/></svg>
+          <h3>Nearby</h3>
+          <p>Like what's on? See the other stations around it, and drift outward from there.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M8 7l12 7-12 7z"/><path class="o" d="M4 4v20"/></svg>
+          <h3>Player deck</h3>
+          <p>Slide up for previous, play/pause and next, a random jump and the scale lock.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M3 14s4-8 11-8 11 8 11 8-4 8-11 8S3 14 3 14z"/><path class="o" d="M5 23L23 5"/></svg>
+          <h3>Hide what you don't want</h3>
+          <p>Long-press a station or tag to hide it. Bring it back any time from Settings.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M14 4a10 10 0 100 20 10 10 0 000-20z"/><path d="M14 4v20" /><path class="o" d="M14 4a10 10 0 010 20z" fill="currentColor" stroke="none" style="fill:var(--or);opacity:.9"/></svg>
+          <h3>Light and dark</h3>
+          <p>A white edition by day and a black one by night, following your device or your choice.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><rect x="8" y="3" width="12" height="22" rx="3"/><path class="o" d="M12 21h4"/></svg>
+          <h3>Install it</h3>
+          <p>Add Welle to your home screen and it opens like an app. The lock screen shows what's playing.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M5 9h18M5 14h18M5 19h10"/></svg>
+          <h3>Open data</h3>
+          <p>Stations come from the community-run Radio Browser directory: around 8,000 of the most played, each with a place on the map.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 28 28"><path d="M9 8l-5 6 5 6M19 8l5 6-5 6"/><path class="o" d="M16 6l-4 16"/></svg>
+          <h3>One page</h3>
+          <p>No build step, no tracking, no account. The whole app is a single HTML file.</p>
+        </div>
+      </div>
+
+      <div class="keys" aria-label="Keyboard shortcuts">
+        <div><kbd>←</kbd><kbd>→</kbd> Tune</div>
+        <div><kbd>Space</kbd> Pause</div>
+        <div><kbd>L</kbd> Lock the scale</div>
+        <div><kbd>R</kbd> Random station</div>
+        <div><kbd>S</kbd> Save station</div>
+        <div><kbd>V</kbd> Map / Tags</div>
+        <div><kbd>/</kbd> Search</div>
+        <div><kbd>T</kbd> Light / dark</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <div class="grille" aria-hidden="true"></div>
+      <h2>Somewhere, something good is on.</h2>
+      <p class="sub">Open Welle, turn the dial, and find it.</p>
+      <a class="btn or big" href="../">Open Welle</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Welle — world radio</span>
+    <span>Stations from <a href="https://www.radio-browser.info/">Radio Browser</a> · Coastlines from <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://github.com/carlosmarch/welle-world-radio">Source on GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const stations = [
+    ['Radio Nova', 'France · 128 kbps'], ['NTS Radio', 'United Kingdom · 256 kbps'], ['KEXP', 'United States · 128 kbps'],
+    ['FIP Jazz', 'France · 128 kbps'], ['Radio Paradise', 'United States · 320 kbps'], ['ByteFM', 'Germany · 192 kbps'],
+    ['Radio Fuori Campo', 'France · 128 kbps'], ['J-Pop Sakura', 'Japan · 128 kbps'], ['Antena 1', 'Portugal · 128 kbps'],
+    ['Radio Swiss Jazz', 'Switzerland · 128 kbps'], ['Triple J', 'Australia · 128 kbps'], ['Radio Mirchi', 'India · 64 kbps'],
+    ['Rádio Gaúcha', 'Brazil · 64 kbps'], ['Ö1', 'Austria · 192 kbps'], ['Radio Monte Carlo', 'Italy · 128 kbps']
+  ];
+  const N = 61, bars = document.getElementById('bars'), scale = document.getElementById('scale'),
+        needle = document.getElementById('needle'), nm = document.getElementById('dName'), mt = document.getElementById('dMeta');
+  // stations sit on every 4th bar; the rest are the empty gaps of the dial
+  const stAt = {};
+  for (let i = 0; i < N; i++) {
+    const b = document.createElement('i');
+    if (i % 4 === 2) { b.className = 'st'; stAt[i] = stations[((i - 2) / 4) % stations.length]; }
+    bars.appendChild(b);
+  }
+  const els = bars.children;
+  let pos = 30, cur = -1;
+  function set(p) {
+    pos = Math.max(0, Math.min(N - 1, p));
+    const idx = Math.round(pos);
+    needle.style.left = (idx / (N - 1) * 100) + '%';
+    scale.setAttribute('aria-valuenow', Math.round(idx / (N - 1) * 100));
+    if (idx === cur) return;
+    if (els[cur]) els[cur].classList.remove('on');
+    cur = idx; els[idx].classList.add('on');
+    // nearest station within one bar, otherwise "between stations"
+    const near = [idx, idx - 1, idx + 1].find(k => stAt[k]);
+    if (near !== undefined && Math.abs(near - pos) <= 1) { nm.textContent = stAt[near][0]; mt.textContent = stAt[near][1]; nm.style.opacity = 1; }
+    else { nm.textContent = 'Between stations'; mt.textContent = '· · ·'; nm.style.opacity = .45; }
+  }
+  set(26);
+  let drag = false;
+  const at = e => { const r = scale.getBoundingClientRect(); return (e.clientX - r.left) / r.width * (N - 1); };
+  scale.addEventListener('pointerdown', e => { drag = true; scale.setPointerCapture(e.pointerId); set(at(e)); });
+  scale.addEventListener('pointermove', e => { if (drag) set(at(e)); });
+  ['pointerup', 'pointercancel'].forEach(t => scale.addEventListener(t, () => {
+    if (!drag) return; drag = false;
+    // settle onto the nearest station, like the real dial
+    const k = Object.keys(stAt).map(Number).reduce((a, b) => Math.abs(b - pos) < Math.abs(a - pos) ? b : a);
+    set(k);
+  }));
+  scale.addEventListener('keydown', e => {
+    const ks = Object.keys(stAt).map(Number);
+    if (e.key === 'ArrowRight') { const n = ks.find(k => k > cur); if (n !== undefined) set(n); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { const n = [...ks].reverse().find(k => k < cur); if (n !== undefined) set(n); e.preventDefault(); }
+  });
+})();
+</script>
+</body>
+</html>
