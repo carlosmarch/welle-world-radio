@@ -83,10 +83,13 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #q:focus{box-shadow:0 0 0 2px var(--or)}
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
-.pills{display:flex;gap:8px;padding:12px 4px 2px;overflow-x:auto;scrollbar-width:none;flex:none}
+.pills{flex:none;display:flex;gap:8px;padding:12px var(--g) 4px;overflow-x:auto;scrollbar-width:none}
+.pills[hidden]{display:none}
 .pills::-webkit-scrollbar{display:none}
 .pill{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid light-dark(#e4e2dc,#333);background:none;color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
 .pill:hover,.pill:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.pill[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.6;margin-left:6px}
 .sec{font-size:13px;color:var(--mute);padding:20px 12px 6px}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -161,6 +164,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 <div class="sheet" id="sheet" role="dialog" aria-label="Find stations" aria-hidden="true">
   <div class="shead" id="shead"></div>
   <input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations">
+  <div class="pills" id="tabs" role="tablist" aria-label="Show" hidden></div>
   <div class="results" id="results"></div>
   <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"><span></span></div>
@@ -577,7 +581,7 @@ function toggleSel(o){const i=selIndex(o),label=selLabel(o);
 function selMenu(z){const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)}],
-    ['Edit filter',()=>{closeMenu();pick={...z.pick};nav=[{v:'home'}];q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8}],
+    ['Edit filter',()=>{closeMenu();pick={...z.pick};nav=[{v:'home'}];seg='all';q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8}],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn']])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -596,19 +600,22 @@ function hiddenTagsSection(){if(!hiddenTags.length)return;results.append(el('div
 /* navigation: a stack of views; the header always shows where you are and the way back */
 let nav=[{v:'home'}];
 const view=()=>nav[nav.length-1];
+let seg='all'; // what Home shows: the filter (all) or one list
+const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
 const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:v.v==='settings'?'Settings':'Find stations';
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(v.v!=='settings'&&matchMedia('(pointer:fine)').matches)q.focus()}
 function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
-function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){try{pick=JSON.parse(scope.key)}catch(e){}}} // the filter you're tuned to is the filter you see
+function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=JSON.parse(scope.key)}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine'} // the filter you're tuned to is the filter you see
 function renderHead(){const v=view(),h=$('shead');h.textContent='';
   if(nav.length>1){const b=el('button','hbtn ic');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
   h.append(el('h2','htitle',titleOf(v)));
   const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
   q.hidden=v.v==='settings';
-  q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:'Search stations, genres, countries';
+  q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'Search stations, genres, countries':`Search ${LISTS[seg].toLowerCase()}`;
+  renderTabs()
   sheet.setAttribute('aria-label',titleOf(v))}
 /* building blocks: everything in the sheet is a row */
 const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s);return s};
@@ -628,22 +635,21 @@ function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=e
   b.append(t,el('span','n',c.toLocaleString()),el('span','ck',on?'✓':''));b.setAttribute('aria-pressed',on?'true':'false');
   b.onclick=()=>{if(b._held){b._held=false;return}if(sub)q.value='';choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
 function choose(f,v){setPick(f,v);if(view().v==='facet')back();else{sfx.click();renderResults()}}
-const PILLS=[['popular','Popular'],['trending','Trending'],['near','Nearby'],['surprise','Surprise me']];
-function pills(){const box=el('div','pills');box.setAttribute('role','toolbar');box.setAttribute('aria-label','Quick picks');
-  for(const [k,label] of PILLS){const b=el('button','pill',label);b.onclick=()=>k==='surprise'?surprise():push({v:'list',k});box.append(b)}
-  return box}
+function renderTabs(){const box=$('tabs'),home=view().v==='home';box.hidden=!home;box.textContent='';if(!home)return;
+  const nMine=saved.length+sels.length;
+  for(const [k,label] of SEGS){const on=seg===k,b=el('button','pill',label);b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
+    if(k==='mine'&&nMine)b.append(el('em',null,nMine));
+    b.onclick=()=>{if(seg===k)return;seg=k;sfx.click();renderResults();results.scrollTop=0};box.append(b)}
+  const cur=box.querySelector('[aria-selected=true]');if(cur&&cur.scrollIntoView)requestAnimationFrame(()=>{const r=cur.getBoundingClientRect(),br=box.getBoundingClientRect();if(r.right>br.right||r.left<br.left)box.scrollLeft+=r.left-br.left-16})}
 /* views */
 function vHome(term){
+  if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
-  results.append(pills());
-  const st=mine(),n=st.length+sels.length;
-  if(n){sec('My stations');[...sels.map(selRow),...st.map(s=>row(s))].slice(0,4).forEach(x=>results.append(x));
-    if(n>4)results.append(navRow(`See all ${n}`,null,()=>push({v:'list',k:'mine'})))}
   sec('Filter','fsec');
   for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
   if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
-  sec('More');results.append(navRow('Settings','Appearance, hidden stations and tags',()=>push({v:'settings'})));
-  if(!n)results.append(el('div','hint','Tip: long-press a station’s name to add it to My stations, rename it or hide it.'))}
+  sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise));
+  results.append(navRow('Settings','Appearance, hidden stations and tags',()=>push({v:'settings'})))}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||v===pick[f])continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
@@ -680,7 +686,7 @@ function surprise(){if(!stations.length)return;const pool=stations.slice(0,Math.
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
-  const show=(v.v==='home'||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
+  const show=((v.v==='home'&&seg==='all')||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
   dock.hidden=!show;if(!show)return;
   const go=$('go'),keep=$('keep'),clr=$('clr');clr.hidden=keep.hidden=!keys.length;go.classList.remove('tuned');go.disabled=false;
   clr.onclick=()=>{sfx.click();pick={};renderResults()};
