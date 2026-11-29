@@ -130,7 +130,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes cog{from{transform:rotate(0)}to{transform:rotate(120deg)}}
 @media(prefers-reduced-motion:reduce){.fbtn.cog.spin svg{animation:none}}
 a.row{text-decoration:none;box-sizing:border-box}
-.row.gh svg{width:22px;height:22px;flex:none;fill:var(--or)}
+.row.gh svg{width:22px;height:22px;flex:none;fill:currentColor}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
@@ -962,7 +962,7 @@ function vList(k,term){
 function vSettings(){appearance();hiddenSection();hiddenTagsSection();
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
   sec('About');const a=el('a','row gh');a.href='https://github.com/carlosmarch/welle-world-radio';a.target='_blank';a.rel='noopener';
-  a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.27L12 17.15l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z" stroke="var(--or)" stroke-width="1.5" stroke-linejoin="round"/></svg>';const t=el('span','t');t.append(el('b',null,'Star on GitHub'),el('small',null,'Welle is open source'));
+  a.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>';const t=el('span','t');t.append(el('b',null,'Star on GitHub'),el('small',null,'Welle is open source'));
   a.append(t,el('span','chev','↗'));results.append(a)}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
@@ -1196,7 +1196,7 @@ function openMenu(){if(!tuned)return;try{getSelection().removeAllRanges()}catch(
   item('Hide this station',()=>{closeMenu();hideStation(s)},'warn')}
 menuBg.addEventListener('click',closeMenu);
 /* settings: the cog spins and opens the sheet on Settings */
-const cog=$('cog');
+const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
 cog.addEventListener('click',()=>{cog.classList.remove('spin');void cog.offsetWidth;cog.classList.add('spin');
   sheetOpen&&nav[0].v==='settings'?closeSheet():openSheet('settings')});
 cog.addEventListener('animationend',()=>cog.classList.remove('spin'));
