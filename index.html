@@ -211,7 +211,8 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @media(max-width:460px){.brand span{display:none}}
 /* booting: only the scale, alone in the middle of the screen. When stations arrive it glides down to its place and the rest fades in. */
 .band{transition:transform 1.1s cubic-bezier(.65,0,.35,1)}
-.booting .band{transform:translateY(var(--lift,0))}
+/* centred from the very first frame: the band's foot sits 16px + safe area above the screen's bottom, the needle 22px above that */
+.booting .band{transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
 .booting .window>*,.booting .readout,.booting .scope{opacity:0;transition:none}
 .booting .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
@@ -505,10 +506,6 @@ function paintBand(){
     bx.fillStyle=C.ink;bx.fillText(tuned.name.length>40?tuned.name.slice(0,38)+'…':tuned.name,lx,ntop-8);bx.globalAlpha=1}
 }
 /* before any station arrives: an empty scale, the needle drifting across it as if searching for a signal */
-function liftBand(){if(!document.body.classList.contains('booting'))return; // centre the scale on screen while booting
-  const cur=parseFloat(band.style.getPropertyValue('--lift'))||0,r=band.getBoundingClientRect();
-  band.style.setProperty('--lift',Math.round(innerHeight/2-(r.bottom-cur-22))+'px')}
-addEventListener('resize',liftBand);
 let seekRaf=0;const seekT0=performance.now();
 function paintSeek(w,h,cx,base,maxH){
   const t=(performance.now()-seekT0)/1000,still=RM.matches;
@@ -1041,7 +1038,7 @@ async function loadStations(){
   }
   sample=true;useStations(sampleStations(),'Sample stations · generated sound');
 }
-readColors();renderSaved();setMode(mode);resize();liftBand();loadLand();loadStations();
+readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
 </script>
 </body>
