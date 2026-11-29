@@ -23,7 +23,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#161616);--body:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);
   --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);
-  --key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
+  --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -87,11 +87,15 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .scope[hidden]{display:none}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;padding:4px 8px 6px}
-.tile{display:grid;gap:6px;padding:12px 12px 10px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);text-align:left;cursor:pointer;font:inherit;min-width:0}
-.tile:hover,.tile:focus-visible{background:light-dark(#e9e7e1,#2c2c2c);outline:none}
-.tile.on{box-shadow:inset 0 0 0 2px var(--or)}
-.tile svg{width:100%;height:30px;display:block;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px 10px;padding:4px 8px 6px}
+.tile{display:grid;gap:3px;padding:0 0 6px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit;min-width:0}
+.tile:hover canvas,.tile:focus-visible canvas{filter:brightness(.97)}
+.tile:focus-visible{outline:none}
+.tile.on canvas{outline:2px solid var(--or);outline-offset:2px}
+.tile canvas{width:100%;height:88px;display:block;margin-bottom:6px;border-radius:14px;background:var(--bg);transition:filter .15s}
+.tile.wide{grid-column:1/-1}
+.tile.wide canvas{height:112px}
+.tile small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile small{font-size:13px;color:var(--mute)}
 .back.more{margin:6px 8px 4px}
@@ -258,7 +262,7 @@ const sfx={
 
 /* ---------- colours ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readColors(){for(const k of ['land','dot','or','ink','mute']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand()}
+function readColors(){for(const k of ['land','dot','or','ink','mute','sunk']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -510,15 +514,44 @@ function setScope(kind,key,label){
   if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
 }
 $('scope').onclick=()=>{sfx.click();setScope(null)};
-/* a list's fingerprint: its most played stations as a tiny tuning scale */
-function glyph(st,kind){const N=stations.length||1,top=[...st].sort((a,b)=>a.rank-b.rank).slice(0,18).sort((a,b)=>a.x-b.x),n=top.length;let out='';
-  top.forEach((s,i)=>{const x=n===1?36:8+i*104/(n-1),p=Math.pow(1-s.rank/N,1.6),h=7+p*17;
-    out+=`<rect x="${(x-.75).toFixed(1)}" y="${(26-h).toFixed(1)}" width="1.5" height="${h.toFixed(1)}" fill="currentColor" opacity="${(.35+p*.6).toFixed(2)}"/>`;
-    if(kind==='saved')out+=`<circle cx="${x.toFixed(1)}" cy="${(22-h).toFixed(1)}" r="1.6" fill="#ef5a1f"/>`});
-  return `<svg viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="26" width="120" height="1" fill="currentColor" opacity=".2"/>${out}<rect x="59.25" y="0" width="1.5" height="28" fill="#ef5a1f"/></svg>`}
-function tile(kind,key,label,st){const b=el('button','tile'+(scope&&scope.kind===kind&&scope.key===key?' on':''));const g=el('span');g.innerHTML=glyph(st,kind);
-  b.append(g,el('b',null,label),el('small',null,`${st.length.toLocaleString()} station${st.length===1?'':'s'}`));
-  b.onclick=()=>{sfx.click();closeSheet();setScope(kind,key,label)};return b}
+/* a list's mark: a small composition from the brand's blocks (dotted field, graphite block, grey block, orange needle),
+   arranged by the list's own data so no two lists look alike */
+function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function listMark(cv,st,kind,key){
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!st.length)return;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(w*d);cv.height=Math.round(h*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+  const R=rng(hashStr(kind+':'+key)),N=stations.length||1,n=st.length;
+  let mx=0,my=0,pop=0;for(const s of st){mx+=s.x;my+=s.y;pop+=1-(s.rank||0)/N}mx/=n*BW;my/=n*BH;pop/=n;
+  const countries=new Set(st.map(s=>s.country)).size,big=w>260,bleed=14,rad=big?12:9;
+  const box=(c,X,Y,W,H,r)=>{x.fillStyle=c;x.beginPath();x.roundRect(X,Y,W,H,r);x.fill()};
+  // where the list sits west→east places the needle, as on the scale; its size sets the needle's reach
+  const nw=big?10:7,nx=Math.round(14+mx*(w-28)-nw/2),reach=Math.min(.84,.4+Math.log(n+1)/Math.log(500)*.46);
+  const layout=['top','bottom','side','band'][hashStr(key+'|'+kind)%4],right=mx>.5;
+  const dots=(fx,fy,fw,fh)=>{const P=big?11:9;x.fillStyle=C.land;x.beginPath();
+    for(let py=Math.max(fy,0)+P*.8;py<Math.min(fy+fh,h)-P*.4;py+=P)for(let px=Math.max(fx,0)+P*.8;px<Math.min(fx+fw,w)-P*.4;px+=P){
+      if(Math.abs(px-(nx+nw/2))<P*.9)continue;x.moveTo(px+1.3,py);x.arc(px,py,1.3,0,6.2832)}x.fill()};
+  const gw=w*(.2+pop*.22),gh=h*(.32+pop*.26),gxFor=()=>Math.max(-bleed,Math.min(w-gw+bleed,nx+nw/2-gw*(.3+R()*.4)));
+  const sat=(sx,sy)=>{if(countries>1){const sw=w*(.12+Math.min(.12,countries/80)),sh=h*(.24+R()*.16);box(C.land,sx(sw),sy(sh),sw,sh,rad*.8)}};
+  let hang=false;
+  if(layout==='top'){const fw=w*(.58+R()*.24),fh=h*(.56+R()*.18),fx=right?w-fw+bleed:-bleed;box(C.sunk,fx,-bleed,fw,fh+bleed,rad);dots(fx,0,fw,fh);
+    box(C.ink,gxFor(),h-gh,gw,gh+bleed,rad*.8);sat(sw=>right?-bleed:w-sw+bleed,sh=>h-sh)}
+  else if(layout==='bottom'){hang=true;const fw=w*(.58+R()*.24),fh=h*(.56+R()*.18),fx=right?-bleed:w-fw+bleed;box(C.sunk,fx,h-fh,fw,fh+bleed,rad);dots(fx,h-fh,fw,fh);
+    box(C.ink,gxFor(),-bleed,gw,gh+bleed,rad*.8);sat(sw=>right?w-sw+bleed:-bleed,sh=>-bleed)}
+  else if(layout==='side'){const fw=w*(.42+R()*.16),fx=right?-bleed:w-fw+bleed;box(C.sunk,fx,-bleed,fw+bleed,h+bleed*2,rad);dots(fx+bleed*(right?1:0),0,fw,h);
+    box(C.ink,right?w-gw*1.1+bleed:-bleed,h*(.18+R()*.2),gw*1.1,gh,rad*.8);sat(sw=>right?w*.5:w*.4-sw,sh=>h-sh)}
+  else{const bh=h*(.38+R()*.16),by=h*(.18+R()*.18);box(C.sunk,-bleed,by,w+bleed*2,bh,rad);dots(0,by,w,bh);
+    box(C.ink,gxFor(),h-gh*.7,gw,gh*.7+bleed,rad*.8);sat(sw=>right?-bleed:w-sw+bleed,sh=>-bleed)}
+  // the needle rises from the bottom, or hangs from the top when the field sits low
+  const len=Math.round(h*reach);if(hang)box(C.or,nx,-bleed,nw,len+bleed,nw/2);else box(C.or,nx,h-len,nw,len+bleed,nw/2);
+  if(kind==='saved'){x.fillStyle=C.sunk;const m=Math.min(n,8),step=Math.min(10,(len-14)/Math.max(1,m));
+    for(let i=0;i<m;i++){const cy=hang?len-nw/2-4-i*step:h-len+nw/2+4+i*step;x.beginPath();x.arc(nx+nw/2,cy,1.6,0,6.2832);x.fill()}}
+}
+function tile(kind,key,label,st,wide){
+  const b=el('button','tile'+(wide?' wide':'')+(scope&&scope.kind===kind&&scope.key===key?' on':''));const cv=el('canvas');cv.setAttribute('aria-hidden','true');
+  const n=st.length,where=new Set(st.map(s=>s.country)).size;
+  b.append(cv,el('b',null,label),el('small',null,`${n.toLocaleString()} station${n===1?'':'s'}`+(kind!=='country'&&where>1?` · ${where} countries`:'')));
+  b.onclick=()=>{sfx.click();closeSheet();setScope(kind,key,label)};
+  requestAnimationFrame(()=>listMark(cv,st,kind,key));return b}
 function setFilter(f){filter=f;sfx.click();q.value='';q.placeholder=f?`Search ${f.label}`:'Search stations, cities, countries';renderResults();results.scrollTop=0}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
@@ -548,16 +581,20 @@ function renderResults(){
       const list=mine();for(const s of list.slice(0,5))results.append(row(s));
       if(list.length>5){const more=el('button','row c');const t=el('span','t');t.append(el('b',null,`See all ${list.length}`));more.append(t,el('span','n','›'));more.onclick=()=>setFilter({k:'mine',label:'My stations'});results.append(more)}}
     const {gen,cou}=facets();
-    const box=el('div','tiles');
-    if(saved.length){const st=listStations('saved');if(st.length)box.append(tile('saved','saved','My stations',st))}
-    for(const [t] of gen)box.append(tile('genre',t,title(t),listStations('genre',t)));
+    const box=el('div','tiles'),lists=[];
+    if(saved.length){const st=listStations('saved');if(st.length)lists.push(['saved','saved','My stations',st])}
+    for(const [t] of gen)lists.push(['genre',t,title(t),listStations('genre',t)]);
+    // the list you are in leads, wide; otherwise My stations, otherwise the biggest
+    const lead=lists.findIndex(l=>scope&&scope.kind===l[0]&&scope.key===l[1]);if(lead>0)lists.unshift(...lists.splice(lead,1));
+    lists.forEach((l,i)=>box.append(tile(...l,i===0)));
     if(box.children.length){results.append(el('div','sec','Lists'),box)}
     if(cou.length){results.append(el('div','sec','Countries'));
-      const shown=allCountries?cou:cou.slice(0,12);
+      const ct=el('div','tiles');for(const [name] of cou.slice(0,4))ct.append(tile('country',name,name,listStations('country',name)));results.append(ct);
+      const shown=(allCountries?cou:cou.slice(0,12)).slice(4);
       for(const [name,n] of shown){const b=el('button','row c');const t=el('span','t');t.append(el('b',null,name));b.title=`Tune through ${name}`;b.append(t,el('span','n',n.toLocaleString()));
         if(scope&&scope.kind==='country'&&scope.key===name)b.classList.add('now');
         b.onclick=()=>{sfx.click();closeSheet();setScope('country',name,name)};results.append(b)}
-      if(!allCountries&&cou.length>12){const m=el('button','back more',`All ${cou.length} countries`);m.onclick=()=>{allCountries=true;sfx.click();const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}}
+      if(!allCountries&&cou.length>12){/* rows continue after the four country tiles */const m=el('button','back more',`All ${cou.length} countries`);m.onclick=()=>{allCountries=true;sfx.click();const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}}
     if(!saved.length){const e=el('div','empty','Tip: long-press a station’s name (or press S) to add it to My stations.');results.append(e)}
     appearance();return}
   let pool=stations;
