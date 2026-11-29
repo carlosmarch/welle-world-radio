@@ -155,19 +155,34 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* the graph: tags as nodes, lines where tags share stations */
 #graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif}
 #graph:active{cursor:grabbing}
-#graph line{stroke:var(--mute);stroke-opacity:.28;transition:stroke-opacity .2s}
-#graph .node{cursor:pointer;transition:opacity .2s;outline:none}
-#graph .node:focus-visible circle{stroke:var(--or);stroke-width:2;}
-#graph .node circle{fill:var(--mute);transition:fill .2s}
-#graph .node text{fill:var(--ink);font-size:12px;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none;transition:opacity .2s}
-#graph .node.big text{font-size:14px;font-weight:500}
+#graph pattern circle{fill:var(--land)}
+#graph path.ln{fill:none;stroke:var(--ink);stroke-opacity:.11;stroke-linecap:round;transition:stroke-opacity .25s,stroke .25s}
+#graph .node{cursor:pointer;transition:opacity .25s;outline:none}
+#graph .node .dot{fill:var(--dot);transition:fill .25s}
+#graph .node .halo{fill:var(--ink);opacity:.045}
+#graph .node .hit{fill:transparent}
+#graph .node text{fill:var(--mute);font-size:11px;letter-spacing:.01em;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none;transition:opacity .25s,fill .25s}
+#graph .node.big text{fill:var(--ink);font-size:13px;font-weight:500;letter-spacing:-.005em}
 #graph.far .node:not(.big):not(.now):not(.nb) text{opacity:0}
-#graph .node:hover circle,#graph .node.now circle{fill:var(--or)}
-#graph .node.now text{fill:var(--or);font-weight:600}
-#graph line.cur{stroke:var(--or);stroke-opacity:.6}
-#graph.hl .node:not(.nb){opacity:.18}
-#graph.hl line:not(.nb){stroke-opacity:.06}
-#graph.hl line.nb{stroke:var(--or);stroke-opacity:.75}
+#graph .node:hover .dot{fill:var(--or)}
+#graph .node:focus-visible .dot{stroke:var(--or);stroke-width:2.5px;stroke-opacity:.5}
+#graph .node .ring{fill:none;stroke:var(--or);stroke-width:1.2px;opacity:0;transform-box:fill-box;transform-origin:center;vector-effect:non-scaling-stroke}
+#graph .node.now .dot{fill:var(--or);fill-opacity:1}
+#graph .node.now .halo{fill:var(--or);opacity:.14}
+#graph .node.now text{fill:var(--or);font-size:15px;font-weight:600;letter-spacing:-.01em}
+#graph .node.now .ring{animation:ripple 2.7s cubic-bezier(.2,.6,.3,1) infinite}
+#graph .node.now .ring.r2{animation-delay:.9s}#graph .node.now .ring.r3{animation-delay:1.8s}
+@keyframes ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(4.2);opacity:0}}
+#graph path.ln.cur{stroke:var(--or);stroke-opacity:.55;stroke-dasharray:2 7;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-9}}
+#graph .sat circle{fill:var(--ink);opacity:.38;transition:opacity .2s}
+#graph .sat circle.on{fill:var(--or);opacity:1}
+#graph .sat circle.saved{fill:none;stroke:var(--or);stroke-width:1;opacity:.9}
+#graph.hl .node:not(.nb){opacity:.15}
+#graph.hl path.ln:not(.nb){stroke-opacity:.04}
+#graph.hl path.ln.nb{stroke:var(--ink);stroke-opacity:.45}
+#graph.hl .sat{opacity:.3}
+@media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
@@ -753,7 +768,10 @@ function buildGroups(){
   if(rest.length)groups.push({t:'',label:'Other',list:rest});
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
-const gsvg=d3.select('#graph'),gRoot=gsvg.append('g'),gLinkG=gRoot.append('g'),gNodeG=gRoot.append('g');
+const gsvg=d3.select('#graph');
+{const pt=gsvg.append('defs').append('pattern').attr('id','grille').attr('width',14).attr('height',14).attr('patternUnits','userSpaceOnUse');pt.append('circle').attr('cx',7).attr('cy',7).attr('r',1)}
+const gBack=gsvg.append('rect').attr('class','grille').attr('width','100%').attr('height','100%').attr('fill','url(#grille)').style('opacity',.5);
+const gRoot=gsvg.append('g'),gLinkG=gRoot.append('g'),gSatG=gRoot.append('g').attr('class','sat'),gNodeG=gRoot.append('g');
 let sim=null,gN=[],gL=[],gSig='',gFit=false,nbr=new Map(),hov=-1;
 const gzoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent)gFit=false});
 gsvg.call(gzoom).on('dblclick.zoom',null);
@@ -764,47 +782,58 @@ function graphLinks(){ // two tags are linked by the stations that carry both; k
   const all=[...w].map(([k,v])=>{const [a,b]=k.split(',').map(Number);return{a,b,v}}).sort((x,y)=>y.v-x.v),deg=new Map(),out=[];
   for(const l of all){const da=deg.get(l.a)||0,db=deg.get(l.b)||0;if(da>=4&&db>=4)continue;deg.set(l.a,da+1);deg.set(l.b,db+1);out.push(l)}
   return out}
+const arc=l=>{const x1=l.source.x,y1=l.source.y,x2=l.target.x,y2=l.target.y,dx=x2-x1,dy=y2-y1;return`M${x1},${y1}Q${(x1+x2)/2-dy*.14},${(y1+y2)/2+dx*.14} ${x2},${y2}`}; // a gentle bow, not a ruler line
+let gLine=null,gNode=null;
+function graphTick(){gLine.attr('d',arc);gNode.attr('transform',n=>`translate(${n.x},${n.y})`);const c=gN[curTag];if(c)gSatG.attr('transform',`translate(${c.x},${c.y})`)}
 function renderGraph(){
   const sig=W+'x'+H+'|'+groups.map(g=>g.t+':'+g.list.length).join(',');if(sig===gSig){markTag(true);return}
   const fresh=!gN.length,old=new Map(gN.map(n=>[n.t,n]));gSig=sig;
   const max=Math.max(1,...groups.map(g=>g.list.length));
-  gN=groups.map((g,i)=>{const o=old.get(g.t),a=i*2.4;const r=3+13*Math.sqrt(g.list.length/max);
-    return{i,t:g.t,label:g.label,n:g.list.length,r,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
+  gN=groups.map((g,i)=>{const o=old.get(g.t),a=i*2.4,t=Math.sqrt(g.list.length/max);
+    return{i,t:g.t,label:g.label,n:g.list.length,r:2+5.5*t,tt:t,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
   const lk=graphLinks(),vmax=Math.max(1,...lk.map(l=>l.v));
   gL=lk.map(l=>({source:l.a,target:l.b,v:l.v,w:l.v/vmax}));
   nbr=new Map(gN.map(n=>[n.i,new Set([n.i])]));for(const l of gL){nbr.get(l.source).add(l.target);nbr.get(l.target).add(l.source)}
-  const line=gLinkG.selectAll('line').data(gL).join('line').attr('stroke-width',l=>.6+1.6*l.w);
-  const node=gNodeG.selectAll('g').data(gN,n=>n.t).join(en=>{const g=en.append('g').attr('class','node');g.append('circle');g.append('text');return g});
-  node.classed('big',n=>n.r>8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
-  node.select('circle').attr('r',n=>n.r);node.select('text').attr('y',n=>n.r+13).text(n=>n.label);
-  node.on('click',(e,n)=>jumpTag(n.i)).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
+  gLine=gLinkG.selectAll('path').data(gL).join('path').attr('class','ln').attr('stroke-width',l=>.5+1.3*l.w);
+  gNode=gNodeG.selectAll('g').data(gN,n=>n.t).join(en=>{const g=en.append('g').attr('class','node');
+    g.append('circle').attr('class','halo');for(const k of [1,2,3])g.append('circle').attr('class','ring r'+k);g.append('circle').attr('class','dot');g.append('circle').attr('class','hit');g.append('text');return g});
+  gNode.classed('big',n=>n.r>4.8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
+  gNode.select('.dot').attr('r',n=>n.r).attr('fill-opacity',n=>(.45+.55*n.tt).toFixed(2));gNode.select('.halo').attr('r',n=>n.r+6);gNode.selectAll('.ring').attr('r',n=>n.r);gNode.select('.hit').attr('r',n=>Math.max(16,n.r+8));
+  gNode.select('text').attr('y',n=>n.r+14).text(n=>n.label);
+  gNode.on('click',(e,n)=>jumpTag(n.i)).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
     .on('pointerenter',(e,n)=>{if(e.pointerType==='mouse')lightUp(n.i)}).on('pointerleave',()=>lightUp(-1)).on('focus',(e,n)=>lightUp(n.i)).on('blur',()=>lightUp(-1));
-  node.call(d3.drag().clickDistance(4)
+  gNode.call(d3.drag().clickDistance(4)
     .on('start',(e,n)=>{if(!e.active)sim.alphaTarget(.25).restart();n.fx=n.x;n.fy=n.y})
     .on('drag',(e,n)=>{n.fx=e.x;n.fy=e.y})
     .on('end',(e,n)=>{if(!e.active)sim.alphaTarget(0);n.fx=n.fy=null}));
   const area=Math.sqrt(W*H/Math.max(1,gN.length));
   if(sim)sim.stop();
   sim=d3.forceSimulation(gN)
-    .force('link',d3.forceLink(gL).distance(l=>area*.9*(1.25-l.w*.5)).strength(l=>.15+.5*l.w))
-    .force('charge',d3.forceManyBody().strength(-area*2.2).distanceMax(area*6))
-    .force('x',d3.forceX(W/2).strength(.06)).force('y',d3.forceY(H/2+10).strength(.08))
-    .force('collide',d3.forceCollide(n=>n.r+10))
-    .alpha(fresh?1:.4).alphaDecay(.03)
-    .on('tick',()=>{line.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);node.attr('transform',n=>`translate(${n.x},${n.y})`)})
-    .on('end',()=>{if(gFit)fitGraph()});
+    .force('link',d3.forceLink(gL).distance(l=>area*.95*(1.25-l.w*.5)).strength(l=>.12+.45*l.w))
+    .force('charge',d3.forceManyBody().strength(-area*2.4).distanceMax(area*6))
+    .force('x',d3.forceX(W/2).strength(.05)).force('y',d3.forceY(H/2+10).strength(.07))
+    .force('collide',d3.forceCollide(n=>n.r+14))
+    .alpha(fresh?1:.4).alphaDecay(.028).on('tick',graphTick).on('end',()=>{if(gFit)fitGraph()});
   if(fresh){gFit=true;gsvg.call(gzoom.transform,d3.zoomIdentity)}
-  if(RM.matches){sim.stop();for(let k=0;k<300;k++)sim.tick();sim.on('tick')()}
+  if(RM.matches){sim.stop();for(let k=0;k<300;k++)sim.tick();graphTick();if(gFit)fitGraph()}
   markTag(true)}
-function fitGraph(){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-40),x1=d3.max(gN,n=>n.x+n.r+40),y0=d3.min(gN,n=>n.y-n.r-12),y1=d3.max(gN,n=>n.y+n.r+24);
+function fitGraph(){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-44),x1=d3.max(gN,n=>n.x+n.r+44),y0=d3.min(gN,n=>n.y-n.r-30),y1=d3.max(gN,n=>n.y+n.r+30);
   const top=56,k=Math.min(1.4,W/(x1-x0),(H-top)/(y1-y0));gFit=true;
-  gsvg.transition().duration(RM.matches?0:500).call(gzoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k))}
+  gsvg.transition().duration(RM.matches?0:600).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k))}
 function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
-  gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));gLinkG.selectAll('line').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
+  gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
 function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;target=g.start;kick()}
+/* the tuned tag's stations circle it like satellites; the one playing is orange */
 let curTag=-1;
-function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;if(i===curTag&&!force)return;curTag=i;
-  gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('line').classed('cur',l=>l.source.i===i||l.target.i===i)}
+function satellites(i){const g=groups[i],n=gN[i];if(!g||!n){gSatG.selectAll('circle').remove();return}
+  let st=g.list.slice(0,90);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===i)st[st.length-1]=tuned;
+  const R0=n.r+15,ga=2.39996;
+  gSatG.selectAll('circle').data(st,s=>s.id).join('circle').each(function(s,k){this._r=1.1+1.3*(1-k/st.length)})
+    .attr('cx',(s,k)=>Math.cos(k*ga)*(R0+Math.sqrt(k)*4.2)).attr('cy',(s,k)=>Math.sin(k*ga)*(R0+Math.sqrt(k)*4.2));
+  gSatG.attr('transform',`translate(${n.x},${n.y})`)}
+function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;
+  if(i!==curTag||force){curTag=i;gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('path').classed('cur',l=>l.source.i===i||l.target.i===i);satellites(i)}
+  const sv=new Set(saved.map(z=>z.id));gSatG.selectAll('circle').classed('on',s=>s===tuned).classed('saved',s=>s!==tuned&&sv.has(s.id)).attr('r',function(s){return s===tuned?3.2:this._r}).filter(s=>s===tuned).raise()}
 function setMode(m){if(m!==mode){mode=m;store.set('mode',m);haltMotion()}
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
