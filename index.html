@@ -189,7 +189,18 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #graph.hl .node:not(.nb){opacity:.15}
 #graph.hl path.ln:not(.nb){stroke-opacity:.04}
 #graph.hl path.ln.nb{stroke:var(--ink);stroke-opacity:.45}
-#graph.hl .sat{opacity:.3}
+#graph.hl .sg:not(.nb){opacity:calc(var(--rv,0)*.25)}
+#graph.hl .sg.cur:not(.nb){opacity:.3}
+#graph.hl .area:not(.nb){opacity:calc(var(--rv,0)*.25)}
+#graph.hl .area.cur:not(.nb){opacity:.25}
+/* zooming in reveals every tag's area and its stations; --rv runs 0→1 with the zoom */
+#graph .area{fill:var(--bg);fill-opacity:.55;stroke:var(--ink);stroke-opacity:.13;stroke-width:1px;vector-effect:non-scaling-stroke;opacity:var(--rv,0);transition:opacity .35s,fill .3s,stroke .3s;pointer-events:none}
+#graph .area.cur{fill:color-mix(in srgb,var(--or) 7%,var(--bg));fill-opacity:.9;stroke:var(--or);stroke-opacity:.3;opacity:max(.6,var(--rv,0))}
+#graph .sg{opacity:calc(var(--rv,0)*.8);transition:opacity .35s}
+#graph .ln{opacity:calc(1 - var(--rv,0)*.55);transition:opacity .35s}
+#graph .sg.cur{opacity:1}
+#graph .sg.off{display:none}
+#graph:not(.near) .sg:not(.cur){pointer-events:none}
 @media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
@@ -793,10 +804,40 @@ function buildGroups(){
 const gsvg=d3.select('#graph');
 {const pt=gsvg.append('defs').append('pattern').attr('id','grille').attr('width',14).attr('height',14).attr('patternUnits','userSpaceOnUse');pt.append('circle').attr('cx',7).attr('cy',7).attr('r',1)}
 const gBack=gsvg.append('rect').attr('class','grille').attr('width','100%').attr('height','100%').attr('fill','url(#grille)').style('opacity',.5);
-const gRoot=gsvg.append('g'),gLinkG=gRoot.append('g'),gSatG=gRoot.append('g').attr('class','sat'),gNodeG=gRoot.append('g');
+const gRoot=gsvg.append('g'),gAreaG=gRoot.append('g'),gLinkG=gRoot.append('g'),gSatG=gRoot.append('g').attr('class','sat'),gNodeG=gRoot.append('g');
 let sim=null,gN=[],gL=[],gSig='',gFit=false,nbr=new Map(),hov=-1;
-const gzoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent)gFit=false});
-gsvg.call(gzoom).on('dblclick.zoom',null);
+const gzoom=d3.zoom().scaleExtent([.25,6]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent)gFit=false;schedLook()});
+gsvg.call(gzoom).on('dblclick.zoom',e=>{const p=d3.pointer(e);gsvg.transition().duration(RM.matches?0:450).ease(d3.easeCubicOut).call(gzoom.scaleBy,e.shiftKey?.5:2,p)}); // double-click empty space: a smooth step in (shift: out)
+/* semantic zoom: past ~1.4× every tag in view shows its area and its stations; dots and labels grow slower than the zoom so they stay crisp */
+const SATMAX=90,GA=2.39996,REV0=1.35,REV1=2.45;
+const satR0=n=>n.r+13,areaR=n=>satR0(n)+Math.sqrt(Math.max(0,n.m-1))*3.6+6;
+const reveal=k=>{const t=Math.min(1,Math.max(0,(k-REV0)/(REV1-REV0)));return t*t*(3-2*t)};
+let gArea=null,gSg=null,lookRaf=0;
+const schedLook=()=>{if(!lookRaf)lookRaf=requestAnimationFrame(()=>{lookRaf=0;zoomLook()})};
+function inView(t,n,m){const x=t.applyX(n.x),y=t.applyY(n.y),R=areaR(n)*t.k;return x+R>-m&&x-R<W+m&&y+R>-m&&y-R<H+m}
+const satScale=()=>Math.pow(d3.zoomTransform(gsvg.node()).k,-.55);
+function zoomLook(){if(!gSg||mode!=='tags')return;const t=d3.zoomTransform(gsvg.node()),k=t.k,rv=reveal(k),s=satScale(),q=1/Math.sqrt(Math.max(1,k));
+  gsvg.style('--rv',rv.toFixed(3)).classed('near',rv>.35);
+  gSg.each(function(n){const vis=n.i===curTag||(rv>0&&inView(t,n,80));this.classList.toggle('off',!vis);if(!vis)return;if(!this._built)buildSats(this,n,rv<1);
+    d3.select(this).selectAll('circle').attr('r',function(st){return(st===tuned?3.2:this._r)*s}).style('stroke-width',(9*s).toFixed(2)+'px')});
+  gNode.select('text').attr('transform',n=>`translate(0,${(n.r+14*q).toFixed(1)}) scale(${q.toFixed(3)})`)}
+function tapSat(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;sfx.click();powerUp();vel=0;target=i;kick()}
+function buildSats(el,n,anim){const g=groups[n.i];if(!g)return;el._built=true;
+  let st=g.list.slice(0,SATMAX);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===n.i)st[st.length-1]=tuned;el._ids=new Set(st.map(x=>x.id));
+  const R0=satR0(n),s=satScale(),sv=new Set(saved.map(z=>z.id)),px=k=>Math.cos(k*GA)*(R0+Math.sqrt(k)*3.6),py=k=>Math.sin(k*GA)*(R0+Math.sqrt(k)*3.6);
+  const c=d3.select(el).selectAll('circle').data(st,x=>x.id).join(en=>en.append('circle').attr('cx',0).attr('cy',0).attr('r',0).each(function(){this._new=true;hold(this,()=>stationHold(d3.select(this).datum()))}).on('click',tapSat))
+    .each(function(x,k){this._r=1.1+1.3*(1-k/st.length)}).classed('on',x=>x===tuned).classed('saved',x=>x!==tuned&&sv.has(x.id)).style('stroke-width',(9*s).toFixed(2)+'px');
+  const r=function(x){return(x===tuned?3.2:this._r)*s};
+  if(anim&&!RM.matches){c.filter(function(){return this._new}).attr('opacity',0);
+    c.transition().duration(520).delay((x,k)=>Math.min(k*4,300)).ease(d3.easeCubicOut).attr('cx',(x,k)=>px(k)).attr('cy',(x,k)=>py(k)).attr('r',r).attr('opacity',1)}
+  else c.interrupt().attr('cx',(x,k)=>px(k)).attr('cy',(x,k)=>py(k)).attr('r',r).attr('opacity',1);
+  c.each(function(){this._new=false});c.filter(x=>x===tuned).raise()}
+const TOP=56;
+function centerOn(n,k){if(!n)return;const t=d3.zoomTransform(gsvg.node()),kk=k||t.k;gFit=false;
+  gsvg.transition().duration(RM.matches?0:700).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-n.x*kk,TOP+(H-TOP)/2-n.y*kk).scale(kk))}
+let followT=0,camHold=0;
+function follow(){const n=gN[curTag],t=d3.zoomTransform(gsvg.node());if(n&&Date.now()>camHold&&t.k>REV0&&!inView(t,{...n,m:0},-Math.min(W,H)*.12))centerOn(n)}
+function focusTag(n){camHold=Date.now()+1500;const k=Math.min(6,Math.max(REV1,Math.min(W,H-TOP)/(areaR(n)*2*1.35)));centerOn(n,k)} // double-click a tag: fly in to its area
 function graphLinks(){ // two tags are linked by the stations that carry both; keep each tag's strongest few
   const key=new Map(groups.map((g,i)=>[g.t,i]).filter(([t])=>t)),w=new Map();
   for(const g of groups)for(const s of g.list){const ix=[...new Set((s.tags||[]).map(t=>key.get(t)).filter(i=>i!=null))];
@@ -806,14 +847,14 @@ function graphLinks(){ // two tags are linked by the stations that carry both; k
   return out}
 const arc=l=>{const x1=l.source.x,y1=l.source.y,x2=l.target.x,y2=l.target.y,dx=x2-x1,dy=y2-y1;return`M${x1},${y1}Q${(x1+x2)/2-dy*.14},${(y1+y2)/2+dx*.14} ${x2},${y2}`}; // a gentle bow, not a ruler line
 let gLine=null,gNode=null;
-function graphTick(){gLine.attr('d',arc);gNode.attr('transform',n=>`translate(${n.x},${n.y})`);const c=gN[curTag];if(c)gSatG.attr('transform',`translate(${c.x},${c.y})`)}
+function graphTick(){gLine.attr('d',arc);const tr=n=>`translate(${n.x},${n.y})`;gNode.attr('transform',tr);gArea.attr('transform',tr);gSg.attr('transform',tr)}
 function renderGraph(){
   const sig=W+'x'+H+'|'+groups.map(g=>g.t+':'+g.list.length).join(',');if(sig===gSig){markTag(true);return}
   const fresh=!gN.length,old=new Map(gN.map(n=>[n.t,n]));gSig=sig;
   if(gN.map(n=>n.t).join()!==groups.map(g=>g.t).join())gFit=true; // a different set of tags: frame it again
   const max=Math.max(1,...groups.map(g=>g.list.length));
   gN=groups.map((g,i)=>{const o=old.get(g.t),a=i*2.4,t=Math.sqrt(g.list.length/max);
-    return{i,t:g.t,label:g.label,n:g.list.length,r:2+5.5*t,tt:t,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
+    return{i,t:g.t,label:g.label,n:g.list.length,m:Math.min(SATMAX,g.list.length),r:2+5.5*t,tt:t,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
   const lk=graphLinks(),vmax=Math.max(1,...lk.map(l=>l.v));
   gL=lk.map(l=>({source:l.a,target:l.b,v:l.v,w:l.v/vmax}));
   nbr=new Map(gN.map(n=>[n.i,new Set([n.i])]));for(const l of gL){nbr.get(l.source).add(l.target);nbr.get(l.target).add(l.source)}
@@ -822,8 +863,11 @@ function renderGraph(){
     g.append('circle').attr('class','halo');for(const k of [1,2,3])g.append('circle').attr('class','ring r'+k);g.append('circle').attr('class','dot');g.append('circle').attr('class','hit');g.append('text');g.each(function(){hold(this,()=>nodeMenu(d3.select(this).datum()))});return g});
   gNode.classed('big',n=>n.r>4.8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
   gNode.select('.dot').attr('r',n=>n.r).attr('fill-opacity',n=>(.45+.55*n.tt).toFixed(2));gNode.select('.halo').attr('r',n=>n.r+6);gNode.selectAll('.ring').attr('r',n=>n.r);gNode.select('.hit').attr('r',n=>Math.max(16,n.r+8));
-  gNode.select('text').attr('y',n=>n.r+14).text(n=>n.label);
-  gNode.on('click',function(e,n){if(this._held){this._held=false;return}jumpTag(n.i)}).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
+  gNode.select('text').attr('y',0).attr('transform',n=>`translate(0,${n.r+14})`).text(n=>n.label);
+  gArea=gAreaG.selectAll('circle').data(gN,n=>n.t).join('circle').attr('class','area').attr('r',areaR);
+  gSg=gSatG.selectAll('g').data(gN,n=>n.t).join('g').attr('class','sg off').each(function(){this._built=false});
+  gNode.on('click',function(e,n){if(this._held){this._held=false;return}jumpTag(n.i);const t=d3.zoomTransform(gsvg.node());if(t.k>REV0&&!inView(t,{...n,m:0},-Math.min(W,H)*.2))centerOn(n)})
+    .on('dblclick',(e,n)=>{e.stopPropagation();e.preventDefault();focusTag(n)}).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
     .on('pointerenter',(e,n)=>{if(e.pointerType==='mouse')lightUp(n.i)}).on('pointerleave',()=>lightUp(-1)).on('focus',(e,n)=>lightUp(n.i)).on('blur',()=>lightUp(-1));
   gNode.call(d3.drag().clickDistance(4)
     .on('start',(e,n)=>{if(!e.active)sim.alphaTarget(.25).restart();n.fx=n.x;n.fy=n.y})
@@ -835,16 +879,16 @@ function renderGraph(){
     .force('link',d3.forceLink(gL).distance(l=>area*.95*(1.25-l.w*.5)).strength(l=>.12+.45*l.w))
     .force('charge',d3.forceManyBody().strength(-area*2.4).distanceMax(area*6))
     .force('x',d3.forceX(W/2).strength(.05)).force('y',d3.forceY(H/2+10).strength(.07))
-    .force('collide',d3.forceCollide(n=>n.r+14))
-    .alpha(fresh?1:.4).alphaDecay(.028).on('tick',graphTick).on('end',()=>{if(gFit)fitGraph()});
+    .force('collide',d3.forceCollide(n=>Math.max(n.r+14,areaR(n)*.85)))
+    .alpha(fresh?1:.4).alphaDecay(.028).on('tick',graphTick).on('end',()=>{if(gFit)fitGraph();schedLook()});
   if(fresh){gFit=true;gsvg.call(gzoom.transform,d3.zoomIdentity)}
   if(RM.matches){sim.stop();for(let k=0;k<300;k++)sim.tick();graphTick();if(gFit)fitGraph()}
   markTag(true)}
 function fitGraph(){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-44),x1=d3.max(gN,n=>n.x+n.r+44),y0=d3.min(gN,n=>n.y-n.r-30),y1=d3.max(gN,n=>n.y+n.r+30);
-  const top=56,k=Math.min(1.4,W/(x1-x0),(H-top)/(y1-y0));gFit=true;
+  const top=TOP,k=Math.min(1.4,W/(x1-x0),(H-top)/(y1-y0));gFit=true;
   gsvg.transition().duration(RM.matches?0:600).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k))}
 function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
-  gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
+  gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));if(gSg){gSg.classed('nb',n=>!!nb&&nb.has(n.i));gArea.classed('nb',n=>!!nb&&nb.has(n.i))}gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
 function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;target=g.start;kick()}
 /* the tuned tag's stations circle it like satellites; the one playing is orange */
 /* long-press a dot: a tag offers play, tune only, save and hide; a station opens its own menu */
@@ -856,15 +900,14 @@ function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;lightUp(-1);const t=g.t
   showMenu(g.label,(t?FNAME[kindOf(t)]+' · ':'')+nst(g.list.length)+' here',items)}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 let curTag=-1;
-function satellites(i){const g=groups[i],n=gN[i];if(!g||!n){gSatG.selectAll('circle').remove();return}
-  let st=g.list.slice(0,90);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===i)st[st.length-1]=tuned;
-  const R0=n.r+15,ga=2.39996;
-  gSatG.selectAll('circle').data(st,s=>s.id).join(en=>en.append('circle').each(function(){hold(this,()=>stationHold(d3.select(this).datum()))}).on('click',function(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;sfx.click();powerUp();vel=0;target=i;kick()})).each(function(s,k){this._r=1.1+1.3*(1-k/st.length)})
-    .attr('cx',(s,k)=>Math.cos(k*ga)*(R0+Math.sqrt(k)*4.2)).attr('cy',(s,k)=>Math.sin(k*ga)*(R0+Math.sqrt(k)*4.2));
-  gSatG.attr('transform',`translate(${n.x},${n.y})`)}
-function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;
-  if(i!==curTag||force){curTag=i;gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('path').classed('cur',l=>l.source.i===i||l.target.i===i);satellites(i)}
-  const sv=new Set(saved.map(z=>z.id));gSatG.selectAll('circle').classed('on',s=>s===tuned).classed('saved',s=>s!==tuned&&sv.has(s.id)).attr('r',function(s){return s===tuned?3.2:this._r}).filter(s=>s===tuned).raise()}
+function markTag(force){if(mode!=='tags'||!gSg)return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1,moved=i!==curTag;
+  if(moved||force){curTag=i;gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('path').classed('cur',l=>l.source.i===i||l.target.i===i);
+    gArea.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();gSg.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();
+    const el=gSg.filter(n=>n.i===i).node();if(el){el.classList.remove('off');buildSats(el,gN[i],moved)}
+    if(moved&&!force){clearTimeout(followT);followT=setTimeout(follow,320)} // zoomed in: follow the needle to its tag once it settles
+    zoomLook()}
+  else if(i>=0&&tuned){const el=gSg.filter(n=>n.i===i).node();if(el&&!el._ids.has(tuned.id))buildSats(el,gN[i],false)}
+  const sv=new Set(saved.map(z=>z.id)),s=satScale();gSatG.selectAll('circle').classed('on',x=>x===tuned).classed('saved',x=>x!==tuned&&sv.has(x.id)).attr('r',function(x){return(x===tuned?3.2:this._r)*s}).filter(x=>x===tuned).raise()}
 function setMode(m){if(m!==mode){mode=m;store.set('mode',m);haltMotion()}
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
