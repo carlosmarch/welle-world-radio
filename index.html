@@ -145,8 +145,22 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
 .scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .scope[hidden]{display:none}
+/* view switch: the map, or the same stations grouped by tag */
+.views{position:absolute;right:12px;top:10px;z-index:4;display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
+.views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tags{position:absolute;inset:0;display:none;overflow-y:auto;overscroll-behavior:contain;padding:60px max(16px,calc(50% - 480px)) 20px}
+.window.tagmode{touch-action:auto}
+.window.tagmode .tags{display:flex}
+.window.tagmode #map,.window.tagmode .beam{display:none}
+.cloud{margin:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}
+.tag{border:0;background:none;color:var(--ink);font-family:"Inter Tight",sans-serif;font-weight:500;letter-spacing:-.015em;line-height:1.15;padding:2px 2px;cursor:pointer;border-radius:6px;transition:color .15s}
+.tag:hover{color:var(--or)}
+.tag sup{font-size:11px;font-weight:400;color:var(--mute);margin-left:3px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.tag.now{color:var(--or);opacity:1!important}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
+@media(max-width:460px){.brand span{display:none}}
 @media(prefers-reduced-motion:reduce){.led.wait{animation:none}}
 </style>
 </head>
@@ -154,7 +168,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count">Loading stations…</span></div>
+  <div class="tags" id="tags" aria-label="Stations by tag"><div class="cloud" id="cloud"></div></div>
   <div class="beam" aria-hidden="true"></div>
+  <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
   <div class="pull" id="pull" role="button" tabindex="0" aria-label="Pull down for search and My stations" aria-expanded="false"><span></span></div>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -191,7 +207,7 @@ const cv=$('map'),ctx=cv.getContext('2d'),win=cv.parentElement;
 const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}}};
 let W=0,H=0,dpr=1,T=d3.zoomIdentity,mask=null,stations=[],byId=new Map(),qt=null,host=API[0],sample=false;
 let tuned=null,on=false,paused=false,flying=false,userMoved=false,playTimer=0,C={};
-let saved=store.get('saved',[]);
+let saved=store.get('saved',[]),mode=store.get('mode','map')==='tags'?'tags':'map';
 const audio=new Audio();audio.preload='none';
 
 /* ---------- sample data: fictional stations in real cities, with generated sound ---------- */
@@ -349,16 +365,16 @@ function paint(){
 
 /* ---------- tuning & playback ---------- */
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
-function autoTune(){if(!qt)return;const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
+function autoTune(){if(!qt||(mode==='tags'&&tuned))return;const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
   if(mapDragging&&on){const n=qt.find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
 function setTuned(s){
   tuned=s;draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
-  if(!s){$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
-  $('name').textContent=s.name;
-  $('meta').textContent=[s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),isSaved?'★ My stations':'',paused?'paused':''].filter(Boolean).join(' · ');
+  if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
+  $('name').textContent=s.name;markTag();
+  $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),isSaved?'★ My stations':'',paused?'paused':''].filter(Boolean).join(' · ');
   if(on&&!paused)playTimer=setTimeout(()=>play(s),300);
 }
 function play(s){
@@ -384,6 +400,7 @@ ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
 let flyTok=0;
 function flyTo(s,k,rebuild){
   if(!s)return;const tok=++flyTok;flying=true;setTuned(s);const kk=Math.max(T.k,k||0);
+  if(mode==='tags'){sel.interrupt();sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk));flying=false;if(rebuild)rebuildBand();else syncBand();return}
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;if(rebuild)rebuildBand();else syncBand()});
 }
@@ -393,6 +410,7 @@ const band=$('band'),bc=band.querySelector('canvas'),bx=bc.getContext('2d');
 let list=[],pos=0,SP=14,drag=null,snapT=0;
 function rebuildBand(){
   if(!stations.length||!W)return;
+  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const i=tuned?list.indexOf(tuned):-1;pos=i>=0?i:clampPos(pos);renderCloud();paintBand();return}
   const x0=-T.x/T.k,x1=(W-T.x)/T.k,y0=-T.y/T.k,y1=(H-T.y)/T.k;
   let v=scope?scope.list.slice(0,400):stations.filter(s=>s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1);
   if(v.length>400)v=v.slice(0,400);
@@ -412,10 +430,11 @@ function paintBand(){
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
   SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(1+.8*focus),S=spe(),bw=2+focus;
-  if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(stations.length?'No stations in view. Zoom out on the map.':'Loading…',cx,base-bh/2+5);return}
+  if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(!stations.length?'Loading…':mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
   const N=stations.length||1,first=Math.max(0,Math.floor(pos-cx/S)-1),last=Math.min(list.length-1,Math.ceil(pos+cx/S)+1);
   bx.fillStyle=C.mute;bx.globalAlpha=.35;
   for(let i=first-1;i<=last;i++){const x=Math.round(cx+(i+.5-pos)*S);bx.fillRect(x,base-6,1,6)}
+  if(mode==='tags'){bx.globalAlpha=.7;for(let i=Math.max(1,first);i<=last;i++)if(gStart.has(i)){const x=Math.round(cx+(i-.5-pos)*S);bx.fillRect(x,base-14,1,18)}bx.globalAlpha=.35} // where one tag ends and the next begins
   for(let i=first;i<=last;i++){const s=list[i],x=cx+(i-pos)*S-bw/2;
     const t=Math.pow(1-s.rank/N,1.6),hh=maxH*(.32+.68*t),me=s===tuned;
     bx.globalAlpha=me?1:.4+t*.55;bx.fillStyle=me?C.or:C.ink;bx.fillRect(Math.round(x),base-hh,bw,hh);
@@ -444,12 +463,13 @@ function loop(now){
   const i=idxAt(pos);
   if(i!==lastIdx){if(lastIdx>=0)sfx.tick(1-(list[i].rank||0)/(stations.length||1));lastIdx=i;if(list[i]!==tuned)setTuned(list[i])}
   {const fr=pos-Math.round(pos);setStatic(.18+.82*Math.min(1,Math.abs(fr)*2.4),fr)}
-  const tp=pointAt(pos);if(!cam)cam=viewCenter();
-  const far=Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k>W,ease=1-Math.exp(-dt/(RM.matches?1:far?160:70));
-  cam.x+=(tp.x-cam.x)*ease;cam.y+=(tp.y-cam.y)*ease;
-  flying=true;sel.call(zoom.translateTo,cam.x,cam.y);flying=false;paintBand();
-  const settled=!drag&&!wheeling&&target!=null&&pos===target&&Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k<.4;
-  if(settled){win.classList.remove('sliding');staticOff();flying=true;sel.call(zoom.translateTo,tp.x,tp.y);flying=false;target=null;vel=0;cam=null;syncBand();store.set('view',viewCenter())}
+  const map=mode==='map',tp=pointAt(pos);if(!cam)cam=viewCenter();
+  if(map){const far=Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k>W,ease=1-Math.exp(-dt/(RM.matches?1:far?160:70));
+    cam.x+=(tp.x-cam.x)*ease;cam.y+=(tp.y-cam.y)*ease;
+    flying=true;sel.call(zoom.translateTo,cam.x,cam.y);flying=false}
+  paintBand();
+  const settled=!drag&&!wheeling&&target!=null&&pos===target&&(!map||Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k<.4);
+  if(settled){win.classList.remove('sliding');staticOff();if(map){flying=true;sel.call(zoom.translateTo,tp.x,tp.y);flying=false}target=null;vel=0;cam=null;syncBand();if(map)store.set('view',viewCenter())}
   else anim=requestAnimationFrame(loop);
 }
 function bandStep(d){if(!list.length)return;powerUp();vel=0;target=idxAt((target??pos)+d);kick()}
@@ -508,6 +528,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&sheetOpen){if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
+  else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
   else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}});
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
@@ -538,7 +559,8 @@ function setScope(kind,key,label){
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
   $('scope').hidden=!scope;if(scope)$('scopeName').textContent=`${scope.label} · ${scope.list.length}`;
   haltMotion();rebuildBand();draw();
-  if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
+  if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
+  else if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
 }
 $('scope').onclick=()=>{sfx.click();setScope(null)};
 /* ---------- discovery ----------
@@ -586,10 +608,10 @@ function selMenu(z){const n=selCount(z.pick);
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
 const syncTags=()=>{htSet=new Set(hiddenTags.map(h=>h.f+'|'+h.v));store.set('htags',hiddenTags)};syncTags();
-function hideTag(f,v){hiddenTags.unshift({f,v});syncTags();sfx.unsave();
+function hideTag(f,v){hiddenTags.unshift({f,v});syncTags();sfx.unsave();if(mode==='tags')rebuildBand();
   const was=pick[f]===v,region=pick.region;if(was)setPick(f);renderResults();
   toast(`Hidden ${valLabel(f,v)}`,()=>{showTag(f,v);if(was){pick[f]=v;if(region&&f==='country')pick.region=region}renderResults()})}
-function showTag(f,v){hiddenTags=hiddenTags.filter(h=>!(h.f===f&&h.v===v));syncTags();renderResults()}
+function showTag(f,v){hiddenTags=hiddenTags.filter(h=>!(h.f===f&&h.v===v));syncTags();if(mode==='tags')rebuildBand();renderResults()}
 function tagMenu(f,v,n){showMenu(valLabel(f,v),`${FNAME[f]} · ${nst(n)}`,[
   [pick[f]===v?'Remove from filter':'Use in filter',()=>{closeMenu();choose(f,pick[f]===v?null:v)}],
   ['Hide this tag',()=>{closeMenu();hideTag(f,v)},'warn']])}
@@ -703,6 +725,44 @@ let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{ren
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=results.querySelector('.row');if(f)f.click()}});
 
 
+/* ---------- tag view ----------
+   The same stations, grouped by tag instead of place. Each station sits under its most common tag;
+   the scale runs through the groups biggest first, and the cloud shows where the needle is. */
+const MAXTAGS=48,GENERIC=new Set(['music','radio','fm','am','online','internet','internet radio','webradio','web radio','station','live','stereo','hd','24/7','free','mp3','aac','various']);
+let groups=[],tagOf=new Map(),gStart=new Set();
+const tagOk=t=>!GENERIC.has(t)&&!htSet.has(kindOf(t)+'|'+t);
+function buildGroups(){
+  const pool=scope?scope.list:stations,cnt=new Map();
+  for(const s of pool)for(const t of s.tags||[])if(tagOk(t))cnt.set(t,(cnt.get(t)||0)+1);
+  const by=new Map();
+  for(const s of pool){let best='',bc=0;for(const t of s.tags||[]){const c=tagOk(t)?cnt.get(t)+(kindOf(t)==='genre'?1e6:0):0;if(c>bc){bc=c;best=t}} // a genre first, then the most common tag
+    if(!by.has(best))by.set(best,[]);by.get(best).push(s)}
+  const g=[...by].filter(([t])=>t).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+  const rest=g.slice(MAXTAGS).flatMap(x=>x[1]).concat(by.get('')||[]);
+  groups=g.slice(0,MAXTAGS).map(([t,l])=>({t,label:title(t),list:l}));
+  if(rest.length)groups.push({t:'',label:'Other',list:rest});
+  tagOf=new Map();gStart=new Set();let n=0;
+  groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
+const cloud=$('cloud'),tagsBox=$('tags');
+function renderCloud(){cloud.textContent='';const max=Math.max(1,...groups.map(g=>g.list.length));
+  groups.forEach((g,i)=>{const t=Math.sqrt(g.list.length/max),b=el('button','tag',g.label);
+    b.style.fontSize=Math.round(15+25*t)+'px';b.style.opacity=(.5+.5*t).toFixed(2);b.append(el('sup',null,g.list.length.toLocaleString()));
+    b.setAttribute('aria-label',`${g.label}, ${nst(g.list.length)}`);
+    b.onclick=()=>{sfx.click();powerUp();vel=0;target=g.start;kick()};cloud.append(b)});
+  if(!groups.length)cloud.append(el('div','empty','No stations to show.'));
+  markTag(true)}
+let curTag=-1;
+function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;if(i===curTag&&!force)return;curTag=i;
+  const bs=cloud.children;for(let k=0;k<bs.length;k++)bs[k].classList.toggle('now',k===i);
+  const b=bs[i];if(!b||!b.classList.contains('tag'))return;const r=b.getBoundingClientRect(),br=tagsBox.getBoundingClientRect();
+  if(r.top<br.top+56||r.bottom>br.bottom)tagsBox.scrollTop+=r.top-br.top-br.height/2+r.height/2}
+function setMode(m){if(m!==mode){mode=m;store.set('mode',m);haltMotion()}
+  win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
+  band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
+  if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
+  curTag=-1;rebuildBand();draw();if(tuned)setTuned(tuned)}
+for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
+
 /* ---------- data ---------- */
 function buildMask(drawFn){const oc=document.createElement('canvas');oc.width=MW;oc.height=MH;const c=oc.getContext('2d');c.beginPath();drawFn(c);c.fill();
   const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw()}
@@ -729,7 +789,7 @@ function toast(msg,undo){const t=$('toast');t.textContent='';t.append(el('span',
   t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4500)}
 function hideStation(s){if(!s)return;hidden.unshift({id:s.id,name:s.orig||s.name,country:s.country});store.set('hidden',hidden);sfx.unsave();
   const wasMine=saved.findIndex(z=>z.id===s.id);let mine=null;if(wasMine>=0){mine=saved.splice(wasMine,1)[0];store.set('saved',saved)}
-  haltMotion();applyCustom();autoTune();if(!tuned){const c=viewCenter(),n=qt.find(c.x,c.y);if(n){vel=0;target=list.indexOf(n);if(target<0)target=null;kick()}}
+  haltMotion();applyCustom();autoTune();if(!tuned&&mode==='tags'&&list.length){vel=0;target=idxAt(pos);kick()}else if(!tuned){const c=viewCenter(),n=qt.find(c.x,c.y);if(n){vel=0;target=list.indexOf(n);if(target<0)target=null;kick()}}
   toast(`Hidden ${s.name}`,()=>{hidden=hidden.filter(h=>h.id!==s.id);store.set('hidden',hidden);if(mine){saved.splice(wasMine,0,mine);store.set('saved',saved)}applyCustom();flyTo(s,Math.max(T.k,6),true)});
   renderSaved()}
 function showStation(id){hidden=hidden.filter(h=>h.id!==id);store.set('hidden',hidden);applyCustom();renderSaved()}
@@ -764,7 +824,7 @@ function hiddenSection(){if(!hidden.length)return;results.append(el('div','sec',
 function useStations(arr,label){
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
-  $('count').textContent=label;renderSaved();autoTune();if(!tuned)setTuned(null);rebuildBand();
+  $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
 }
 async function loadStations(){
   if(!DEMO){
@@ -783,7 +843,7 @@ async function loadStations(){
   }
   sample=true;useStations(sampleStations(),'Sample stations · generated sound');
 }
-readColors();renderSaved();resize();loadLand();loadStations();
+readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
 </script>
 </body>

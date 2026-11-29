@@ -6,6 +6,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 
 - **Tune with the scale.** Every station in view is a vertical bar, ordered west to east. Drag, flick, tap a bar, scroll, or use the arrow keys. The map glides along, and the bars grow while you hold them for finer control.
 - **Or drag the map.** The station closest to the centre tunes in.
+- **Map or Tags.** The switch in the top-right corner (or `V`) swaps the map for a tag cloud. In Tags view the same stations are grouped by tag, with genres first and the biggest tags first. The scale runs through the groups, the current tag lights up as you tune, and tapping a tag sweeps the dial to it. A filter you've tuned to applies here too. Your choice is remembered.
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
 - **Tap the station name** to pause. **Long-press it** for station options: add to My stations, rename it, or hide it. Hidden stations can be brought back in Settings.
 - **Pull down from the top** for a full-height sheet: one search box and a row of chips: **All · My stations · Popular · Trending · Nearby**. The selected chip decides what's shown below. **All** shows the filter (plus Surprise me and Settings), and each other chip shows its list. The search box searches whatever is selected. Every screen has a title, a back arrow when you're one level in, and **Done** to close. `Esc` goes back one level.
@@ -15,7 +16,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Hide tags.** Long-press (or right-click) any value in a filter list and choose **Hide this tag**. Hidden tags and stations can be brought back in **Settings**, which also holds Appearance.
 - **Trending** sits next to Popular in the quick picks: stations whose plays are rising.
 
-Keyboard: `←` `→` tune · `space` pause · `S` add to My stations · `H` hide · `/` search · `T` light/dark · `Esc` close.
+Keyboard: `←` `→` tune · `space` pause · `S` add to My stations · `H` hide · `V` map/tags · `/` search · `T` light/dark · `Esc` close.
 
 Appearance follows your device by default; choose Auto, Light or Dark in Settings, at the bottom of the pull-down sheet.
 
