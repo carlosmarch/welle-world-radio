@@ -51,4 +51,11 @@ Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the in
 
 ## Analytics
 
-Google Analytics 4 is built in but off until you set your Measurement ID: replace `G-XXXXXXXXXX` in `window.GA_ID` near the top of `index.html`. Besides page views it sends `station_play`, `station_save` / `station_unsave`, `filter_tune`, `filter_save`, `surprise_me` and `view_mode` events.
+Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index.html`). Events sent besides page views:
+
+- **Listening:** `power_on`, `station_play`, `station_listen` (seconds listened, sent when a station stops or changes and after 5 s or more), `pause`, `resume`, `skip`, `needle_tune`, `stream_error`, `media_key`
+- **Player:** `deck_open` / `deck_close`, `scale_lock` / `scale_unlock`, `surprise_me`, `view_mode`
+- **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
+- **Search & filters:** `sheet_open`, `sheet_close`, `settings_open`, `tab_select`, `search`, `recent_search_select`, `recent_search_clear`, `select_content`, `facet_open`, `filter_add` / `filter_remove`, `filter_clear`, `filter_tune`, `tune_all`, `scope_clear`, `filter_save` / `filter_unsave`, `filter_edit`
+- **Tags graph:** `graph_tag_tap`, `graph_tag_focus`, `graph_station_tap`, `menu_open`
+- **App:** `stations_loaded`, `stations_load_failed`, `theme_change`, `keyboard_shortcut`, `install_prompt`, `app_install`
