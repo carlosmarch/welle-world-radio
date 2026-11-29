@@ -8,7 +8,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Or drag the map.** The station closest to the centre tunes in.
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
 - **Tap the station name** to pause. **Long-press it** to save.
-- **Pull down from the top** for search, saved stations, and discovery by genre and country.
+- **Pull down from the top** for search, My stations, quick picks (Popular, Nearby, Surprise me), and discovery by genre and country.
 
 Keyboard: `←` `→` tune · `space` pause · `S` save · `/` search · `T` light/dark · `Esc` close.
 
