@@ -64,10 +64,15 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .lab{text-align:center;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .readout{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pull{position:absolute;left:50%;top:0;width:120px;margin-left:-60px;height:40px;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:3}
-.pull span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.5;transition:opacity .2s,width .2s}
-.pull:hover span,.pull:focus-visible span{opacity:.9;width:48px}
-.pull:focus-visible{outline:none}
+/* top-right controls: the view switch and the filter button that opens search, filters and My stations */
+.ctl{position:absolute;right:12px;top:10px;z-index:4;display:flex;gap:8px;align-items:center}
+.fbtn{position:relative;width:36px;height:36px;border:0;border-radius:14px;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--sunk) 92%,transparent)}
+.fbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.fbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fbtn svg circle{fill:var(--sunk)}
+.fbtn.on{color:var(--or)}
+.fbtn.on::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 0 2px var(--sunk)}
+.fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.fbtn[aria-expanded=true] svg circle{fill:var(--ink)}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
@@ -154,7 +159,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .scope[hidden]{display:none}
 /* view switch: the map, or the same stations grouped by tag */
-.views{position:absolute;right:12px;top:10px;z-index:4;display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
+.views{display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
 .views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
 .views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tags{position:absolute;inset:0;display:none}
@@ -207,6 +212,14 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #graph:not(.near) .sg:not(.cur):not(.rel){pointer-events:none}
 @media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
+/* desktop: the sheet becomes a panel on the right, sliding in from the side */
+@media(min-width:900px){
+  .sheet{left:auto;width:420px;transform:translateX(102%);box-shadow:-18px 0 50px rgba(0,0,0,.16);--g:16px}
+  .results{padding:4px 8px 24px}
+  .grip{display:none}
+  .dock{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .scrim{background:rgba(0,0,0,.08)}
+}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
 /* booting: only the scale, alone in the middle of the screen. When stations arrive it fades out;
@@ -230,8 +243,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   <div class="brand"><b>Welle</b><span id="count"></span></div>
   <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg></div>
   <div class="beam" aria-hidden="true"></div>
-  <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
-  <div class="pull" id="pull" role="button" tabindex="0" aria-label="Pull down for search and My stations" aria-expanded="false"><span></span></div>
+  <div class="ctl">
+    <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
+    <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
+  </div>
 </div>
 <div class="scrim" id="scrim"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -573,14 +588,14 @@ function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.i
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
   setTuned(tuned);draw();paintBand();renderSaved();
-  $('meta').textContent=was?'Removed from My stations':'Added to My stations · pull down to find it';clearTimeout(flashT);flashT=setTimeout(()=>{if(tuned)setTuned(tuned)},1600)}
+  $('meta').textContent=was?'Removed from My stations':'Added to My stations · find it under the filter button';clearTimeout(flashT);flashT=setTimeout(()=>{if(tuned)setTuned(tuned)},1600)}
 
-/* ---------- pull-down sheet: search + My stations ---------- */
+/* ---------- the sheet: search, filters + My stations. Drops down on phones, a right-side panel on desktop ---------- */
 const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('results');
 let sheetOpen=false,sheetP=0;
-const sheetH=()=>sheet.getBoundingClientRect().height+20;
+const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
-  sheet.style.transform=`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
+  sheet.style.transform=side.matches?`translateX(${(1-p)*102}%)`:`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(){if(!sheetOpen){sfx.click();resetSheet()}sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();results.scrollTop=0;
   if(matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
 function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');pull.setAttribute('aria-expanded','false');q.blur()}
@@ -594,8 +609,9 @@ function sheetDrag(el,fromOpen){
     (x.v>.4||(x.v>-.4&&sheetP>.4))?openSheet():closeSheet()};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
-sheetDrag(pull,false);sheetDrag($('grip'),true);
-pull.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}});
+sheetDrag($('grip'),true);
+pull.addEventListener('click',()=>sheetOpen?closeSheet():openSheet());
+side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
@@ -631,7 +647,7 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label){
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
-  $('scope').hidden=!scope;if(scope)$('scopeName').textContent=`${scope.label} · ${scope.list.length}`;
+  $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope)$('scopeName').textContent=`${scope.label} · ${scope.list.length}`;
   haltMotion();rebuildBand();draw();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
   else if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
