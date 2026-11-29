@@ -205,7 +205,15 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #graph.near .node.rel:not(.now) text{fill:var(--ink)}
 #graph .sg.off{display:none}
 #graph:not(.near) .sg:not(.cur):not(.rel){pointer-events:none}
-@media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}}
+/* loading: the layout settles off-screen, then tags fade and swell in, biggest first, and the links draw in after them.
+   Fill is 'backwards' so the entrance lets go of opacity once done (hover dimming keeps working). */
+#graph .node{animation:tagIn .9s cubic-bezier(.22,.8,.3,1) var(--d,0ms) backwards}
+#graph .node .dot,#graph .node .halo{transform-box:fill-box;transform-origin:center;animation:tagGrow 1.1s cubic-bezier(.22,.8,.3,1) var(--d,0ms) backwards}
+#graph path.ln{animation:tagIn 1.2s ease calc(var(--d,0ms) + 250ms) backwards}
+#graph .grille{animation:tagIn 1s ease backwards}
+@keyframes tagIn{from{opacity:0}}
+@keyframes tagGrow{from{transform:scale(.35)}}
+@media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}#graph .node,#graph .node .dot,#graph .node .halo,#graph path.ln,#graph .grille{animation-duration:.01s;animation-delay:0s}}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
@@ -903,10 +911,11 @@ function renderGraph(){
   const lk=graphLinks(),vmax=Math.max(1,...lk.map(l=>l.v));
   gL=lk.map(l=>({source:l.a,target:l.b,v:l.v,w:l.v/vmax}));
   nbr=new Map(gN.map(n=>[n.i,new Set([n.i])]));for(const l of gL){nbr.get(l.source).add(l.target);nbr.get(l.target).add(l.source)}
-  gLine=gLinkG.selectAll('path').data(gL).join('path').attr('class','ln').attr('stroke-width',l=>.5+1.3*l.w);
+  const dl=i=>Math.min(i*22,650)+'ms';
+  gLine=gLinkG.selectAll('path').data(gL).join('path').attr('class','ln').style('--d',l=>dl(Math.max(l.source,l.target))).attr('stroke-width',l=>.5+1.3*l.w);
   gNode=gNodeG.selectAll('g').data(gN,n=>n.t).join(en=>{const g=en.append('g').attr('class','node');
     g.append('circle').attr('class','halo');for(const k of [1,2,3])g.append('circle').attr('class','ring r'+k);g.append('circle').attr('class','dot');g.append('circle').attr('class','hit');g.append('text');g.each(function(){hold(this,()=>nodeMenu(d3.select(this).datum()))});return g});
-  gNode.classed('big',n=>n.r>4.8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
+  gNode.style('--d',n=>dl(n.i)).classed('big',n=>n.r>4.8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
   gNode.select('.dot').attr('r',n=>n.r).attr('fill-opacity',n=>(.45+.55*n.tt).toFixed(2));gNode.select('.halo').attr('r',n=>n.r+6);gNode.selectAll('.ring').attr('r',n=>n.r);gNode.select('.hit').attr('r',n=>Math.max(16,n.r+8));
   gNode.select('text').attr('y',0).attr('transform',n=>`translate(0,${n.r+14})`).text(n=>n.label);
   gArea=gAreaG.selectAll('circle').data(gN,n=>n.t).join('circle').attr('class','area').attr('r',areaR);
@@ -925,13 +934,14 @@ function renderGraph(){
     .force('charge',d3.forceManyBody().strength(n=>-area*(lone(n)?.8:2.4)).distanceMax(area*6))
     .force('x',d3.forceX(W/2).strength(n=>lone(n)?.3:.05)).force('y',d3.forceY(H/2+10).strength(n=>lone(n)?.35:.07)) // a tag with no links (often Other) has nothing holding it in: pull it harder
     .force('collide',d3.forceCollide(n=>Math.max(n.r+14,areaR(n)*.85)))
-    .alpha(fresh?1:.4).alphaDecay(.028).on('tick',graphTick).on('end',()=>{if(gFit)fitGraph();schedLook()});
-  if(fresh){gFit=true;gsvg.call(gzoom.transform,d3.zoomIdentity)}
-  if(RM.matches){sim.stop();for(let k=0;k<300;k++)sim.tick();graphTick();if(gFit)fitGraph()}
+    .alpha(fresh?1:.3).alphaDecay(.03).velocityDecay(.55).on('tick',graphTick).on('end',()=>{if(gFit)fitGraph();schedLook()});
+  if(fresh||RM.matches){sim.stop();while(sim.alpha()>(RM.matches?sim.alphaMin():.04))sim.tick();graphTick();gFit=true;fitGraph(true); // settle first, then show it already framed
+    if(!RM.matches)sim.restart()} // the last few ticks play out as a gentle drift
   markTag(true)}
-function fitGraph(){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-44),x1=d3.max(gN,n=>n.x+n.r+44),y0=d3.min(gN,n=>n.y-n.r-30),y1=d3.max(gN,n=>n.y+n.r+30);
+function fitGraph(now){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-44),x1=d3.max(gN,n=>n.x+n.r+44),y0=d3.min(gN,n=>n.y-n.r-30),y1=d3.max(gN,n=>n.y+n.r+30);
   const top=TOP,k=Math.min(1.4,W/(x1-x0),(H-top)/(y1-y0));gFit=true;
-  gsvg.transition().duration(RM.matches?0:600).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k))}
+  const to=d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+(H-top)/2-(y0+y1)/2*k).scale(k);
+  if(now||RM.matches){gsvg.interrupt().call(gzoom.transform,to);return}gsvg.transition().duration(900).ease(d3.easeCubicOut).call(gzoom.transform,to)}
 function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
   gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));if(gSg){gSg.classed('nb',n=>!!nb&&nb.has(n.i));gArea.classed('nb',n=>!!nb&&nb.has(n.i))}gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
 function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;target=g.start;kick()}
