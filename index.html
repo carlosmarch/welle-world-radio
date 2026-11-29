@@ -475,16 +475,17 @@ function rebuildBand(){
   paintBand();
 }
 function syncBand(){if(drag||anim){band.setAttribute('aria-valuetext',tuned?tuned.name:'No station');return}const i=tuned?list.indexOf(tuned):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',tuned?tuned.name:'No station')}
-let focus=0,focusTo=0,focusRaf=0;
+let focus=0,focusTo=0,focusRaf=0,rise=0,riseTo=0; // rise: the scale rests low and rises under the pointer
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function setFocus(v){focusTo=v;document.querySelector('.inner').classList.toggle('held',!!v);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
-function stepFocus(){focusRaf=0;focus+=(focusTo-focus)*.25;if(Math.abs(focusTo-focus)<.01)focus=focusTo;paintBand();if(focus!==focusTo)focusRaf=requestAnimationFrame(stepFocus)}
+function setHover(v){riseTo=v;if(RM.matches){rise=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
+function stepFocus(){focusRaf=0;focus+=(focusTo-focus)*.25;if(Math.abs(focusTo-focus)<.01)focus=focusTo;rise+=(riseTo-rise)*.18;if(Math.abs(riseTo-rise)<.01)rise=riseTo;paintBand();if(focus!==focusTo||rise!==riseTo)focusRaf=requestAnimationFrame(stepFocus)}
 const spe=()=>SP*(1+1.6*focus); // spacing grows while held: more finger travel per station
 function paintBand(){
   const w=band.clientWidth,bh=band.clientHeight,h=bc.clientHeight;if(!w||!h||!C.ink)return;
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
-  SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(1+.8*focus),S=spe(),bw=2+focus;
+  SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus),S=spe(),bw=2+focus;
   if(!stations.length){paintSeek(w,h,cx,base,maxH);return}
   if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
   const N=stations.length||1,first=Math.max(0,Math.floor(pos-cx/S)-1),last=Math.min(list.length-1,Math.ceil(pos+cx/S)+1);
@@ -552,6 +553,8 @@ const endDrag=e=>{if(!drag)return;const d=drag,t=performance.now();drag=null;
   if(!d.moved&&e.type==='pointerup'){const r=band.getBoundingClientRect();vel=0;target=idxAt(pos+(e.clientX-r.left-r.width/2)/spe())} // tap a bar
   else{if(t-d.lt>90)vel=0;{const vmax=Math.min(.06,Math.max(.012,list.length/600));vel=Math.max(-vmax,Math.min(vmax,vel))}target=null}                    // flick → glide
   setFocus(0);sfx.drop();kick()};
+band.addEventListener('pointerenter',()=>setHover(1));band.addEventListener('pointerleave',()=>{if(document.activeElement!==band||!band.matches(':focus-visible'))setHover(0)});
+band.addEventListener('focus',()=>{if(band.matches(':focus-visible'))setHover(1)});band.addEventListener('blur',()=>setHover(0));
 band.addEventListener('pointerup',endDrag);band.addEventListener('pointercancel',endDrag);
 let wheeling=false,wheelT=0;
 band.addEventListener('wheel',e=>{e.preventDefault();if(!list.length)return;powerUp();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
