@@ -9,6 +9,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
 - **Tap the station name** to pause. **Long-press it** to save.
 - **Pull down from the top** for search, My stations, quick picks (Popular, Nearby, Surprise me), and discovery by genre and country.
+- **Lists.** My stations, each genre and each country is a list. Tap one and the scale tunes through it worldwide; stations outside it fade on the map and a small tag under the scale (`Jazz · 15 ×`) takes you back.
 
 Keyboard: `←` `→` tune · `space` pause · `S` save · `/` search · `T` light/dark · `Esc` close.
 

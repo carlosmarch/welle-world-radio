@@ -84,6 +84,16 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pill.on{background:var(--or);border-color:var(--or);color:#fff}
 .pill em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.65}
 .row.c{min-height:46px}
+.scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
+.scope[hidden]{display:none}
+.scope .x{color:var(--mute);font-size:17px;line-height:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;padding:4px 8px 6px}
+.tile{display:grid;gap:6px;padding:12px 12px 10px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);text-align:left;cursor:pointer;font:inherit;min-width:0}
+.tile:hover,.tile:focus-visible{background:light-dark(#e9e7e1,#2c2c2c);outline:none}
+.tile.on{box-shadow:inset 0 0 0 2px var(--or)}
+.tile svg{width:100%;height:30px;display:block;margin-bottom:4px}
+.tile b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{font-size:13px;color:var(--mute)}
 .back.more{margin:6px 8px 4px}
 .seg{display:flex;gap:4px;margin:4px 8px 8px;padding:4px;border-radius:16px;background:light-dark(#f2f1ed,#242424)}
 .seg button{flex:1;height:40px;border:0;border-radius:12px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
@@ -129,6 +139,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
       <span id="meta">Drag the scale to tune</span>
     </button>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
+    <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span class="x" aria-hidden="true">×</span></button>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -286,8 +297,10 @@ function paint(){
   raf=0;if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(mask)drawGrille();
   const sr=T.k>12?3.2:T.k>5?2.4:1.7;ctx.fillStyle=C.dot;ctx.beginPath();
-  for(const s of stations){const x=s.x*T.k+T.x,y=s.y*T.k+T.y;if(x<-4||y<-4||x>W+4||y>H+4)continue;ctx.moveTo(x+sr,y);ctx.arc(x,y,sr,0,6.2832)}
-  ctx.fill();ctx.strokeStyle=C.or;ctx.lineWidth=1.5;ctx.beginPath();
+  for(const pass of scope?[0,1]:[1]){if(scope){ctx.globalAlpha=pass?1:.16;ctx.beginPath()}
+    for(const s of stations){if(scope&&scope.ids.has(s.id)!==!!pass)continue;const x=s.x*T.k+T.x,y=s.y*T.k+T.y;if(x<-4||y<-4||x>W+4||y>H+4)continue;ctx.moveTo(x+sr,y);ctx.arc(x,y,sr,0,6.2832)}
+    ctx.fill()}
+  ctx.globalAlpha=1;ctx.strokeStyle=C.or;ctx.lineWidth=1.5;ctx.beginPath();
   for(const z of saved){const s=byId.get(z.id);if(!s)continue;const x=s.x*T.k+T.x,y=s.y*T.k+T.y;ctx.moveTo(x+sr+3,y);ctx.arc(x,y,sr+3,0,6.2832)}
   ctx.stroke();
   if(tuned){const x=tuned.x*T.k+T.x,y=tuned.y*T.k+T.y;ctx.fillStyle=C.or;ctx.beginPath();ctx.arc(x,y,sr+1.5,0,6.2832);ctx.fill()}
@@ -340,7 +353,7 @@ let list=[],pos=0,SP=14,drag=null,snapT=0;
 function rebuildBand(){
   if(!stations.length||!W)return;
   const x0=-T.x/T.k,x1=(W-T.x)/T.k,y0=-T.y/T.k,y1=(H-T.y)/T.k;
-  let v=stations.filter(s=>s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1);const total=v.length;
+  let v=scope?scope.list.slice(0,400):stations.filter(s=>s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1);
   if(v.length>400)v=v.slice(0,400);
   list=v.sort((a,b)=>a.x-b.x||a.y-b.y);lastIdx=-1;
   const i=tuned?list.indexOf(tuned):-1;
@@ -408,7 +421,7 @@ band.addEventListener('pointermove',e=>{if(!drag)return;const t=performance.now(
   kick()});
 const endDrag=e=>{if(!drag)return;const d=drag,t=performance.now();drag=null;
   if(!d.moved&&e.type==='pointerup'){const r=band.getBoundingClientRect();vel=0;target=idxAt(pos+(e.clientX-r.left-r.width/2)/spe())} // tap a bar
-  else{if(t-d.lt>90)vel=0;vel=Math.max(-.06,Math.min(.06,vel));target=null}                    // flick → glide
+  else{if(t-d.lt>90)vel=0;{const vmax=Math.min(.06,Math.max(.012,list.length/600));vel=Math.max(-vmax,Math.min(vmax,vel))}target=null}                    // flick → glide
   setFocus(0);sfx.drop();kick()};
 band.addEventListener('pointerup',endDrag);band.addEventListener('pointercancel',endDrag);
 let wheeling=false,wheelT=0;
@@ -424,6 +437,7 @@ let flashT=0;
 function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
   if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift({id:tuned.id,name:tuned.name,country:tuned.country,state:tuned.state,url:tuned.url,x:tuned.x,y:tuned.y,lat:tuned.lat,lon:tuned.lon})}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
   setTuned(tuned);draw();paintBand();renderSaved();
   $('meta').textContent=was?'Removed from My stations':'Added to My stations · pull down to find it';clearTimeout(flashT);flashT=setTimeout(()=>{if(tuned)setTuned(tuned)},1600)}
 
@@ -450,7 +464,8 @@ sheetDrag(pull,false);sheetDrag($('grip'),true);
 pull.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&sheetOpen){if(filter&&!q.value)setFilter(null);else closeSheet()}
+  if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
+  else if(e.key==='Escape'&&sheetOpen){if(filter&&!q.value)setFilter(null);else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen&&!q.value&&!filter)renderResults()}});
@@ -471,7 +486,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function row(s){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,s.tags&&s.tags[0]?title(s.tags[0]):''].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=el('i');i.setAttribute('aria-label','saved');b.append(i)}
-  b.onclick=()=>{closeSheet();const st=byId.get(s.id)||s;haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)};return b}
+  b.onclick=()=>{closeSheet();const st=byId.get(s.id)||s;if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)};return b}
 /* appearance: auto follows the device; light and dark are remembered */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
 function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
@@ -484,6 +499,26 @@ function appearance(){results.append(el('div','sec','Appearance'));const box=el(
   results.append(box)}
 applyTheme(store.get('theme','auto'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(store.get('theme','auto')));
+/* lists: Saved, a genre or a country. Tapping one turns the scale into that list, worldwide. */
+let scope=null;
+function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z.id)).filter(Boolean);
+  return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
+function setScope(kind,key,label){
+  if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
+  $('scope').hidden=!scope;if(scope)$('scopeName').textContent=`${scope.label} · ${scope.list.length}`;
+  haltMotion();rebuildBand();draw();
+  if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
+}
+$('scope').onclick=()=>{sfx.click();setScope(null)};
+/* a list's fingerprint: its most played stations as a tiny tuning scale */
+function glyph(st,kind){const N=stations.length||1,top=[...st].sort((a,b)=>a.rank-b.rank).slice(0,18).sort((a,b)=>a.x-b.x),n=top.length;let out='';
+  top.forEach((s,i)=>{const x=n===1?36:8+i*104/(n-1),p=Math.pow(1-s.rank/N,1.6),h=7+p*17;
+    out+=`<rect x="${(x-.75).toFixed(1)}" y="${(26-h).toFixed(1)}" width="1.5" height="${h.toFixed(1)}" fill="currentColor" opacity="${(.35+p*.6).toFixed(2)}"/>`;
+    if(kind==='saved')out+=`<circle cx="${x.toFixed(1)}" cy="${(22-h).toFixed(1)}" r="1.6" fill="#ef5a1f"/>`});
+  return `<svg viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="26" width="120" height="1" fill="currentColor" opacity=".2"/>${out}<rect x="59.25" y="0" width="1.5" height="28" fill="#ef5a1f"/></svg>`}
+function tile(kind,key,label,st){const b=el('button','tile'+(scope&&scope.kind===kind&&scope.key===key?' on':''));const g=el('span');g.innerHTML=glyph(st,kind);
+  b.append(g,el('b',null,label),el('small',null,`${st.length.toLocaleString()} station${st.length===1?'':'s'}`));
+  b.onclick=()=>{sfx.click();closeSheet();setScope(kind,key,label)};return b}
 function setFilter(f){filter=f;sfx.click();q.value='';q.placeholder=f?`Search ${f.label}`:'Search stations, cities, countries';renderResults();results.scrollTop=0}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
@@ -506,16 +541,22 @@ function renderResults(){
   results.textContent='';const term=norm(q.value.trim());
   if(!filter||['mine','popular','near'].includes(filter.k))results.append(pills());
   if(!term&&!filter){ // discover
+    if(scope){const bar=el('div','fbar');const back=el('button','back','Leave list');back.onclick=()=>{sfx.click();setScope(null);renderResults()};
+      bar.append(el('span','flabel',`${scope.label} · ${scope.list.length.toLocaleString()} station${scope.list.length===1?'':'s'}`),back);results.append(bar);
+      for(const s of [...scope.list].sort((a,b)=>a.rank-b.rank).slice(0,30))results.append(row(s))}
     if(saved.length){const head=el('div','sec',`My stations · ${saved.length}`);results.append(head);
       const list=mine();for(const s of list.slice(0,5))results.append(row(s));
       if(list.length>5){const more=el('button','row c');const t=el('span','t');t.append(el('b',null,`See all ${list.length}`));more.append(t,el('span','n','›'));more.onclick=()=>setFilter({k:'mine',label:'My stations'});results.append(more)}}
     const {gen,cou}=facets();
-    if(gen.length){results.append(el('div','sec','Genres'));const box=el('div','chips');
-      for(const [t,n] of gen){const c=el('button','chip',title(t));c.title=`${n} stations`;c.onclick=()=>setFilter({k:'genre',v:t,label:title(t)});box.append(c)}results.append(box)}
+    const box=el('div','tiles');
+    if(saved.length){const st=listStations('saved');if(st.length)box.append(tile('saved','saved','My stations',st))}
+    for(const [t] of gen)box.append(tile('genre',t,title(t),listStations('genre',t)));
+    if(box.children.length){results.append(el('div','sec','Lists'),box)}
     if(cou.length){results.append(el('div','sec','Countries'));
       const shown=allCountries?cou:cou.slice(0,12);
-      for(const [name,n] of shown){const b=el('button','row c');const t=el('span','t');t.append(el('b',null,name));b.append(t,el('span','n',n.toLocaleString()));
-        b.onclick=()=>setFilter({k:'country',v:name,label:name});results.append(b)}
+      for(const [name,n] of shown){const b=el('button','row c');const t=el('span','t');t.append(el('b',null,name));b.title=`Tune through ${name}`;b.append(t,el('span','n',n.toLocaleString()));
+        if(scope&&scope.kind==='country'&&scope.key===name)b.classList.add('now');
+        b.onclick=()=>{sfx.click();closeSheet();setScope('country',name,name)};results.append(b)}
       if(!allCountries&&cou.length>12){const m=el('button','back more',`All ${cou.length} countries`);m.onclick=()=>{allCountries=true;sfx.click();const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}}
     if(!saved.length){const e=el('div','empty','Tip: long-press a station’s name (or press S) to add it to My stations.');results.append(e)}
     appearance();return}
