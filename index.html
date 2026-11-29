@@ -66,24 +66,65 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pull:hover span,.pull:focus-visible span{opacity:.9;width:48px}
 .pull:focus-visible{outline:none}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
-.sheet{position:fixed;left:0;right:0;top:0;height:min(84vh,760px);z-index:10;background:var(--bg);border-radius:0 0 24px 24px;
-  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(-102%);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+/* the sheet: full height, one column, a header that says where you are and how to get back */
+.sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
+  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(-102%);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
 .scrim.anim{transition:opacity .34s}
-#q{width:100%;height:48px;border:0;border-radius:14px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
+.shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
+.htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;display:grid;place-items:center}
+.hbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.hbtn.ic{width:40px;padding:0;margin-left:-4px}
+.hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#q{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
+#q[hidden]{display:none}
 #q:focus{box-shadow:0 0 0 2px var(--or)}
-.results{padding-bottom:12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 6px}
-.chip{height:40px;padding:0 16px;border-radius:20px;border:0;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
-.chip:hover,.chip:focus-visible{background:light-dark(#e8e6e0,#2e2e2e);outline:none}
-.chip:active{background:var(--or);color:#fff}
-.pills{display:flex;gap:8px;padding:12px 8px 2px;overflow-x:auto;scrollbar-width:none;flex:none}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
+.pills{display:flex;gap:8px;padding:12px 4px 2px;overflow-x:auto;scrollbar-width:none;flex:none}
 .pills::-webkit-scrollbar{display:none}
-.pill{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid light-dark(#e4e2dc,#333);background:none;color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.pill{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid light-dark(#e4e2dc,#333);background:none;color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
 .pill:hover,.pill:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
-.pill.on{background:var(--or);border-color:var(--or);color:#fff}
-.pill em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.65}
-.row.c{min-height:46px}
+.sec{font-size:13px;color:var(--mute);padding:20px 12px 6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.row:hover,.row:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.row b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t{flex:1;min-width:0}
+.row i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
+.row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.row .chev{color:var(--mute);font-size:22px;line-height:1;flex:none;margin:-2px -2px 0 -4px}
+.row .ck{flex:none;width:18px;text-align:center;color:var(--or);font-weight:600}
+.row.now b,.row.on b{color:var(--or)}
+.row.sf b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin:0 8px 2px 0;vertical-align:middle}
+.frow{display:flex;align-items:center;gap:4px}
+.frow .row{flex:1}
+.fv{flex:none;max-width:50%;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow.set .fv{color:var(--ink);font-weight:500}
+.fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
+.hint{font-size:13px;color:var(--mute);padding:10px 12px 2px}
+.empty{color:var(--mute);font-size:15px;padding:12px;line-height:1.5}
+.back{height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;flex:none}
+.seg{display:flex;gap:4px;margin:4px 8px 8px;padding:4px;border-radius:16px;background:var(--sunk)}
+.seg button{flex:1;height:40px;border:0;border-radius:12px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* the dock: the filter's one action, always in reach */
+.dock{flex:none;display:flex;align-items:center;gap:8px;padding:10px var(--g) 0;border-top:1px solid var(--line)}
+.dock[hidden],.dock button[hidden]{display:none}
+.tune{flex:1;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--or);color:#fff;font:600 16px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tune:disabled{opacity:.4;cursor:default}
+.tune.tuned{background:var(--sunk);color:var(--ink);font-weight:500}
+.keep{flex:none;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.keep.on{color:var(--or)}
+.clr{flex:none;height:48px;padding:0 8px;border:0;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
+.clr:hover{color:var(--ink)}
+.grip{height:28px;flex:none;display:grid;place-items:center;cursor:grab;touch-action:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
+.grip span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.45}
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
 .menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
@@ -99,60 +140,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast span{overflow:hidden;text-overflow:ellipsis}
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
-.hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding:4px 8px 6px}
-.card{display:grid;gap:2px;align-content:center;min-height:64px;padding:10px 14px;border:0;border-radius:14px;background:light-dark(#f2f1ed,#242424);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-width:0}
-.card:hover,.card:focus-visible{background:light-dark(#e9e7e1,#2c2c2c);outline:none}
-.card b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.card.on{box-shadow:inset 0 0 0 2px var(--or)}
-.card.any b{color:var(--mute)}
-.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.card.sf b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin:0 8px 2px 0;vertical-align:middle}
-.hint{font-size:13px;color:var(--mute);padding:4px 12px 2px}
-.selbar .back{margin-left:auto;height:34px}
-.fbar .flabel{flex:1}
-.dock{flex:none;display:flex;gap:8px;margin:0 -16px;padding:10px 16px 0;border-top:1px solid var(--line)}
-.dock[hidden]{display:none}
-.dock .tune{flex:1;margin:0;height:48px;border-radius:24px;font-size:16px}
-.keep{flex:none;height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
-.keep.on{color:var(--or)}
-.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 8px 2px}
-.selchip{height:34px;padding:0 10px 0 14px;border:0;border-radius:17px;background:var(--ink);color:var(--bg);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;max-width:100%}
-.selchip span{opacity:.6;font-size:16px;line-height:1}
-.tune{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:17px;background:var(--or);color:#fff;font:600 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
-.tune:disabled{opacity:.4;cursor:default}
-.ftabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:12px 6px 6px}
-.ftabs::-webkit-scrollbar{display:none}
-.ftab{flex:none;position:relative;height:36px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
-.ftab.on{color:var(--ink);background:var(--sunk)}
-.ftab.has::after{content:"";position:absolute;top:7px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--or)}
-.step{display:flex;align-items:center;gap:10px;padding:14px 8px 2px}
-.step .flabel{font-size:15px}
-.scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
+.scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .scope[hidden]{display:none}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
-.back.more{margin:6px 8px 4px}
-.seg{display:flex;gap:4px;margin:4px 8px 8px;padding:4px;border-radius:16px;background:light-dark(#f2f1ed,#242424)}
-.seg button{flex:1;height:40px;border:0;border-radius:12px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
-.fbar{display:flex;align-items:center;gap:10px;padding:10px 8px 0}
-.back{height:36px;padding:0 12px;border:0;border-radius:18px;background:light-dark(#f2f1ed,#242424);color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;flex:none}
-.flabel{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
-.sec{font-size:13px;color:var(--mute);padding:16px 12px 6px}
-.results{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px}
-.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.row:hover,.row:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
-.row b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .t{flex:1;min-width:0}
-.row i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
-.row.now b{color:var(--or)}
-.empty{color:var(--mute);font-size:15px;padding:12px 4px;line-height:1.5}
-.grip{height:28px;flex:none;display:grid;place-items:center;cursor:grab;touch-action:none}
-.grip span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.45}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(prefers-reduced-motion:reduce){.led.wait{animation:none}}
 </style>
@@ -168,10 +158,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="menuBg" id="menuBg"></div>
 <div class="menu" id="menu" role="menu" aria-hidden="true"></div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Search and My stations" aria-hidden="true">
+<div class="sheet" id="sheet" role="dialog" aria-label="Find stations" aria-hidden="true">
+  <div class="shead" id="shead"></div>
   <input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations">
   <div class="results" id="results"></div>
-  <div class="dock" id="dock" hidden><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
+  <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"><span></span></div>
 </div>
 <div class="device">
@@ -492,12 +483,12 @@ let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20;
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
   sheet.style.transform=`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(){if(!sheetOpen)sfx.click();sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();
+function openSheet(){if(!sheetOpen){sfx.click();resetSheet()}sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();results.scrollTop=0;
   if(matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
 function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');pull.setAttribute('aria-expanded','false');q.blur()}
 function sheetDrag(el,fromOpen){
   let d=null;
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);const t=performance.now();d={y:e.clientY,p0:fromOpen?1:0,moved:false,v:0,ly:e.clientY,lt:t};if(!fromOpen)renderResults()});
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);const t=performance.now();d={y:e.clientY,p0:fromOpen?1:0,moved:false,v:0,ly:e.clientY,lt:t};if(!fromOpen&&!sheetOpen){resetSheet();renderResults();results.scrollTop=0}});
   el.addEventListener('pointermove',e=>{if(!d)return;const t=performance.now();d.v=(e.clientY-d.ly)/Math.max(1,t-d.lt);d.ly=e.clientY;d.lt=t;
     if(Math.abs(e.clientY-d.y)>4)d.moved=true;if(d.moved)placeSheet(Math.max(0,Math.min(1,d.p0+(e.clientY-d.y)/sheetH())),false)});
   const end=()=>{if(!d)return;const x=d;d=null;
@@ -510,28 +501,18 @@ pull.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
-  else if(e.key==='Escape'&&sheetOpen){if(filter&&!q.value)setFilter(null);else closeSheet()}
+  else if(e.key==='Escape'&&sheetOpen){if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
-  else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen&&!q.value&&!filter)renderResults()}});
+  else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}});
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
 const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
-let allCountries=false;
-let filter=null; // {k:'genre'|'country'|'mine'|'popular'|'near', v, label}
-function facets(){
-  if(facets.c&&facets.n===stations.length)return facets.c;
-  const g=new Map(),c=new Map();
-  for(const s of stations){for(const t of s.tags||[])g.set(t,(g.get(t)||0)+1);if(s.country)c.set(s.country,(c.get(s.country)||0)+1)}
-  const gen=[...g].filter(([t,n])=>n>=3&&t.length>2&&!/^\d+$/.test(t)).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  const cou=[...c].sort((a,b)=>b[1]-a[1]).slice(0,40);
-  facets.n=stations.length;return facets.c={gen,cou};
-}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function row(s){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
+function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=el('i');i.setAttribute('aria-label','saved');b.append(i)}
-  b.onclick=()=>{closeSheet();const st=byId.get(s.id)||s;if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)};return b}
+  b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
 /* appearance: auto follows the device; light and dark are remembered */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
 function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
@@ -556,95 +537,139 @@ function setScope(kind,key,label){
   if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
 }
 $('scope').onclick=()=>{sfx.click();setScope(null)};
-/* discovery: pick a genre, then a country; each card says how many stations it holds */
-/* discovery: build a selection from facets; every card shows how many stations it would leave */
+/* ---------- discovery ----------
+   One filter, built one facet at a time (Genre, Mood, Era, Topic, Language, Country, Region).
+   The sheet is a small stack of views: Home → a facet's full list → back. Every count is what the filter would leave. */
 const MOOD=new Set(['chill','chillout','chill out','relax','relaxing','calm','easy listening','romantic','party','love','meditation','sleep','smooth','happy','energy','workout','study','focus','feel good','mellow']);
 const TOPIC=new Set(['news','talk','sports','sport','kids','children','comedy','religious','christian','gospel','islam','culture','public radio','community','community radio','college','university','information','weather','traffic','politics','spoken word','education','local news']);
 const isEra=t=>/^((19|20)?\d0s|oldies)$/.test(t);
 const kindOf=t=>MOOD.has(t)?'mood':TOPIC.has(t)?'topic':isEra(t)?'era':'genre';
 const FACETS=[['genre','Genre'],['mood','Mood'],['era','Era'],['topic','Topic'],['lang','Language'],['country','Country'],['region','Region']];
+const FPLURAL={genre:'genres',mood:'moods',era:'eras',topic:'topics',lang:'languages',country:'countries',region:'regions'};
+const FNAME=Object.fromEntries(FACETS);
 const PLAIN=new Set(['country','region']); // shown as written; the rest are title-cased tags
-let pick={},tab='genre';const showAll=new Set();
+let pick={};
 function vals(s,f){if(f==='lang')return s.langs||[];if(f==='country')return s.country?[s.country]:[];if(f==='region')return s.state&&s.state!==s.country?[s.state]:[];return(s.tags||[]).filter(t=>kindOf(t)===f)}
 function matchSel(s,obj,except){for(const f in obj){if(f===except)continue;if(!vals(s,f).includes(obj[f]))return false}return true}
-function facetCounts(f){const m=new Map();for(const s of stations){if(!matchSel(s,pick,f))continue;for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1])}
+function facetCounts(f){const m=new Map();for(const s of stations){if(!matchSel(s,pick,f))continue;for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1)}
+  if(pick[f]!=null&&!m.has(pick[f]))m.set(pick[f],0);return[...m].sort((a,b)=>b[1]-a[1])}
 const valLabel=(f,v)=>PLAIN.has(f)?v:title(v);
 const selLabel=obj=>FACETS.filter(([f])=>obj[f]).map(([f])=>valLabel(f,obj[f])).join(' · ');
-function card(label,count,on,onclick,onhold,cls){const b=el('button','card'+(on?' on':'')+(cls?' '+cls:''));b.append(el('b',null,label),el('small',null,`${count.toLocaleString()} station${count===1?'':'s'}`));
-  b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();onclick()};if(onhold)hold(b,onhold);return b}
-/* long-press (or right-click) a card for its options; a scroll cancels it */
+function setPick(f,v){if(v==null)delete pick[f];else pick[f]=v;if(f==='country')delete pick.region} // a region belongs to its country
+/* long-press (or right-click) a row for its options; a scroll cancels it */
 function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)return;b._held=true;fn()};
   b.addEventListener('pointerdown',e=>{b._held=false;x=e.clientX;y=e.clientY;clearTimeout(t);t=setTimeout(fire,480)});
   b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>8)clearTimeout(t)});
   for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t));
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
-const FNAME=Object.fromEntries(FACETS);
 function tunePick(o){closeSheet();setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
-function tuneSel(){tunePick(pick)}
-/* saved filters: a selection kept in My stations, tuned in one tap */
+/* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]);
 const selKey=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
 const selIndex=o=>{const k=selKey(o);return sels.findIndex(z=>selKey(z.pick)===k)};
 const selCount=o=>stations.reduce((a,s)=>a+(matchSel(s,o)?1:0),0);
 const nst=n=>`${n.toLocaleString()} station${n===1?'':'s'}`;
+const tunedKey=()=>{if(!scope||scope.kind!=='pick')return null;try{return selKey(JSON.parse(scope.key))}catch(e){return null}};
 function toggleSel(o){const i=selIndex(o),label=selLabel(o);
   if(i>=0){const [z]=sels.splice(i,1);store.set('sels',sels);sfx.unsave();renderResults();
     toast(`Removed ${label} from My stations`,()=>{sels.splice(i,0,z);store.set('sels',sels);renderResults()})}
   else{sels.unshift({pick:{...o}});store.set('sels',sels);sfx.save();renderResults();toast(`Saved ${label} to My stations`)}}
-function selCards(){if(!sels.length)return;results.append(el('div','sec',`Saved filters · ${sels.length}`));const box=el('div','cards');
-  let cur='';if(scope&&scope.kind==='pick'){try{cur=selKey(JSON.parse(scope.key))}catch(e){}}
-  for(const z of sels)box.append(card(selLabel(z.pick),selCount(z.pick),selKey(z.pick)===cur,()=>tunePick(z.pick),()=>selMenu(z),'sf'));
-  results.append(box)}
 function selMenu(z){const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)}],
-    ['Edit filter',()=>{closeMenu();pick={...z.pick};q.value='';filter=null;q.placeholder='Search stations, cities, countries';renderResults();
-      const sb=results.querySelector('.selbar');if(sb)results.scrollTop+=sb.getBoundingClientRect().top-results.getBoundingClientRect().top-4}],
+    ['Edit filter',()=>{closeMenu();pick={...z.pick};nav=[{v:'home'}];q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8}],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn']])}
-/* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the cards */
+/* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
 const syncTags=()=>{htSet=new Set(hiddenTags.map(h=>h.f+'|'+h.v));store.set('htags',hiddenTags)};syncTags();
 function hideTag(f,v){hiddenTags.unshift({f,v});syncTags();sfx.unsave();
-  const was=pick[f]===v,region=pick.region;if(was){delete pick[f];if(f==='country')delete pick.region}renderResults();
+  const was=pick[f]===v,region=pick.region;if(was)setPick(f);renderResults();
   toast(`Hidden ${valLabel(f,v)}`,()=>{showTag(f,v);if(was){pick[f]=v;if(region&&f==='country')pick.region=region}renderResults()})}
 function showTag(f,v){hiddenTags=hiddenTags.filter(h=>!(h.f===f&&h.v===v));syncTags();renderResults()}
 function tagMenu(f,v,n){showMenu(valLabel(f,v),`${FNAME[f]} · ${nst(n)}`,[
-  [pick[f]===v?'Remove from filter':'Add to filter',()=>{closeMenu();pickValue(f,v)}],
+  [pick[f]===v?'Remove from filter':'Use in filter',()=>{closeMenu();choose(f,pick[f]===v?null:v)}],
   ['Hide this tag',()=>{closeMenu();hideTag(f,v)},'warn']])}
 function hiddenTagsSection(){if(!hiddenTags.length)return;results.append(el('div','sec',`Hidden tags · ${hiddenTags.length}`));
   for(const h of hiddenTags){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,valLabel(h.f,h.v)),el('small',null,FNAME[h.f]||''));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showTag(h.f,h.v);toast(`${valLabel(h.f,h.v)} is back`)};r.append(t,b);results.append(r)}}
-const dock=$('dock');
-function renderDock(term){const keys=Object.keys(pick),show=!term&&!filter&&keys.length>0;dock.hidden=!show;if(!show)return;
-  const n=selCount(pick),isSaved=selIndex(pick)>=0,go=$('go'),keep=$('keep');
-  go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tuneSel()};
-  keep.textContent=isSaved?'★ Saved':'☆ Save';keep.classList.toggle('on',isSaved);
-  keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
-const NEXT={genre:'country',mood:'country',era:'country',topic:'country',lang:'country',country:'region'};
-function pickValue(f,v){
-  if(pick[f]===v)delete pick[f];else{pick[f]=v;if(f==='country')delete pick.region;
-    const nx=NEXT[f];if(nx&&!pick[nx]&&facetCounts(nx).length>(nx==='region'?1:0))tab=nx}  // guide: genre → country → region
-  const keep=results.scrollTop;renderResults();results.scrollTop=Math.min(keep,results.querySelector('.ftabs')?.offsetTop||0)}
-function discover(){
-  const keys=Object.keys(pick);
-  if(keys.length){const bar=el('div','selbar');
-    for(const [f] of FACETS)if(pick[f]){const c=el('button','selchip',valLabel(f,pick[f]));c.append(el('span',null,'×'));c.setAttribute('aria-label','Remove '+valLabel(f,pick[f]));
-      c.onclick=()=>{sfx.click();delete pick[f];if(f==='country')delete pick.region;renderResults()};bar.append(c)}
-    const clr=el('button','back','Clear');clr.onclick=()=>{sfx.click();pick={};renderResults()};bar.append(clr);results.append(bar)}
-  if(tab==='region'&&!pick.country)tab='country';
-  const tabs=el('div','ftabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Filter by');
-  for(const [f,label] of FACETS){if(f==='region'&&!pick.country)continue;if(!pick[f]&&!facetCounts(f).length)continue;
-    const b=el('button','ftab'+(tab===f?' on':'')+(pick[f]?' has':''),label);b.setAttribute('role','tab');b.setAttribute('aria-selected',tab===f);
-    b.onclick=()=>{sfx.click();tab=f;renderResults()};tabs.append(b)}
-  results.append(tabs);
-  const box=el('div','cards'),vs=facetCounts(tab),lim=showAll.has(tab)?vs.length:24;
-  if(tab==='genre'&&saved.length&&!keys.length)box.append(card('My stations',saved.length,scope&&scope.kind==='saved',()=>{closeSheet();setScope('saved','saved','My stations')}));
-  for(const [v,c] of vs.slice(0,lim))box.append(card(valLabel(tab,v),c,pick[tab]===v,()=>pickValue(tab,v),()=>tagMenu(tab,v,c)));
-  results.append(box);
-  if(!hiddenTags.length&&vs.length)results.append(el('div','hint','Long-press a card to hide that tag.'));
-  if(vs.length>lim){const m=el('button','back more',`All ${vs.length}`);m.onclick=()=>{sfx.click();showAll.add(tab);const st=results.scrollTop;renderResults();results.scrollTop=st};results.append(m)}
-}
-function setFilter(f){filter=f;sfx.click();q.value='';q.placeholder=f?`Search ${f.label}`:'Search stations, cities, countries';renderResults();results.scrollTop=0}
+
+/* navigation: a stack of views; the header always shows where you are and the way back */
+let nav=[{v:'home'}];
+const view=()=>nav[nav.length-1];
+const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
+const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:v.v==='settings'?'Settings':'Find stations';
+function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
+  if(v.v!=='settings'&&matchMedia('(pointer:fine)').matches)q.focus()}
+function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
+function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){try{pick=JSON.parse(scope.key)}catch(e){}}} // the filter you're tuned to is the filter you see
+function renderHead(){const v=view(),h=$('shead');h.textContent='';
+  if(nav.length>1){const b=el('button','hbtn ic');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
+  h.append(el('h2','htitle',titleOf(v)));
+  const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
+  q.hidden=v.v==='settings';
+  q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:'Search stations, genres, countries';
+  sheet.setAttribute('aria-label',titleOf(v))}
+/* building blocks: everything in the sheet is a row */
+const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s);return s};
+function navRow(label,sub,onclick){const b=el('button','row');const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
+  b.append(t,el('span','chev','›'));b.onclick=onclick;return b}
+function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
+  t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
+  b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
+function frow(f,vs){const on=pick[f]!=null,w=el('div','frow'+(on?' set':'')),b=el('button','row'),t=el('span','t');
+  t.append(el('b',null,FNAME[f]));
+  if(!on)t.append(el('small',null,vs.slice(0,3).map(([v])=>valLabel(f,v)).join(', ')+(vs.length>3?'…':'')));
+  b.append(t,el('span','fv',on?valLabel(f,pick[f]):'Any'));if(!on)b.append(el('span','chev','›'));
+  b.setAttribute('aria-label',`${FNAME[f]}: ${on?valLabel(f,pick[f]):'any'}`);b.onclick=()=>push({v:'facet',f});w.append(b);
+  if(on){const x=el('button','fx','×');x.setAttribute('aria-label','Clear '+FNAME[f]);x.onclick=()=>{sfx.click();setPick(f);renderResults()};w.append(x)}
+  return w}
+function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
+  b.append(t,el('span','n',c.toLocaleString()),el('span','ck',on?'✓':''));b.setAttribute('aria-pressed',on?'true':'false');
+  b.onclick=()=>{if(b._held){b._held=false;return}if(sub)q.value='';choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
+function choose(f,v){setPick(f,v);if(view().v==='facet')back();else{sfx.click();renderResults()}}
+const PILLS=[['popular','Popular'],['trending','Trending'],['near','Nearby'],['surprise','Surprise me']];
+function pills(){const box=el('div','pills');box.setAttribute('role','toolbar');box.setAttribute('aria-label','Quick picks');
+  for(const [k,label] of PILLS){const b=el('button','pill',label);b.onclick=()=>k==='surprise'?surprise():push({v:'list',k});box.append(b)}
+  return box}
+/* views */
+function vHome(term){
+  if(term)return vSearch(term);
+  results.append(pills());
+  const st=mine(),n=st.length+sels.length;
+  if(n){sec('My stations');[...sels.map(selRow),...st.map(s=>row(s))].slice(0,4).forEach(x=>results.append(x));
+    if(n>4)results.append(navRow(`See all ${n}`,null,()=>push({v:'list',k:'mine'})))}
+  sec('Filter','fsec');
+  for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
+  if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
+  sec('More');results.append(navRow('Settings','Appearance, hidden stations and tags',()=>push({v:'settings'})));
+  if(!n)results.append(el('div','hint','Tip: long-press a station’s name to add it to My stations, rename it or hide it.'))}
+function vSearch(term){ // one search box finds filter values and stations
+  const fm=[];
+  for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||v===pick[f])continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
+  fm.sort((a,b)=>a.p-b.p||b.c-a.c);
+  if(fm.length){sec('Use in filter');for(const m of fm.slice(0,5))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,false,FNAME[m.f]))}
+  const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
+  sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match');for(const s of out)results.append(row(s))}
+function vFacet(f,term){const vs=facetCounts(f),cur=pick[f],list=term?vs.filter(([v])=>norm(valLabel(f,v)).includes(term)):vs;
+  if(!term){const o={...pick};delete o[f];if(f==='country')delete o.region;results.append(valRow(f,null,`Any ${FNAME[f].toLowerCase()}`,selCount(o),cur==null))}
+  sec(term?(list.length?`${list.length.toLocaleString()} ${list.length===1?'match':'matches'}`:'No matches'):`${vs.length.toLocaleString()} ${FPLURAL[f]} · most stations first`);
+  for(const [v,c] of list.slice(0,300))results.append(valRow(f,v,valLabel(f,v),c,v===cur));
+  if(list.length>300)results.append(el('div','hint',`Showing 300 of ${list.length.toLocaleString()}. Search to find the rest.`));
+  if(list.length)results.append(el('div','hint','Long-press one to hide it everywhere.'))}
+function vList(k,term){
+  const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
+  if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w))),st=mine().filter(hit);
+    if(sf.length){sec(`Saved filters · ${sf.length}`);sf.forEach(z=>results.append(selRow(z)))}
+    if(st.length){sec(`Stations · ${st.length}`);st.forEach(s=>results.append(row(s)))}
+    if(!sf.length&&!st.length)results.append(el('div','empty',term?'No matches.':'Nothing here yet. Long-press a station’s name (or press S) to add it, or save a filter.'));return}
+  const pool=k==='popular'?stations:k==='trending'?stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend):k==='near'?nearPool():stations.filter(s=>matchSel(s,pick));
+  const out=[];for(const s of pool){if(hit(s)){out.push(s);if(out.length>=100)break}}
+  const head={popular:'Most played first',trending:'Rising now',near:'Closest first',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
+  sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
+  for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick({...pick});haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)}:null))}
+function vSettings(){appearance();hiddenSection();hiddenTagsSection();
+  if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'))}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
@@ -652,46 +677,23 @@ function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Mat
 function surprise(){if(!stations.length)return;const pool=stations.slice(0,Math.min(stations.length,1500));let s;
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();flyTo(s,Math.max(T.k,6),true)}
-const PILLS=[
-  {k:'mine',label:'My stations',n:()=>saved.length+sels.length},
-  {k:'popular',label:'Popular'},
-  {k:'trending',label:'Trending'},
-  {k:'near',label:'Nearby'},
-  {k:'surprise',label:'Surprise me',act:surprise}];
-function pills(){const box=el('div','pills');box.setAttribute('role','toolbar');box.setAttribute('aria-label','Quick picks');
-  for(const p of PILLS){const on=filter&&filter.k===p.k,b=el('button','pill'+(on?' on':''),p.label);b.setAttribute('aria-pressed',on?'true':'false');
-    const n=p.n&&p.n();if(n)b.append(el('em',null,n));
-    b.onclick=()=>p.act?p.act():setFilter(on?null:{k:p.k,label:p.label});box.append(b)}
-  return box}
-function renderResults(){renderBody();renderDock(norm(q.value.trim()))}
-function renderBody(){
-  results.textContent='';const term=norm(q.value.trim());
-  if(!filter||['mine','popular','trending','near'].includes(filter.k))results.append(pills());
-  if(!term&&!filter){ // discover
-    if(scope){const bar=el('div','fbar');const back=el('button','back','Leave list');back.onclick=()=>{sfx.click();setScope(null);renderResults()};
-      bar.append(el('span','flabel',`${scope.label} · ${scope.list.length.toLocaleString()} station${scope.list.length===1?'':'s'}`));
-      if(scope.kind==='pick'){let o=null;try{o=JSON.parse(scope.key)}catch(e){}if(o&&Object.keys(o).length){const on=selIndex(o)>=0,k=el('button','back',on?'★ Saved':'☆ Save');k.onclick=()=>toggleSel(o);bar.append(k)}}
-      bar.append(back);results.append(bar);
-      for(const s of [...scope.list].sort((a,b)=>a.rank-b.rank).slice(0,30))results.append(row(s))}
-    selCards();
-    if(saved.length){const head=el('div','sec',`My stations · ${saved.length}`);results.append(head);
-      const list=mine();for(const s of list.slice(0,5))results.append(row(s));
-      if(list.length>5){const more=el('button','row c');const t=el('span','t');t.append(el('b',null,`See all ${list.length}`));more.append(t,el('span','n','›'));more.onclick=()=>setFilter({k:'mine',label:'My stations'});results.append(more)}}
-    discover();
-    if(!saved.length){const e=el('div','empty','Tip: long-press a station’s name to add it to My stations, rename it or hide it.');results.append(e)}
-    hiddenSection();hiddenTagsSection();appearance();return}
-  let pool=stations;
-  if(filter)pool=filter.k==='mine'?mine():filter.k==='popular'?stations:filter.k==='trending'?stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend):filter.k==='near'?nearPool():
-    stations.filter(s=>filter.k==='genre'?(s.tags||[]).includes(filter.v):s.country===filter.v);
-  if(filter&&filter.k==='mine'&&!term){selCards();if(!pool.length){if(!sels.length)results.append(el('div','empty','Nothing here yet. Long-press a station’s name (or press S) to add it to My stations, or save a filter.'));return}}
-  const words=term?term.split(/\s+/):[],out=[];
-  for(const s of pool){if(!words.length||words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
-  if(filter&&(filter.k==='genre'||filter.k==='country')){const bar=el('div','fbar');const back=el('button','back','‹ Discover');back.onclick=()=>setFilter(null);
-    bar.append(back,el('span','flabel',`${filter.label} · ${pool.length.toLocaleString()} station${pool.length===1?'':'s'}`));results.append(bar)}
-  results.append(el('div','sec',out.length?(out.length>=100?(filter&&filter.k==='near'?'Closest 100':filter&&filter.k==='trending'?'Rising now · top 100':'Most played 100'):(filter&&!term?({mine:'Recently added first',near:'Closest first',trending:'Rising now'}[filter.k]||'Most played first'):`${out.length} result${out.length>1?'s':''}`)):'No stations match'));
-  for(const s of out)results.append(row(s));
-}
-let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderResults,80)});
+/* the dock: Clear · Save · Tune, for the filter being built */
+const dock=$('dock');
+function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
+  const show=(v.v==='home'||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
+  dock.hidden=!show;if(!show)return;
+  const go=$('go'),keep=$('keep'),clr=$('clr');clr.hidden=keep.hidden=!keys.length;go.classList.remove('tuned');go.disabled=false;
+  clr.onclick=()=>{sfx.click();pick={};renderResults()};
+  if(!keys.length){go.textContent='Tune all stations';go.onclick=()=>{sfx.click();closeSheet();setScope(null)};return}
+  const n=selCount(pick),isSaved=selIndex(pick)>=0;
+  if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>closeSheet()}
+  else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick({...pick})}}
+  keep.textContent=isSaved?'★ Saved':'☆ Save';keep.classList.toggle('on',isSaved);
+  keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
+function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else vHome(term);
+  renderDock();results.scrollTop=st}
+let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=results.querySelector('.row');if(f)f.click()}});
 
 
@@ -710,7 +712,7 @@ function applyCustom(){
   const hid=new Set(hidden.map(h=>h.id));
   for(const s of allStations){s.name=names[s.id]||s.orig;s._h=null}
   stations=allStations.filter(s=>!hid.has(s.id));
-  byId=new Map(allStations.map(s=>[s.id,s]));qt=d3.quadtree(stations,s=>s.x,s=>s.y);facets.c=null;
+  byId=new Map(allStations.map(s=>[s.id,s]));qt=d3.quadtree(stations,s=>s.x,s=>s.y);
   if(tuned&&hid.has(tuned.id)){tuned=null}
   if(scope){const st=listStations(scope.kind,scope.key);if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`${scope.label} · ${st.length}`}else setScope(null)}
   rebuildBand();draw();
