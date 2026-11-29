@@ -27,7 +27,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* an app, not a page: a long press never selects text or opens the callout; only fields stay selectable */
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .window{position:relative;flex:1;overflow:hidden;touch-action:none}
 #map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
 #map:active{cursor:grabbing}
@@ -380,6 +383,7 @@ const ro=$('readout');let lpT=0,lpFired=false;
 ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;openMenu()},480)});
 for(const ev of ['pointerup','pointerleave','pointercancel'])ro.addEventListener(ev,()=>clearTimeout(lpT));
 ro.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
 ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
 let flyTok=0;
 function flyTo(s,k,rebuild){
@@ -743,7 +747,7 @@ function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
   for(const [label,fn,cls] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
-function openMenu(){if(!tuned)return;const s=tuned,mine=saved.some(z=>z.id===s.id);
+function openMenu(){if(!tuned)return;try{getSelection().removeAllRanges()}catch(e){}const s=tuned,mine=saved.some(z=>z.id===s.id);
   showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country].filter(Boolean).join(' · '));
   const item=(label,fn,cls)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave()});
