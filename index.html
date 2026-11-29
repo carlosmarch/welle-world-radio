@@ -214,6 +214,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .booting .band{transform:translateY(var(--lift,0))}
 .booting .window>*,.booting .readout,.booting .scope{opacity:0;transition:none}
 .booting .sheet{visibility:hidden}
+.booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
 .entering .window>*,.entering .readout,.entering .scope{transition:opacity .9s ease .6s}
 @media(prefers-reduced-motion:reduce){.band{transition:none}.entering .window>*,.entering .readout,.entering .scope{transition:opacity .4s}}
 </style>
@@ -506,15 +507,15 @@ function paintBand(){
 /* before any station arrives: an empty scale, the needle drifting across it as if searching for a signal */
 function liftBand(){if(!document.body.classList.contains('booting'))return; // centre the scale on screen while booting
   const cur=parseFloat(band.style.getPropertyValue('--lift'))||0,r=band.getBoundingClientRect();
-  band.style.setProperty('--lift',Math.round(innerHeight/2-(r.top-cur+r.height/2))+'px')}
+  band.style.setProperty('--lift',Math.round(innerHeight/2-(r.bottom-cur-22))+'px')}
 addEventListener('resize',liftBand);
 let seekRaf=0;const seekT0=performance.now();
 function paintSeek(w,h,cx,base,maxH){
   const t=(performance.now()-seekT0)/1000,still=RM.matches;
-  const x=still?cx:cx+Math.sin(t*.9)*Math.sin(t*.37+1)*w*.32; // two slow waves: unhurried, never quite periodic
+  const x=still?cx:cx+Math.sin(t*.9)*Math.sin(t*.37+1)*w*.22; // two slow waves: unhurried, never quite periodic
   bx.fillStyle=C.mute;bx.globalAlpha=.35;
   for(let tx=(cx%SP)-SP;tx<w+SP;tx+=SP)bx.fillRect(Math.round(tx),base-6,1,6);
-  const ntop=base-maxH-16;bx.globalAlpha=1;bx.fillStyle=C.or;bx.fillRect(Math.round(x)-1.5,ntop,3,h-ntop);
+  const nh=28;bx.globalAlpha=1;bx.fillStyle=C.or;bx.fillRect(Math.round(x)-1,base-nh+4,2,nh); // short, slim: a hint of the needle, not the full one
   if(!still&&!seekRaf)seekRaf=requestAnimationFrame(()=>{seekRaf=0;if(!stations.length)paintBand()})}
 /* motion: one loop drives the scale (drag, momentum, snap) and a camera that glides after it */
 let vel=0,anim=0,lastT=0,cam=null,target=null,lastIdx=-1;
