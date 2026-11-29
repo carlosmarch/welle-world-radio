@@ -7,11 +7,11 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Tune with the scale.** Every station in view is a vertical bar, ordered west to east. Drag, flick, tap a bar, scroll, or use the arrow keys. The map glides along, and the bars grow while you hold them for finer control.
 - **Or drag the map.** The station closest to the centre tunes in.
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
-- **Tap the station name** to pause. **Long-press it** to save.
+- **Tap the station name** to pause. **Long-press it** for station options: add to My stations, rename it, or hide it. Hidden stations can be brought back at the bottom of the pull-down sheet.
 - **Pull down from the top** for search, My stations, quick picks (Popular, Nearby, Surprise me), and discovery by genre and country.
-- **Lists.** My stations, each genre and each country is a list. Tap one and the scale tunes through it worldwide; stations outside it fade on the map and a small tag under the scale (`Jazz · 15 ×`) takes you back.
+- **Genre, then country.** In the pull-down sheet, pick a genre (or Any genre), then a country (or All countries). The scale tunes through that selection worldwide; stations outside it fade on the map and a tag under the scale (`Jazz · Spain · 4 ×`) takes you back.
 
-Keyboard: `←` `→` tune · `space` pause · `S` save · `/` search · `T` light/dark · `Esc` close.
+Keyboard: `←` `→` tune · `space` pause · `S` add to My stations · `H` hide · `/` search · `T` light/dark · `Esc` close.
 
 Appearance follows your device by default; choose Auto, Light or Dark at the bottom of the pull-down sheet.
 
