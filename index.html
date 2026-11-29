@@ -129,8 +129,8 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .fbtn.cog.spin svg{animation:cog .6s cubic-bezier(.3,1.4,.5,1)}
 @keyframes cog{from{transform:rotate(0)}to{transform:rotate(120deg)}}
 @media(prefers-reduced-motion:reduce){.fbtn.cog.spin svg{animation:none}}
-a.mitem{display:flex;align-items:center;gap:12px;text-decoration:none;box-sizing:border-box}
-a.mitem svg{width:22px;height:22px;flex:none;fill:currentColor}
+a.row{text-decoration:none;box-sizing:border-box}
+.row.gh svg{width:22px;height:22px;flex:none;fill:currentColor}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
@@ -314,7 +314,7 @@ a.mitem svg{width:22px;height:22px;flex:none;fill:currentColor}
   <div class="ctl">
     <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
     <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
-    <button class="fbtn cog" id="cog" aria-label="Settings" aria-haspopup="menu" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
+    <button class="fbtn cog" id="cog" aria-label="Settings" aria-expanded="false" aria-controls="sheet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
   </div>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -754,9 +754,12 @@ let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(){if(!sheetOpen){sfx.click();resetSheet()}sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();results.scrollTop=0;
-  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');pull.setAttribute('aria-expanded','false');q.blur()}
+function openSheet(where){ // the filter by default; the cog opens it on Settings
+  if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
+  sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
+  if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
+function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
+function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 function sheetDrag(el,fromOpen){
   let d=null;
   el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);const t=performance.now();d={y:e.clientY,p0:fromOpen?1:0,moved:false,v:0,ly:e.clientY,lt:t};if(!fromOpen&&!sheetOpen){resetSheet();renderResults();results.scrollTop=0}});
@@ -768,7 +771,7 @@ function sheetDrag(el,fromOpen){
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
 sheetDrag($('grip'),true);
-pull.addEventListener('click',()=>sheetOpen?closeSheet():openSheet());
+pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
@@ -930,8 +933,7 @@ function vHome(term){
   sec('Filter','fsec');
   for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
   if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
-  sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise));
-  results.append(navRow('Settings','Appearance, hidden stations and tags',()=>push({v:'settings'})))}
+  sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise))}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||has(f,v))continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
@@ -958,7 +960,10 @@ function vList(k,term){
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)}:null))}
 function vSettings(){appearance();hiddenSection();hiddenTagsSection();
-  if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'))}
+  if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
+  sec('About');const a=el('a','row gh');a.href='https://github.com/carlosmarch/welle-world-radio';a.target='_blank';a.rel='noopener';
+  a.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>';const t=el('span','t');t.append(el('b',null,'Star on GitHub'),el('small',null,'Welle is open source'));
+  a.append(t,el('span','chev','↗'));results.append(a)}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
@@ -1190,13 +1195,10 @@ function openMenu(){if(!tuned)return;try{getSelection().removeAllRanges()}catch(
     setTimeout(()=>{inp.focus();inp.select()},50)});
   item('Hide this station',()=>{closeMenu();hideStation(s)},'warn')}
 menuBg.addEventListener('click',closeMenu);
-/* settings: the cog spins, then a small menu with a link to the project on GitHub */
-const cog=$('cog');
+/* settings: the cog spins and opens the sheet on Settings */
+const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
 cog.addEventListener('click',()=>{cog.classList.remove('spin');void cog.offsetWidth;cog.classList.add('spin');
-  showMenu('Settings','Welle World Radio');
-  const a=el('a','mitem');a.href='https://github.com/carlosmarch/welle-world-radio';a.target='_blank';a.rel='noopener';
-  a.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Star on GitHub</span>';
-  a.onclick=()=>closeMenu();menu.append(a);setTimeout(()=>a.focus(),50)});
+  sheetOpen&&nav[0].v==='settings'?closeSheet():openSheet('settings')});
 cog.addEventListener('animationend',()=>cog.classList.remove('spin'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('show')){e.stopImmediatePropagation();closeMenu()}
   else if(e.key==='h'&&!e.target.closest('input')&&!sheetOpen&&tuned)hideStation(tuned)},true);
