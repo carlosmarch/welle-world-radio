@@ -934,9 +934,9 @@ function renderTabs(){const box=$('tabs'),home=view().v==='home';box.hidden=!hom
   const cur=box.querySelector('[aria-selected=true]');if(cur&&cur.scrollIntoView)requestAnimationFrame(()=>{const r=cur.getBoundingClientRect(),br=box.getBoundingClientRect();if(r.right>br.right||r.left<br.left)box.scrollLeft+=r.left-br.left-16})}
 /* views */
 function vHome(term){
+  recentSection(term);
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
-  recentSection();
   sec('Filter','fsec');
   for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
   if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
@@ -996,17 +996,20 @@ function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.t
   renderDock();results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
-let recent=store.get('recent',[]);
+let recent=store.get('recent',[]),qFresh=false; // fresh: just focused, nothing typed yet
 function addRecent(t){t=(t||'').trim();if(t.length<2)return;recent=[t,...recent.filter(r=>norm(r)!==norm(t))].slice(0,8);store.set('recent',recent)}
-function recentSection(){if(!recent.length||view().v!=='home'||seg!=='all'||document.activeElement!==q)return;
-  const h=sec('Recent searches','rsec'),c=el('button','rclr','Clear');c.onclick=()=>{sfx.click();recent=[];store.set('recent',recent);renderResults();q.focus()};h.append(c);
-  for(const r of recent){const w=el('div','frow'),b=el('button','row'),t=el('span','t');t.append(el('b',null,r));b.append(t,el('span','chev','↖'));
+function recentSection(term){if(!recent.length||view().v!=='home'||document.activeElement!==q)return;
+  const list=term&&!qFresh?recent.filter(r=>norm(r)!==term&&norm(r).includes(term)).slice(0,3):recent.filter(r=>norm(r)!==term);if(!list.length)return; // on focus: all of them; while typing: the few that match
+  const h=sec('Recent searches','rsec');
+  if(!term||qFresh){const c=el('button','rclr','Clear');c.onclick=()=>{sfx.click();recent=[];store.set('recent',recent);renderResults();q.focus()};h.append(c)}
+  for(const r of list){const w=el('div','frow'),b=el('button','row'),t=el('span','t');t.append(el('b',null,r));b.append(t,el('span','chev','↖'));
     b.onpointerdown=e=>e.preventDefault(); // keep the box focused so the list stays put
-    b.onclick=()=>{sfx.click();q.value=r;addRecent(r);renderResults();results.scrollTop=0;q.focus()};
+    b.onclick=()=>{sfx.click();q.value=r;qFresh=false;addRecent(r);renderResults();results.scrollTop=0;q.focus()};
     const x=el('button','fx','×');x.setAttribute('aria-label','Remove '+r);x.onpointerdown=e=>e.preventDefault();
     x.onclick=()=>{recent=recent.filter(z=>z!==r);store.set('recent',recent);renderResults()};w.append(b,x);results.append(w)}}
-q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);addRecent(q.value);renderResults();results.scrollTop=0;q.blur()}}); // just search: no auto-tune, the panel stays
-q.addEventListener('focus',()=>{if(!q.value.trim()&&recent.length&&view().v==='home'&&seg==='all')renderResults()});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);addRecent(q.value);q.blur();renderResults();results.scrollTop=0}}); // just search: no auto-tune, the panel stays
+q.addEventListener('focus',()=>{qFresh=true;if(recent.length&&view().v==='home')renderResults()});
+q.addEventListener('input',()=>{qFresh=false}); // tapping the box brings recent searches back
 results.addEventListener('click',e=>{if(q.value.trim()&&e.target.closest('.row'))addRecent(q.value)},true); // a tapped result counts as a search
 
 
