@@ -205,13 +205,21 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
-@media(prefers-reduced-motion:reduce){.led.wait{animation:none}}
+/* booting: the scale itself searches for a signal; the map and readout settle in once stations arrive */
+#map{opacity:0;transition:opacity .9s ease}
+#map.lit{opacity:1}
+.brand span{transition:opacity .5s}
+.booting .brand span{opacity:0}
+.booting .led{background:var(--or);animation:breathe 1.6s ease-in-out infinite}
+.booting #meta{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.led.wait,.booting .led,.booting #meta{animation:none}#map{transition:none}}
 </style>
 </head>
-<body>
+<body class="booting">
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
-  <div class="brand"><b>Welle</b><span id="count">Loading stations…</span></div>
+  <div class="brand"><b>Welle</b><span id="count"></span></div>
   <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg></div>
   <div class="beam" aria-hidden="true"></div>
   <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
@@ -233,7 +241,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   <div class="inner">
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
-      <span id="meta">Drag the scale to tune</span>
+      <span id="meta">Tuning in</span>
     </button>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
     <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span class="x" aria-hidden="true">×</span></button>
@@ -475,7 +483,8 @@ function paintBand(){
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
   SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(1+.8*focus),S=spe(),bw=2+focus;
-  if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(!stations.length?'Loading…':mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
+  if(!stations.length){paintSeek(w,h,cx,base,maxH);return}
+  if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
   const N=stations.length||1,first=Math.max(0,Math.floor(pos-cx/S)-1),last=Math.min(list.length-1,Math.ceil(pos+cx/S)+1);
   bx.fillStyle=C.mute;bx.globalAlpha=.35;
   for(let i=first-1;i<=last;i++){const x=Math.round(cx+(i+.5-pos)*S);bx.fillRect(x,base-6,1,6)}
@@ -491,6 +500,16 @@ function paintBand(){
     const tw=Math.min(bx.measureText(tuned.name).width,w*.6),lx=Math.max(tw/2+8,Math.min(w-tw/2-8,cx));
     bx.fillStyle=C.ink;bx.fillText(tuned.name.length>40?tuned.name.slice(0,38)+'…':tuned.name,lx,ntop-8);bx.globalAlpha=1}
 }
+/* before any station arrives: an empty scale, the needle drifting across it as if searching for a signal */
+let seekRaf=0;const seekT0=performance.now();
+function paintSeek(w,h,cx,base,maxH){
+  const t=(performance.now()-seekT0)/1000,still=RM.matches;
+  const x=still?cx:cx+Math.sin(t*.9)*Math.sin(t*.37+1)*w*.32; // two slow waves: unhurried, never quite periodic
+  bx.fillStyle=C.mute;
+  for(let tx=(cx%SP)-SP;tx<w+SP;tx+=SP){const d=Math.abs(tx-x),near=Math.max(0,1-d/90);
+    bx.globalAlpha=.22+near*.5;const hh=6+near*near*maxH*.35;bx.fillRect(Math.round(tx),base-hh,1,hh)}
+  const ntop=base-maxH-16;bx.globalAlpha=1;bx.fillStyle=C.or;bx.fillRect(Math.round(x)-1.5,ntop,3,h-ntop);
+  if(!still&&!seekRaf)seekRaf=requestAnimationFrame(()=>{seekRaf=0;if(!stations.length)paintBand()})}
 /* motion: one loop drives the scale (drag, momentum, snap) and a camera that glides after it */
 let vel=0,anim=0,lastT=0,cam=null,target=null,lastIdx=-1;
 const clampPos=p=>Math.max(0,Math.min(list.length-1,p)),idxAt=p=>Math.round(clampPos(p));
@@ -917,7 +936,7 @@ for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;s
 
 /* ---------- data ---------- */
 function buildMask(drawFn){const oc=document.createElement('canvas');oc.width=MW;oc.height=MH;const c=oc.getContext('2d');c.beginPath();drawFn(c);c.fill();
-  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw()}
+  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw();cv.classList.add('lit')}
 function landLite(){buildMask(c=>{for(const ring of LANDLITE)ring.forEach(([lon,lat],i)=>c[i?'lineTo':'moveTo']((lon+180)/360*MW,(90-lat)/180*MH))})}
 async function loadLand(){
   if(DEMO){landLite();return}
@@ -975,7 +994,7 @@ function hiddenSection(){if(!hidden.length)return;results.append(el('div','sec',
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`)};r.append(t,b);results.append(r)}}
 function useStations(arr,label){
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
-  applyCustom();
+  applyCustom();document.body.classList.remove('booting');cv.classList.add('lit');
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
 }
 async function loadStations(){
