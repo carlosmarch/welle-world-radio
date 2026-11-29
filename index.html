@@ -153,7 +153,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
 /* the graph: tags as nodes, lines where tags share stations */
-#graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif}
+#graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #graph:active{cursor:grabbing}
 #graph pattern circle{fill:var(--land)}
 #graph path.ln{fill:none;stroke:var(--ink);stroke-opacity:.11;stroke-linecap:round;transition:stroke-opacity .25s,stroke .25s}
@@ -175,7 +175,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(4.2);opacity:0}}
 #graph path.ln.cur{stroke:var(--or);stroke-opacity:.55;stroke-dasharray:2 7;animation:flow 1.1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-9}}
-#graph .sat circle{fill:var(--ink);opacity:.38;transition:opacity .2s}
+#graph .sat circle{fill:var(--ink);opacity:.38;transition:opacity .2s;cursor:pointer;stroke:transparent;stroke-width:9px}
 #graph .sat circle.on{fill:var(--or);opacity:1}
 #graph .sat circle.saved{fill:none;stroke:var(--or);stroke-width:1;opacity:.9}
 #graph.hl .node:not(.nb){opacity:.15}
@@ -755,9 +755,11 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=results.querySelect
    the scale runs through the groups biggest first, and a graph of tags (linked where they share stations) shows where the needle is. */
 const MAXTAGS=48,GENERIC=new Set(['music','radio','fm','am','online','internet','internet radio','webradio','web radio','station','live','stereo','hd','24/7','free','mp3','aac','various']);
 let groups=[],tagOf=new Map(),gStart=new Set();
-const tagOk=t=>!GENERIC.has(t)&&!htSet.has(kindOf(t)+'|'+t);
+let gEx=new Set(); // tags every station in the tuned filter shares: they'd make one big node, so group by the next tag instead
+const tagOk=t=>!GENERIC.has(t)&&!gEx.has(t)&&!htSet.has(kindOf(t)+'|'+t);
 function buildGroups(){
   const pool=scope?scope.list:stations,cnt=new Map();
+  gEx=new Set();if(scope&&scope.kind==='pick'){try{for(const v of Object.values(JSON.parse(scope.key)))gEx.add(v)}catch(e){}}
   for(const s of pool)for(const t of s.tags||[])if(tagOk(t))cnt.set(t,(cnt.get(t)||0)+1);
   const by=new Map();
   for(const s of pool){let best='',bc=0;for(const t of s.tags||[]){const c=tagOk(t)?cnt.get(t)+(kindOf(t)==='genre'?1e6:0):0;if(c>bc){bc=c;best=t}} // a genre first, then the most common tag
@@ -788,6 +790,7 @@ function graphTick(){gLine.attr('d',arc);gNode.attr('transform',n=>`translate(${
 function renderGraph(){
   const sig=W+'x'+H+'|'+groups.map(g=>g.t+':'+g.list.length).join(',');if(sig===gSig){markTag(true);return}
   const fresh=!gN.length,old=new Map(gN.map(n=>[n.t,n]));gSig=sig;
+  if(gN.map(n=>n.t).join()!==groups.map(g=>g.t).join())gFit=true; // a different set of tags: frame it again
   const max=Math.max(1,...groups.map(g=>g.list.length));
   gN=groups.map((g,i)=>{const o=old.get(g.t),a=i*2.4,t=Math.sqrt(g.list.length/max);
     return{i,t:g.t,label:g.label,n:g.list.length,r:2+5.5*t,tt:t,x:o?o.x:W/2+Math.cos(a)*(20+i*5),y:o?o.y:H/2+Math.sin(a)*(20+i*5),vx:0,vy:0}});
@@ -796,11 +799,11 @@ function renderGraph(){
   nbr=new Map(gN.map(n=>[n.i,new Set([n.i])]));for(const l of gL){nbr.get(l.source).add(l.target);nbr.get(l.target).add(l.source)}
   gLine=gLinkG.selectAll('path').data(gL).join('path').attr('class','ln').attr('stroke-width',l=>.5+1.3*l.w);
   gNode=gNodeG.selectAll('g').data(gN,n=>n.t).join(en=>{const g=en.append('g').attr('class','node');
-    g.append('circle').attr('class','halo');for(const k of [1,2,3])g.append('circle').attr('class','ring r'+k);g.append('circle').attr('class','dot');g.append('circle').attr('class','hit');g.append('text');return g});
+    g.append('circle').attr('class','halo');for(const k of [1,2,3])g.append('circle').attr('class','ring r'+k);g.append('circle').attr('class','dot');g.append('circle').attr('class','hit');g.append('text');g.each(function(){hold(this,()=>nodeMenu(d3.select(this).datum()))});return g});
   gNode.classed('big',n=>n.r>4.8).attr('aria-label',n=>`${n.label}, ${nst(n.n)}`).attr('role','button').attr('tabindex',0);
   gNode.select('.dot').attr('r',n=>n.r).attr('fill-opacity',n=>(.45+.55*n.tt).toFixed(2));gNode.select('.halo').attr('r',n=>n.r+6);gNode.selectAll('.ring').attr('r',n=>n.r);gNode.select('.hit').attr('r',n=>Math.max(16,n.r+8));
   gNode.select('text').attr('y',n=>n.r+14).text(n=>n.label);
-  gNode.on('click',(e,n)=>jumpTag(n.i)).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
+  gNode.on('click',function(e,n){if(this._held){this._held=false;return}jumpTag(n.i)}).on('keydown',(e,n)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpTag(n.i)}})
     .on('pointerenter',(e,n)=>{if(e.pointerType==='mouse')lightUp(n.i)}).on('pointerleave',()=>lightUp(-1)).on('focus',(e,n)=>lightUp(n.i)).on('blur',()=>lightUp(-1));
   gNode.call(d3.drag().clickDistance(4)
     .on('start',(e,n)=>{if(!e.active)sim.alphaTarget(.25).restart();n.fx=n.x;n.fy=n.y})
@@ -824,11 +827,19 @@ function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
   gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
 function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;target=g.start;kick()}
 /* the tuned tag's stations circle it like satellites; the one playing is orange */
+/* long-press a dot: a tag offers play, tune only, save and hide; a station opens its own menu */
+function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;lightUp(-1);const t=g.t,items=[[`Play ${g.label}`,()=>{closeMenu();jumpTag(n.i)}]];
+  if(t){const k=kindOf(t),o={...(tunedKey()?JSON.parse(scope.key):{}),[k]:t},c=selCount(o),isS=selIndex(o)>=0,lab=selLabel(o);
+    items.push([`Tune only ${lab} · ${nst(c)}`,()=>{closeMenu();tunePick(o)}]);
+    items.push([isS?`Remove ${lab} from My stations`:`Save ${lab} to My stations`,()=>{closeMenu();toggleSel(o)}]);
+    items.push(['Hide this tag',()=>{closeMenu();hideTag(k,t)},'warn'])}
+  showMenu(g.label,(t?FNAME[kindOf(t)]+' · ':'')+nst(g.list.length)+' here',items)}
+function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 let curTag=-1;
 function satellites(i){const g=groups[i],n=gN[i];if(!g||!n){gSatG.selectAll('circle').remove();return}
   let st=g.list.slice(0,90);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===i)st[st.length-1]=tuned;
   const R0=n.r+15,ga=2.39996;
-  gSatG.selectAll('circle').data(st,s=>s.id).join('circle').each(function(s,k){this._r=1.1+1.3*(1-k/st.length)})
+  gSatG.selectAll('circle').data(st,s=>s.id).join(en=>en.append('circle').each(function(){hold(this,()=>stationHold(d3.select(this).datum()))}).on('click',function(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;sfx.click();powerUp();vel=0;target=i;kick()})).each(function(s,k){this._r=1.1+1.3*(1-k/st.length)})
     .attr('cx',(s,k)=>Math.cos(k*ga)*(R0+Math.sqrt(k)*4.2)).attr('cy',(s,k)=>Math.sin(k*ga)*(R0+Math.sqrt(k)*4.2));
   gSatG.attr('transform',`translate(${n.x},${n.y})`)}
 function markTag(force){if(mode!=='tags')return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1;
