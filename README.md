@@ -7,16 +7,17 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Tune with the scale.** Every station in view is a vertical bar, ordered west to east. Drag, flick, tap a bar, scroll, or use the arrow keys. The map glides along, and the bars grow while you hold them for finer control.
 - **Or drag the map.** The station closest to the centre tunes in.
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
-- **Tap the station name** to pause. **Long-press it** for station options: add to My stations, rename it, or hide it. Hidden stations can be brought back at the bottom of the pull-down sheet.
-- **Pull down from the top** for search, My stations, quick picks (Popular, Nearby, Surprise me), and discovery by genre and country.
-- **Filter, then tune.** In the pull-down sheet, filter by **Genre, Mood, Era, Topic, Language, Country** and **Region** (once a country is picked). Each card shows how many stations it leaves; picking a genre moves you on to Country, then Region. **Tune N stations** turns the scale into that selection worldwide; stations outside it fade on the map and a tag under the scale (`Rock · Germany · 3 ×`) takes you back.
-- **Tune or save from the bottom.** Once a filter is picked, a bar at the bottom of the sheet shows **Tune N stations** and **☆ Save**. Saving puts the combination (say `Rock · Germany`) under **Saved filters** in My stations, where one tap tunes it again. Long-press a saved filter to tune, edit or remove it. A list you're already tuned to can be saved from the sheet too.
-- **Hide tags.** Long-press (or right-click) any card, whether genre, mood, era, topic, language, country or region, and choose **Hide this tag**. It stops showing in the cards and under station names. Hidden tags can be brought back at the bottom of the sheet.
+- **Tap the station name** to pause. **Long-press it** for station options: add to My stations, rename it, or hide it. Hidden stations can be brought back in Settings.
+- **Pull down from the top** for a full-height sheet: one search box, quick picks (Popular, Trending, Nearby, Surprise me), My stations, and a filter. Every screen has a title, a back arrow when you're one level in, and **Done** to close. `Esc` goes back one level.
+- **Search finds everything.** Typing "germ" offers *Germany* (country) and *German* (language) to add to the filter, followed by matching stations.
+- **One filter, built a row at a time.** The filter is a short list: **Genre, Mood, Era, Topic, Language, Country** (and **Region** once a country is picked). Each row shows *Any* or the value you picked. Tap a row to open its full list, which you can search and which is sorted by how many stations each value would leave. Pick one and you're back. Use × to clear a row.
+- **Tune, save or clear from the dock.** While a filter is set, the bottom of the sheet shows **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide. Stations outside it fade on the map, and a tag under the scale (`Rock · Germany · 3 ×`) takes you back. When you reopen the sheet it shows the filter you're tuned to (**Tuned · N stations**), ready to tweak. Saved filters sit in My stations, where one tap tunes them again. Long-press one to tune, edit or remove it.
+- **Hide tags.** Long-press (or right-click) any value in a filter list and choose **Hide this tag**. Hidden tags and stations can be brought back in **Settings**, which also holds Appearance.
 - **Trending** sits next to Popular in the quick picks: stations whose plays are rising.
 
 Keyboard: `←` `→` tune · `space` pause · `S` add to My stations · `H` hide · `/` search · `T` light/dark · `Esc` close.
 
-Appearance follows your device by default; choose Auto, Light or Dark at the bottom of the pull-down sheet.
+Appearance follows your device by default; choose Auto, Light or Dark in Settings, at the bottom of the pull-down sheet.
 
 ## Data
 
