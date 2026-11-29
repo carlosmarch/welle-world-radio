@@ -209,15 +209,19 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
 @media(max-width:460px){.brand span{display:none}}
-/* booting: only the scale, alone in the middle of the screen. When stations arrive it glides down to its place and the rest fades in. */
-.band{transition:transform 1.1s cubic-bezier(.65,0,.35,1)}
+/* booting: only the scale, alone in the middle of the screen. When stations arrive it fades out;
+   then the app settles in: the map and header drop from above, the readout and scale rise from below. */
 /* centred from the very first frame: the band's foot sits 16px + safe area above the screen's bottom, the needle 22px above that */
 .booting .band{transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
 .booting .window>*,.booting .readout,.booting .scope{opacity:0;transition:none}
-.booting .sheet{visibility:hidden}
+.booting .sheet,.pre .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
-.entering .window>*,.entering .readout,.entering .scope{transition:opacity .9s ease .6s}
-@media(prefers-reduced-motion:reduce){.band{transition:none}.entering .window>*,.entering .readout,.entering .scope{transition:opacity .4s}}
+.booting.out .band{opacity:0;transition:opacity .45s ease}
+.pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
+.pre .readout,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
+.entering .window>*,.entering .readout,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.entering .readout{transition-delay:.08s}.entering .band{transition-delay:.16s}
+@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
 </style>
 </head>
 <body class="booting">
@@ -1016,9 +1020,12 @@ function hiddenSection(){if(!hidden.length)return;results.append(el('div','sec',
   for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,h.country||''));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`)};r.append(t,b);results.append(r)}}
 function useStations(arr,label){
+  const cl=document.body.classList;
+  if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale
+    cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
+    requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)})},450);return}
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
-  if(document.body.classList.contains('booting')){document.body.classList.add('entering');document.body.classList.remove('booting');setTimeout(()=>document.body.classList.remove('entering'),1800)}
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
 }
 async function loadStations(){
