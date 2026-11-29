@@ -67,8 +67,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn.main{width:60px;height:60px;background:var(--ink);color:var(--bg)}
 .pbtn.main svg{width:26px;height:26px;stroke:none}
 .pbtn.main .pa,.pbtn.main.playing .pl{display:none}.pbtn.main.playing .pa{display:block}
-.pbtn.lock{position:absolute;right:0;top:6px;fill:none}
-.pbtn.lock svg{fill:none}
+.pbtn.lock{position:absolute;right:0;top:6px}
+.pbtn.rand{position:absolute;left:0;top:6px}
+.pbtn.lock svg,.pbtn.rand svg{fill:none}
 .pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}.pbtn.lock[aria-pressed=true] .lc{display:block}
 .pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
 .inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
@@ -296,6 +297,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 <div class="device" id="device">
   <div class="deckWrap"><div class="deck" id="deck" role="group" aria-label="Player controls" aria-hidden="true">
     <div class="dbtns">
+      <button class="pbtn rand" id="randBtn" aria-label="Random station" title="Random station (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
       <button class="pbtn" id="prev" aria-label="Previous station" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
       <button class="pbtn main" id="playBtn" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn" id="next" aria-label="Next station" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
@@ -631,7 +633,8 @@ band.addEventListener('wheel',e=>{e.preventDefault();if(!list.length)return;powe
 band.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();bandStep(1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();bandStep(-1)}
   if(e.key==='Enter'&&locked&&list.length){e.preventDefault();commitPeek(list[idxAt(pos)])}});
 document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen||menu.classList.contains('show'))return;
-  if(e.key==='l'||e.key==='L'){if(!e.metaKey&&!e.ctrlKey&&!e.altKey)setLock(!locked);return}
+  if((e.key==='l'||e.key==='L')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){setLock(!locked);return}
+  if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('button,.band')){sfx.click();surprise();return}
   if(e.target.closest('button,.band'))return;
   if(e.key===' '){e.preventDefault();togglePause()}else if(e.key==='ArrowRight')bandStep(1);else if(e.key==='ArrowLeft')bandStep(-1)});
 
@@ -659,6 +662,7 @@ function stepTune(d){ // prev/next always change station, locked or not
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();return}togglePause()};
 lockBtn.onclick=()=>setLock(!locked);
+$('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 function setLock(v){if(v===locked)return;sfx.click();
   if(!v){const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}else{locked=true;peek=tuned}
