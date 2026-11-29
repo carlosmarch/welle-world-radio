@@ -81,7 +81,25 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes pulse{50%{opacity:.25}}
 #name{font-size:26px;font-weight:500;line-height:1.15;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #meta{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.inner.held .readout{opacity:0}
+.inner.held .readout,.inner.held .sbtn{opacity:0}
+/* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
+.rrow{display:flex;align-items:center;gap:12px}
+.rrow .readout{flex:1}
+.sv{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;color:var(--ink)}
+.sv svg{width:100%;height:100%;overflow:visible}
+.sv circle{fill:none;stroke:currentColor;stroke-width:1.6;transition:fill .2s,stroke .2s}
+.sv path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sv .ck,.sv.on .pl{display:none}.sv.on .ck{display:block}
+.sv.on circle{fill:var(--or);stroke:var(--or)}.sv.on path{stroke:#fff}
+.sv.pop{animation:svPop .35s cubic-bezier(.2,.8,.2,1.4)}
+@keyframes svPop{40%{transform:scale(1.2)}}
+.sbtn{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .15s}
+.sbtn .sv{width:30px;height:30px}
+.sbtn[hidden]{visibility:hidden;display:grid}
+.row .sv{width:20px;height:20px}
+.mitem{display:flex!important;align-items:center;gap:12px}
+.mitem .sv{width:22px;height:22px}
+.keep{display:inline-flex;align-items:center;gap:8px}.keep .sv{width:20px;height:20px}
 .band{position:relative;height:96px;cursor:grab;touch-action:none;outline:none;border-radius:4px}
 .band:active{cursor:grabbing}
 .band canvas{position:absolute;left:0;right:0;bottom:0;width:100%;height:200%;pointer-events:none;
@@ -258,16 +276,16 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
    then the app settles in: the map and header drop from above, the readout and scale rise from below. */
 /* centred from the very first frame: the band's foot sits 16px + safe area above the screen's bottom, the needle 22px above that */
 .booting .band{transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
-.booting .window>*,.booting .readout,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
+.booting .window>*,.booting .readout,.booting .sbtn,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
 .booting .sheet,.pre .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
 .booting.out .band{opacity:0;transition:opacity .45s ease}
 .pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
-.pre .readout,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
+.pre .readout,.pre .sbtn,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
 .pre .dgrip,.pre .deckWrap{opacity:0;transition:none}
 .entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
-.entering .window>*,.entering .readout,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
-.entering .readout{transition-delay:.08s}.entering .band{transition-delay:.16s}
+.entering .window>*,.entering .readout,.entering .sbtn,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.entering .readout,.entering .sbtn{transition-delay:.08s}.entering .band{transition-delay:.16s}
 @media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
 </style>
 </head>
@@ -306,10 +324,13 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   </div></div>
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
   <div class="inner">
+    <div class="rrow">
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
       <span id="meta">Drag the scale to tune</span>
     </button>
+    <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
+    </div>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
     <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span class="x" aria-hidden="true">×</span></button>
   </div>
@@ -489,17 +510,21 @@ function autoTune(){if(!qt||(mode==='tags'&&tuned))return;const c=viewCenter(),s
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
 function setTuned(s){
-  if(s!==tuned)peek=s;tuned=s;syncDeck();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
+  if(s!==tuned)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
   $('name').textContent=s.name;markTag();refreshMeta();
   if(on&&!paused)playTimer=setTimeout(()=>play(s),300);
 }
+/* the save button beside the name */
+function syncSave(pop){const b=$('saveBtn');if(!b)return;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
+  b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  const lab=on?'Saved in My stations. Tap to remove':'Add to My stations';b.setAttribute('aria-label',lab);b.title=lab+' (S)';
+  if(pop){ic.classList.remove('pop');void ic.offsetWidth;ic.classList.add('pop')}}
 /* the line under the name: about the tuned station, or, while the scale is locked off it, where the needle is */
 function refreshMeta(){const s=tuned;if(!s)return;
   if(locked&&peek&&peek!==tuned){$('meta').textContent='Needle on '+peek.name+' · tap it to tune';return}
-  const isSaved=saved.some(x=>x.id===s.id);
-  $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),isSaved?'★ My stations':'',paused?'paused':''].filter(Boolean).join(' · ')}
+  $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 function play(s){
   if(!s)return;
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');return}
@@ -662,6 +687,7 @@ function stepTune(d){ // prev/next always change station, locked or not
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();return}togglePause()};
 lockBtn.onclick=()=>setLock(!locked);
+$('saveBtn').onclick=()=>{powerUp();toggleSave()};
 $('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 function setLock(v){if(v===locked)return;sfx.click();
@@ -677,7 +703,7 @@ function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.i
   if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift({id:tuned.id,name:tuned.name,country:tuned.country,state:tuned.state,url:tuned.url,x:tuned.x,y:tuned.y,lat:tuned.lat,lon:tuned.lon})}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
-  setTuned(tuned);draw();paintBand();renderSaved();
+  setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
   $('meta').textContent=was?'Removed from My stations':'Added to My stations · find it under the filter button';clearTimeout(flashT);flashT=setTimeout(refreshMeta,1600)}
 
 /* ---------- the sheet: search, filters + My stations. Drops down on phones, a right-side panel on desktop ---------- */
@@ -713,10 +739,12 @@ document.addEventListener('keydown',e=>{
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
 const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
+function saveIco(on){const sp=document.createElement('span');sp.className='sv'+(on?' on':'');sp.setAttribute('aria-hidden','true');
+  sp.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg>';return sp}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
-  if(saved.some(z=>z.id===s.id)){const i=el('i');i.setAttribute('aria-label','saved');b.append(i)}
+  if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
 /* appearance: auto follows the device; light and dark are remembered */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
@@ -793,7 +821,7 @@ function selMenu(z){const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)}],
     ['Edit filter',()=>{closeMenu();pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8}],
-    ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn']])}
+    ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
 const syncTags=()=>{htSet=new Set(hiddenTags.map(h=>h.f+'|'+h.v));store.set('htags',hiddenTags)};syncTags();
@@ -907,7 +935,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   const n=selCount(pick),isSaved=selIndex(pick)>=0;
   if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>closeSheet()}
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
-  keep.textContent=isSaved?'★ Saved':'☆ Save';keep.classList.toggle('on',isSaved);
+  keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else vHome(term);
@@ -1048,7 +1076,7 @@ function jumpTag(i){const g=groups[i];if(!g)return;sfx.click();powerUp();vel=0;t
 function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;lightUp(-1);const t=g.t,items=[[`Play ${g.label}`,()=>{closeMenu();jumpTag(n.i)}]];
   if(t){const k=kindOf(t),o=clonePick(tunedKey()?JSON.parse(scope.key):{});o[k]=[t],c=selCount(o),isS=selIndex(o)>=0,lab=selLabel(o);
     items.push([`Tune only ${lab} · ${nst(c)}`,()=>{closeMenu();tunePick(o)}]);
-    items.push([isS?`Remove ${lab} from My stations`:`Save ${lab} to My stations`,()=>{closeMenu();toggleSel(o)}]);
+    items.push([isS?`Remove ${lab} from My stations`:`Save ${lab} to My stations`,()=>{closeMenu();toggleSel(o)},'',isS]);
     items.push(['Hide this tag',()=>{closeMenu();hideTag(k,t)},'warn'])}
   showMenu(g.label,(t?FNAME[kindOf(t)]+' · ':'')+nst(g.list.length)+' here',items)}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
@@ -1107,12 +1135,12 @@ const menu=$('menu'),menuBg=$('menuBg');
 function closeMenu(){menu.classList.remove('show');menuBg.classList.remove('show');menu.setAttribute('aria-hidden','true')}
 function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
-  for(const [label,fn,cls] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);b.onclick=fn;menu.append(b)}
+  for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(saveIco(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
 function openMenu(){if(!tuned)return;try{getSelection().removeAllRanges()}catch(e){}const s=tuned,mine=saved.some(z=>z.id===s.id);
   showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country].filter(Boolean).join(' · '));
-  const item=(label,fn,cls)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);b.onclick=fn;menu.append(b)};
-  item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave()});
+  const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(saveIco(sv));b.onclick=fn;menu.append(b)};
+  item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave()},'',mine);
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
     const row=el('div','mrow'),reset=el('button','mitem small','Reset'),ok=el('button','mitem small primary','Save');reset.type='button';
     reset.onclick=()=>{closeMenu();renameStation(s,'');toast(`Name reset to ${s.orig}`)};row.append(reset,ok);f.append(el('small',null,'Rename station'),inp,row);menu.append(f);
