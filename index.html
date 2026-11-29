@@ -521,6 +521,7 @@ function setTuned(s){
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
   $('name').textContent=s.name;markTag();refreshMeta();
   if(on&&!paused)playTimer=setTimeout(()=>play(s),300);
+  try{nowPlaying(s)}catch(e){}
 }
 /* the save button beside the name */
 function syncSave(pop){const b=$('saveBtn');if(!b)return;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
@@ -535,6 +536,26 @@ function burst(b){const n=10;for(let k=0;k<n;k++){const d=el('span','burst'),a=(
 function refreshMeta(){const s=tuned;if(!s)return;
   if(locked&&peek&&peek!==tuned){$('meta').textContent='Needle on '+peek.name+' · tap it to tune';return}
   $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
+/* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
+const MS='mediaSession' in navigator?navigator.mediaSession:null;
+function nowPlaying(s){if(!MS)return;
+  try{MS.playbackState=!s||paused||!on?'paused':'playing'}catch(e){}
+  if(!s||typeof MediaMetadata==='undefined'){if(!s)MS.metadata=null;return}
+  const art=[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}];
+  if(s.art)art.unshift({src:s.art});
+  const where=[s.city||(s.state&&s.state!==s.country?s.state:''),s.country].filter(Boolean).join(', ');
+  const tag=(s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t));
+  MS.metadata=new MediaMetadata({title:s.name,artist:where||'Welle',album:tag?title(tag):'Welle — world radio',artwork:art})}
+function mediaStep(d){if(!list.length)return;
+  if(!document.hidden){bandStep(d);return}            // in the background there are no frames to glide through: jump straight there
+  powerUp();haltMotion();const i=idxAt((tuned?Math.max(0,list.indexOf(tuned)):pos)+d);pos=i;lastIdx=i;
+  if(paused)paused=false;setTuned(list[i]);clearTimeout(playTimer);if(on)play(list[i])}
+if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
+  h('play',()=>{if(!on)powerUp();else if(paused)togglePause();nowPlaying(tuned)});
+  h('pause',()=>{if(on&&!paused)togglePause()});
+  h('stop',()=>{if(on&&!paused)togglePause()});
+  h('nexttrack',()=>mediaStep(1));h('previoustrack',()=>mediaStep(-1));
+  h('seekforward',null);h('seekbackward',null);h('seekto',null)}
 function play(s){
   if(!s)return;
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');return}
@@ -546,7 +567,7 @@ function led(st){$('led').className='led'+(st?' '+st:'')}
 audio.addEventListener('playing',()=>led('on'));
 audio.addEventListener('waiting',()=>{if(on&&!paused)led('wait')});
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
-function powerUp(){if(on)return;on=true;ensureAudio();if(tuned&&!paused)play(tuned);syncDeck()}
+function powerUp(){if(on)return;on=true;ensureAudio();if(tuned&&!paused)play(tuned);syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
@@ -1184,7 +1205,7 @@ async function loadStations(){
           if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))continue;if(https&&!url.startsWith('https:'))continue;
           const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)continue;
           const key=name.toLowerCase()+'|'+lat.toFixed(1)+lon.toFixed(1);if(seen.has(key))continue;seen.add(key);
-          out.push({id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)})}
+          out.push({id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)})}
         if(out.length){useStations(out,out.length.toLocaleString()+' stations');return}}
       catch(e){}
     }
