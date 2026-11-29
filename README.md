@@ -9,7 +9,8 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Between stations** a soft synthetic chord plays instead of static and fades as you land.
 - **Tap the station name** to pause. **Long-press it** for station options: add to My stations, rename it, or hide it. Hidden stations can be brought back at the bottom of the pull-down sheet.
 - **Pull down from the top** for search, My stations, quick picks (Popular, Nearby, Surprise me), and discovery by genre and country.
-- **Genre, then country.** In the pull-down sheet, pick a genre (or Any genre), then a country (or All countries). The scale tunes through that selection worldwide; stations outside it fade on the map and a tag under the scale (`Jazz · Spain · 4 ×`) takes you back.
+- **Filter, then tune.** In the pull-down sheet, filter by **Genre, Mood, Era, Topic, Language, Country** and **Region** (once a country is picked). Each card shows how many stations it leaves; picking a genre moves you on to Country, then Region. **Tune N stations** turns the scale into that selection worldwide; stations outside it fade on the map and a tag under the scale (`Rock · Germany · 3 ×`) takes you back.
+- **Trending** sits next to Popular in the quick picks: stations whose plays are rising.
 
 Keyboard: `←` `→` tune · `space` pause · `S` add to My stations · `H` hide · `/` search · `T` light/dark · `Esc` close.
 
