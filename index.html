@@ -214,7 +214,8 @@ a.row{text-decoration:none;box-sizing:border-box}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast span{overflow:hidden;text-overflow:ellipsis}
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
-.scope{justify-self:center;height:32px;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
+.scope{justify-self:center;height:32px;max-width:100%;min-width:0;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.scope #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}.scope #scopeN{flex:none;margin-left:-4px}
 .scope[hidden]{display:none}
 /* view switch: the map, or the same stations grouped by tag */
 .views{display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
@@ -349,7 +350,7 @@ a.row{text-decoration:none;box-sizing:border-box}
     <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
     </div>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
-    <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span class="x" aria-hidden="true">×</span></button>
+    <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span id="scopeN"></span><span class="x" aria-hidden="true">×</span></button>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -623,7 +624,9 @@ function paintBand(){
   const w=band.clientWidth,bh=band.clientHeight,h=bc.clientHeight;if(!w||!h||!C.ink)return;
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
-  SP=w<500?11:14;const cx=w/2,base=h-8,maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus),S=spe(),bw=2+focus;
+  SP=w<500?11:14;const cx=w/2,base=h-8,S=spe(),bw=2+focus;let maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus);
+  if(focus>0){const gs=document.querySelector('#dgrip span'),roof=gs?gs.getBoundingClientRect().bottom-bc.getBoundingClientRect().top+30:0; // held, the scale grows up but its name stays clear of the deck handle
+    maxH=Math.max((bh-22)*(.5+.5*rise),Math.min(maxH,base-16-roof))}
   if(!stations.length){paintSeek(w,h,cx,base,maxH);return}
   if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
   const N=stations.length||1,first=Math.max(0,Math.floor(pos-cx/S)-1),last=Math.min(list.length-1,Math.ceil(pos+cx/S)+1);
@@ -810,7 +813,7 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label){
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
-  $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope)$('scopeName').textContent=`${scope.label} · ${scope.list.length}`;
+  $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
   haltMotion();rebuildBand();draw();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
   else if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
