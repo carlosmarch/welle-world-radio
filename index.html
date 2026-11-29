@@ -94,7 +94,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .sv.pop{animation:svPop .35s cubic-bezier(.2,.8,.2,1.4)}
 @keyframes svPop{40%{transform:scale(1.2)}}
 .sbtn{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .15s}
-.sbtn .sv{width:30px;height:30px}
+.sbtn .sv{width:26px;height:26px;color:var(--mute);transition:color .15s}
+.sbtn:hover .sv{color:var(--ink)}
+.sbtn .sv circle{stroke-width:1.5}.sbtn .sv path{stroke-width:1.8}
 .sbtn[hidden]{visibility:hidden;display:grid}
 .sbtn{position:relative;overflow:visible}
 /* saving: a small burst of orange dots flies out of the button */
@@ -123,6 +125,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 /* settings: the cog turns when pressed */
 .fbtn.cog svg{stroke-linejoin:round;transform-origin:50% 50%}
+.fbtn.cog svg g{stroke-width:2.5} /* drawn at .78 scale, so the line matches the filter icon */
 .fbtn.cog.spin svg{animation:cog .6s cubic-bezier(.3,1.4,.5,1)}
 @keyframes cog{from{transform:rotate(0)}to{transform:rotate(120deg)}}
 @media(prefers-reduced-motion:reduce){.fbtn.cog.spin svg{animation:none}}
@@ -311,7 +314,7 @@ a.mitem svg{width:22px;height:22px;flex:none;fill:currentColor}
   <div class="ctl">
     <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
     <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
-    <button class="fbtn cog" id="cog" aria-label="Settings" aria-haspopup="menu" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="fbtn cog" id="cog" aria-label="Settings" aria-haspopup="menu" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
   </div>
 </div>
 <div class="scrim" id="scrim"></div>
