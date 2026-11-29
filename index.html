@@ -12,6 +12,15 @@
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Welle">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Google Analytics 4: set GA_ID to your Measurement ID (Admin → Data streams → Web) -->
+<script>
+window.GA_ID='G-XXXXXXXXXX';
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
+if(/^G-[A-Z0-9]+$/.test(GA_ID)&&GA_ID!=='G-XXXXXXXXXX'){
+  gtag('js',new Date());gtag('config',GA_ID,{anonymize_ip:true});
+  const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(g)}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -574,7 +583,8 @@ if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
 function play(s){
   if(!s)return;
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');return}
-  stopSynth();led('wait');audio.src=s.url;audio.play().catch(()=>{if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
+  stopSynth();led('wait');audio.src=s.url;if(play.last!==s.id){play.last=s.id;track('station_play',{station_id:s.id,station_name:s.name,country:s.country||''})}
+  audio.play().catch(()=>{if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
 function stopAll(){stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
@@ -751,6 +761,7 @@ function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.i
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
   setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
+  track(was?'station_unsave':'station_save',{station_id:tuned.id,station_name:tuned.name});
   const id=tuned.id;toast(was?'Removed from My stations':'Added to My stations',()=>{if(tuned&&tuned.id===id)toggleSave()})}
 
 /* ---------- the sheet: search, filters + My stations. Drops down on phones, a right-side panel on desktop ---------- */
@@ -855,7 +866,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>8)clearTimeout(t)});
   for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t));
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
-function tunePick(o){o=normPick(o);closeSheet();setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
+function tunePick(o){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
 const selKey=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,arr(o[k]).slice().sort()]).filter(([,a])=>a.length));
@@ -866,7 +877,7 @@ const tunedKey=()=>{if(!scope||scope.kind!=='pick')return null;try{return selKey
 function toggleSel(o){const i=selIndex(o),label=selLabel(o);
   if(i>=0){const [z]=sels.splice(i,1);store.set('sels',sels);sfx.unsave();renderResults();
     toast(`Removed ${label} from My stations`,()=>{sels.splice(i,0,z);store.set('sels',sels);renderResults()})}
-  else{sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();toast(`Saved ${label} to My stations`)}}
+  else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();toast(`Saved ${label} to My stations`)}}
 function selMenu(z){const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)}],
@@ -974,7 +985,7 @@ function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
   return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
-function surprise(){if(!stations.length)return;const pool=stations.slice(0,Math.min(stations.length,1500));let s;
+function surprise(){if(!stations.length)return;track('surprise_me');const pool=stations.slice(0,Math.min(stations.length,1500));let s;
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();flyTo(s,Math.max(T.k,6),true)}
 /* the dock: Clear · Save · Tune, for the filter being built */
@@ -1158,7 +1169,7 @@ function markTag(force){if(mode!=='tags'||!gSg)return;const i=tuned&&tagOf.has(t
     zoomLook()}
   else if(i>=0&&tuned){const el=gSg.filter(n=>n.i===i).node();if(el&&!el._ids.has(tuned.id))buildSats(el,gN[i],false)}
   const sv=new Set(saved.map(z=>z.id)),s=satScale();gSatG.selectAll('circle').classed('on',x=>x===tuned).classed('saved',x=>x!==tuned&&sv.has(x.id)).attr('r',function(x){return(x===tuned?3.2:this._r)*s}).filter(x=>x===tuned).raise()}
-function setMode(m){if(m!==mode){mode=m;store.set('mode',m);haltMotion()}
+function setMode(m){if(m!==mode){track('view_mode',{mode:m});mode=m;store.set('mode',m);haltMotion()}
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}

@@ -48,3 +48,7 @@ It's a single static page with no build step.
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
 
 Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the interface sounds.
+
+## Analytics
+
+Google Analytics 4 is built in but off until you set your Measurement ID: replace `G-XXXXXXXXXX` in `window.GA_ID` near the top of `index.html`. Besides page views it sends `station_play`, `station_save` / `station_unsave`, `filter_tune`, `filter_save`, `surprise_me` and `view_mode` events.
