@@ -270,10 +270,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 /* desktop: the sheet becomes a panel on the right, sliding in from the side */
 @media(min-width:900px){
-  .sheet{left:auto;width:420px;transform:translateX(102%);box-shadow:-18px 0 50px rgba(0,0,0,.16);--g:16px}
+  .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
   .results{padding:4px 8px 24px}
   .grip{display:none}
-  .dock{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .dock{padding-bottom:14px}
   .scrim{background:rgba(0,0,0,.08)}
 }
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
@@ -742,7 +742,7 @@ const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('resul
 let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
-  sheet.style.transform=side.matches?`translateX(${(1-p)*102}%)`:`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
+  sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(){if(!sheetOpen){sfx.click();resetSheet()}sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');pull.setAttribute('aria-expanded','true');renderResults();results.scrollTop=0;
   if(matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
 function closeSheet(){if(sheetOpen)sfx.click();sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');pull.setAttribute('aria-expanded','false');q.blur()}
