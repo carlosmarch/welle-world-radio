@@ -195,12 +195,16 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #graph.hl .area.cur:not(.nb){opacity:.25}
 /* zooming in reveals every tag's area and its stations; --rv runs 0→1 with the zoom */
 #graph .area{fill:var(--bg);fill-opacity:.55;stroke:var(--ink);stroke-opacity:.13;stroke-width:1px;vector-effect:non-scaling-stroke;opacity:var(--rv,0);transition:opacity .35s,fill .3s,stroke .3s;pointer-events:none}
+#graph .area.rel{opacity:max(var(--rv,0),var(--rr,0))}
 #graph .area.cur{fill:color-mix(in srgb,var(--or) 7%,var(--bg));fill-opacity:.9;stroke:var(--or);stroke-opacity:.3;opacity:max(.6,var(--rv,0))}
-#graph .sg{opacity:calc(var(--rv,0)*.8);transition:opacity .35s}
+#graph .sg{opacity:calc(var(--rv,0)*.5);transition:opacity .35s}
 #graph .ln{opacity:calc(1 - var(--rv,0)*.55);transition:opacity .35s}
+#graph .sg.rel{opacity:calc(max(var(--rv,0),var(--rr,0))*.85)}
 #graph .sg.cur{opacity:1}
+#graph.near .node:not(.rel) text{opacity:.6}
+#graph.near .node.rel:not(.now) text{fill:var(--ink)}
 #graph .sg.off{display:none}
-#graph:not(.near) .sg:not(.cur){pointer-events:none}
+#graph:not(.near) .sg:not(.cur):not(.rel){pointer-events:none}
 @media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}}
 .scope .x{color:var(--mute);font-size:17px;line-height:1}
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}}
@@ -806,21 +810,35 @@ const gsvg=d3.select('#graph');
 const gBack=gsvg.append('rect').attr('class','grille').attr('width','100%').attr('height','100%').attr('fill','url(#grille)').style('opacity',.5);
 const gRoot=gsvg.append('g'),gAreaG=gRoot.append('g'),gLinkG=gRoot.append('g'),gSatG=gRoot.append('g').attr('class','sat'),gNodeG=gRoot.append('g');
 let sim=null,gN=[],gL=[],gSig='',gFit=false,nbr=new Map(),hov=-1;
-const gzoom=d3.zoom().scaleExtent([.25,6]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent)gFit=false;schedLook()});
+let userZoom=false;
+const gzoom=d3.zoom().scaleExtent([.25,6]).on('zoom',e=>{gRoot.attr('transform',e.transform);gsvg.classed('far',e.transform.k<.85);if(e.sourceEvent){gFit=false;userZoom=true}schedLook()})
+  .on('end',()=>{if(userZoom){userZoom=false;panTune()}});
 gsvg.call(gzoom).on('dblclick.zoom',e=>{const p=d3.pointer(e);gsvg.transition().duration(RM.matches?0:450).ease(d3.easeCubicOut).call(gzoom.scaleBy,e.shiftKey?.5:2,p)}); // double-click empty space: a smooth step in (shift: out)
 /* semantic zoom: past ~1.4× every tag in view shows its area and its stations; dots and labels grow slower than the zoom so they stay crisp */
 const SATMAX=90,GA=2.39996,REV0=1.35,REV1=2.45;
 const satR0=n=>n.r+13,areaR=n=>satR0(n)+Math.sqrt(Math.max(0,n.m-1))*3.6+6;
-const reveal=k=>{const t=Math.min(1,Math.max(0,(k-REV0)/(REV1-REV0)));return t*t*(3-2*t)};
+const ss=(a,b,k)=>{const t=Math.min(1,Math.max(0,(k-a)/(b-a)));return t*t*(3-2*t)};
+const reveal=k=>ss(REV0,REV1,k),revealRel=k=>ss(.95,1.6,k); // tags linked to the tuned one open up sooner
+let relSet=new Set();
 let gArea=null,gSg=null,lookRaf=0;
 const schedLook=()=>{if(!lookRaf)lookRaf=requestAnimationFrame(()=>{lookRaf=0;zoomLook()})};
 function inView(t,n,m){const x=t.applyX(n.x),y=t.applyY(n.y),R=areaR(n)*t.k;return x+R>-m&&x-R<W+m&&y+R>-m&&y-R<H+m}
 const satScale=()=>Math.pow(d3.zoomTransform(gsvg.node()).k,-.55);
-function zoomLook(){if(!gSg||mode!=='tags')return;const t=d3.zoomTransform(gsvg.node()),k=t.k,rv=reveal(k),s=satScale(),q=1/Math.sqrt(Math.max(1,k));
-  gsvg.style('--rv',rv.toFixed(3)).classed('near',rv>.35);
-  gSg.each(function(n){const vis=n.i===curTag||(rv>0&&inView(t,n,80));this.classList.toggle('off',!vis);if(!vis)return;if(!this._built)buildSats(this,n,rv<1);
+const nodeScale=k=>k>1?Math.pow(k,-.5):1; // tag dots grow with √zoom, labels stay the same size on screen
+function zoomLook(){if(!gSg||mode!=='tags')return;const t=d3.zoomTransform(gsvg.node()),k=t.k,rv=reveal(k),rr=revealRel(k),s=satScale(),q=k>1?1/k:1,ns=nodeScale(k);
+  gsvg.style('--rv',rv.toFixed(3)).style('--rr',rr.toFixed(3)).classed('near',Math.max(rv,rr)>.35);
+  gSg.each(function(n){const v=n.i===curTag?1:relSet.has(n.i)?Math.max(rv,rr):rv,vis=n.i===curTag||(v>0&&inView(t,n,80));this.classList.toggle('off',!vis);if(!vis)return;if(!this._built)buildSats(this,n,rv<1);
     d3.select(this).selectAll('circle').attr('r',function(st){return(st===tuned?3.2:this._r)*s}).style('stroke-width',(9*s).toFixed(2)+'px')});
-  gNode.select('text').attr('transform',n=>`translate(0,${(n.r+14*q).toFixed(1)}) scale(${q.toFixed(3)})`)}
+  gNode.select('.dot').attr('r',n=>n.r*ns);gNode.select('.halo').attr('r',n=>(n.r+6)*ns);gNode.selectAll('.ring').attr('r',n=>n.r*ns);gNode.select('.hit').attr('r',n=>Math.max(16/k,(n.r+8)*ns));
+  gNode.select('text').attr('transform',n=>`translate(0,${(n.r*ns+14*q).toFixed(2)}) scale(${q.toFixed(3)})`)}
+/* pan or zoom the graph and the scale follows: it tunes to the station (or tag) in the middle of the view */
+function panTune(){if(mode!=='tags'||!list.length||!gN.length)return;const t=d3.zoomTransform(gsvg.node()),[cx,cy]=t.invert([W/2,TOP+(H-TOP)/2]);
+  let best=null,bd=1e9;
+  if(gsvg.classed('near'))gSg.each(function(n){if(this.classList.contains('off')||getComputedStyle(this).opacity<.3)return;
+    for(const c of this.children){const x=n.x+(+c.getAttribute('cx')),y=n.y+(+c.getAttribute('cy')),d=Math.hypot(x-cx,y-cy);if(d<bd){bd=d;best=d3.select(c).datum()}}});
+  if(!best||bd*t.k>28){let bn=null,nd=1e9;for(const n of gN){const d=Math.hypot(n.x-cx,n.y-cy);if(d<nd){nd=d;bn=n}}
+    if(!bn||nd*t.k>Math.max(60,areaR(bn)*t.k)||bn.i===curTag)return;best=groups[bn.i].list[0]}
+  const i=list.indexOf(best);if(i<0||best===tuned)return;camHold=Date.now()+1200;vel=0;target=i;kick()}
 function tapSat(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;sfx.click();powerUp();vel=0;target=i;kick()}
 function buildSats(el,n,anim){const g=groups[n.i];if(!g)return;el._built=true;
   let st=g.list.slice(0,SATMAX);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===n.i)st[st.length-1]=tuned;el._ids=new Set(st.map(x=>x.id));
@@ -837,7 +855,9 @@ function centerOn(n,k){if(!n)return;const t=d3.zoomTransform(gsvg.node()),kk=k||
   gsvg.transition().duration(RM.matches?0:700).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-n.x*kk,TOP+(H-TOP)/2-n.y*kk).scale(kk))}
 let followT=0,camHold=0;
 function follow(){const n=gN[curTag],t=d3.zoomTransform(gsvg.node());if(n&&Date.now()>camHold&&t.k>REV0&&!inView(t,{...n,m:0},-Math.min(W,H)*.12))centerOn(n)}
-function focusTag(n){camHold=Date.now()+1500;const k=Math.min(6,Math.max(REV1,Math.min(W,H-TOP)/(areaR(n)*2*1.35)));centerOn(n,k)} // double-click a tag: fly in to its area
+function focusTag(n){camHold=Date.now()+1500; // double-click a tag: fly in to its area, wide enough to keep the tags it links to in view
+  let hx=areaR(n),hy=areaR(n);for(const i of nbr.get(n.i)||[]){const m=gN[i];if(m!==n){hx=Math.max(hx,Math.abs(m.x-n.x)+50);hy=Math.max(hy,Math.abs(m.y-n.y)+34)}}
+  centerOn(n,Math.min(6,Math.max(1.6,Math.min(W/2/hx,(H-TOP)/2/hy)*.95)))}
 function graphLinks(){ // two tags are linked by the stations that carry both; keep each tag's strongest few
   const key=new Map(groups.map((g,i)=>[g.t,i]).filter(([t])=>t)),w=new Map();
   for(const g of groups)for(const s of g.list){const ix=[...new Set((s.tags||[]).map(t=>key.get(t)).filter(i=>i!=null))];
@@ -902,6 +922,7 @@ function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();power
 let curTag=-1;
 function markTag(force){if(mode!=='tags'||!gSg)return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1,moved=i!==curTag;
   if(moved||force){curTag=i;gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('path').classed('cur',l=>l.source.i===i||l.target.i===i);
+    relSet=i>=0?nbr.get(i)||new Set([i]):new Set();gNodeG.selectAll('g').classed('rel',n=>relSet.has(n.i));gArea.classed('rel',n=>relSet.has(n.i)&&n.i!==i);gSg.classed('rel',n=>relSet.has(n.i)&&n.i!==i);
     gArea.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();gSg.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();
     const el=gSg.filter(n=>n.i===i).node();if(el){el.classList.remove('off');buildSats(el,gN[i],moved)}
     if(moved&&!force){clearTimeout(followT);followT=setTimeout(follow,320)} // zoomed in: follow the needle to its tag once it settles
