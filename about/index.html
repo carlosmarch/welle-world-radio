@@ -132,6 +132,10 @@ kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 
   background-image:radial-gradient(circle,var(--dot) 2.2px,transparent 2.6px);background-size:14px 14px;
   -webkit-mask:radial-gradient(ellipse at center,#000 40%,transparent 72%);mask:radial-gradient(ellipse at center,#000 40%,transparent 72%);position:relative}
 .grille::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--or);box-shadow:0 0 0 10px color-mix(in srgb,var(--or) 18%,transparent);animation:pulse 2.4s ease-out infinite}
+.hero{padding-top:40px}
+.hero-grille{height:200px;max-width:760px;margin-bottom:28px}
+.hero-grille::after{width:18px;height:18px;margin:-9px 0 0 -9px}
+@media (max-width:600px){.hero-grille{height:140px}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--or) 35%,transparent)}100%{box-shadow:0 0 0 34px transparent}}
 
 footer{border-top:1px solid var(--line);padding:36px 0 48px;font-size:14px;color:var(--mute)}
@@ -164,11 +168,12 @@ footer a:hover{color:var(--ink)}
 
   <div class="hero">
     <div class="wrap">
-      <p class="eyebrow">A web radio built on a map</p>
-      <h1>The whole world,<br>on <em>one dial</em>.</h1>
-      <p class="lede">Welle puts thousands of live radio stations on a map and gives you a single control to explore them: a tuning scale in the spirit of a Braun radio. No accounts, no feeds. Just turn and listen.</p>
+      <div class="grille hero-grille" aria-hidden="true"></div>
+      <p class="eyebrow">Welle — a web radio built on a map</p>
+      <h1>Somewhere, something <em>good</em> is&nbsp;on.</h1>
+      <p class="lede">Thousands of live stations from every corner of the world, and one tuning scale in the spirit of a Braun radio. Open Welle, turn the dial, and find it.</p>
       <div class="cta">
-        <a class="btn or big" href="../">Start listening</a>
+        <a class="btn or big" href="../">Open Welle</a>
         <small>Free · runs in your browser · no sign-up</small>
       </div>
 
@@ -332,10 +337,9 @@ footer a:hover{color:var(--ink)}
 
   <section class="closing">
     <div class="wrap">
-      <div class="grille" aria-hidden="true"></div>
-      <h2>Somewhere, something good is on.</h2>
-      <p class="sub">Open Welle, turn the dial, and find it.</p>
-      <a class="btn or big" href="../">Open Welle</a>
+      <h2>The whole world, on <span style="color:var(--or)">one dial</span>.</h2>
+      <p class="sub">No accounts, no feeds. Just turn and listen.</p>
+      <a class="btn or big" href="../">Start listening</a>
     </div>
   </section>
 
