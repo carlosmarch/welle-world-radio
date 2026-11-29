@@ -96,6 +96,12 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .sbtn{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .15s}
 .sbtn .sv{width:30px;height:30px}
 .sbtn[hidden]{visibility:hidden;display:grid}
+.sbtn{position:relative;overflow:visible}
+/* saving: a small burst of orange dots flies out of the button */
+.burst{position:absolute;left:50%;top:50%;width:var(--s,5px);height:var(--s,5px);margin:calc(var(--s,5px)/-2) 0 0 calc(var(--s,5px)/-2);border-radius:50%;background:var(--or);pointer-events:none;
+  animation:burst .6s cubic-bezier(.15,.7,.3,1) var(--dl,0ms) forwards;opacity:0}
+@keyframes burst{0%{transform:translate(0,0) scale(.6);opacity:1}60%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}
 .row .sv{width:20px;height:20px}
 .mitem{display:flex!important;align-items:center;gap:12px}
 .mitem .sv{width:22px;height:22px}
@@ -520,7 +526,11 @@ function setTuned(s){
 function syncSave(pop){const b=$('saveBtn');if(!b)return;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
   b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
   const lab=on?'Saved in My stations. Tap to remove':'Add to My stations';b.setAttribute('aria-label',lab);b.title=lab+' (S)';
-  if(pop){ic.classList.remove('pop');void ic.offsetWidth;ic.classList.add('pop')}}
+  if(pop){ic.classList.remove('pop');void ic.offsetWidth;ic.classList.add('pop')}
+  if(pop&&on)burst(b)}
+function burst(b){const n=10;for(let k=0;k<n;k++){const d=el('span','burst'),a=(k/n)*Math.PI*2+Math.random()*.4,r=22+Math.random()*12;
+  d.style.cssText=`--x:${(Math.cos(a)*r).toFixed(1)}px;--y:${(Math.sin(a)*r).toFixed(1)}px;--s:${(4+Math.random()*3).toFixed(1)}px;--dl:${Math.round(Math.random()*60)}ms`;
+  if(k%3===2)d.style.background='var(--ink)';b.append(d);setTimeout(()=>d.remove(),800)}}
 /* the line under the name: about the tuned station, or, while the scale is locked off it, where the needle is */
 function refreshMeta(){const s=tuned;if(!s)return;
   if(locked&&peek&&peek!==tuned){$('meta').textContent='Needle on '+peek.name+' · tap it to tune';return}
