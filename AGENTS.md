@@ -42,6 +42,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, Xcode 16+), in progress. A separate app that shares this guide as its spec; see `ios/README.md`. |
 
 ### Map of `index.html`
 
@@ -255,6 +256,7 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 ## 9. Engineering rules for agents
 
 1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
+   The iOS app in `ios/` is the one exception: it is native Swift with no third-party packages. Keep its tokens, copy and interaction in step with this guide, and when you change one app's behaviour, note in `ios/README.md` whether the other still needs the change.
 2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
 3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
 4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.

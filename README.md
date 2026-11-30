@@ -57,6 +57,7 @@ It's a single static page with no build step.
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons for installing |
 | `og-image.png` | Link preview image (1200×630) for social sharing |
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
+| `ios/` | A native iPhone version in SwiftUI, in progress. See `ios/README.md` to run it. |
 
 Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the interface sounds.
 
