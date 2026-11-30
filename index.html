@@ -71,11 +71,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 :root{--foot:16px}
 .device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(var(--foot) + env(safe-area-inset-bottom))}
 /* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock */
-.device{--p:0;--dh:92px}
+.device{--p:0;--dh:106px}
 .dgrip{position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;border:0;padding:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;z-index:2;
   transform:translateY(calc(var(--p) * -1 * var(--dh)))}
 .dgrip:active{cursor:grabbing}
-.dgrip span{width:36px;height:5px;border-radius:3px;background:var(--mute);opacity:.45;transition:background .2s,opacity .2s}
+.dgrip span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.6;transition:background .2s,opacity .2s}
 .dgrip.locked span{background:var(--or);opacity:1}
 .deckWrap{position:absolute;left:0;right:0;bottom:100%;height:var(--dh);overflow:hidden;pointer-events:none}
 .deck{position:absolute;inset:0;background:var(--body);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.06);padding:24px max(4vw,16px) 0;
@@ -92,8 +92,15 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn.lock{position:absolute;right:0;top:6px}
 .pbtn.rand{position:absolute;left:0;top:6px}
 .pbtn.lock svg,.pbtn.rand svg{fill:none}
-.pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}.pbtn.lock[aria-pressed=true] .lc{display:block}
+.pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}
+/* needle off what's playing: a small play badge on the lock says it will tune */
+.pbtn.lock .tn{position:absolute;right:-3px;top:-3px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 2px var(--body);transform:scale(0);transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.pbtn.lock .tn svg{width:11px;height:11px;fill:currentColor;stroke:none;margin-left:1px}
+.pbtn.lock.tuning .tn{transform:scale(1)}.pbtn.lock[aria-pressed=true] .lc{display:block}
 .pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
+/* captions under the two buttons whose icons don't say it all */
+.pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
+.pbtn.lock[aria-pressed=true] .cap{color:var(--or)}
 .inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
 .readout{transition:opacity .15s;display:grid;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
 .top{display:flex;align-items:center;gap:10px}
@@ -107,10 +114,18 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
 #name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
-#meta{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.inner.held .readout,.inner.held .sbtn{opacity:0}
+#meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inner.held .rrow>button{opacity:0}
+/* play/pause beside the name, so it's never hidden behind the handle; the deck has its own while open */
+.qplay{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--ink);color:var(--bg);transition:opacity .15s}
+.qplay:active{transform:scale(.95)}
+.qplay svg{width:20px;height:20px;fill:currentColor}
+.qplay .pa,.qplay.playing .pl{display:none}.qplay.playing .pa{display:block}
+.device.deckon .qplay{display:none}
+/* station locked and the needle elsewhere: say so, and offer Tune or Back */
+#meta b{font-weight:500;color:var(--ink)}
 /* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
-.rrow{display:flex;align-items:center;gap:12px}
+.rrow{display:flex;align-items:center;gap:12px;min-height:48px}
 .rrow .readout{flex:1}
 .sv{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;color:var(--ink)}
 .sv svg{width:100%;height:100%;overflow:visible}
@@ -242,9 +257,10 @@ a.row{text-decoration:none;box-sizing:border-box}
 .mrename input{height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 14px;outline:none}
 .mrename input:focus{box-shadow:0 0 0 2px var(--or)}
 .mrow{display:flex;gap:8px}.mitem.small{flex:1;text-align:center;background:var(--sunk)}.mitem.primary{background:var(--ink);color:var(--bg)}
-.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:13;background:var(--ink);color:var(--bg);border-radius:20px;padding:0 6px 0 16px;height:40px;display:flex;align-items:center;gap:8px;font:500 14px "Inter Tight",sans-serif;transition:opacity .25s,transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:13;background:var(--ink);color:var(--bg);border-radius:20px;padding:0 16px;height:40px;display:flex;align-items:center;gap:8px;font:500 14px "Inter Tight",sans-serif;transition:opacity .25s,transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast span{overflow:hidden;text-overflow:ellipsis}
+.toast:has(button){padding-right:6px}
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
 .scope{justify-self:center;height:32px;max-width:100%;min-width:0;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .scope #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}.scope #scopeN{flex:none;margin-left:-4px}
@@ -365,11 +381,11 @@ a.row{text-decoration:none;box-sizing:border-box}
 <div class="device" id="device">
   <div class="deckWrap"><div class="deck" id="deck" role="group" aria-label="Player controls" aria-hidden="true">
     <div class="dbtns">
-      <button class="pbtn rand" id="randBtn" aria-label="Random station" title="Random station (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
+      <button class="pbtn rand" id="randBtn" aria-label="Random station" title="Random station (R)"><span class="cap" aria-hidden="true">Random</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
       <button class="pbtn" id="prev" aria-label="Previous station" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
       <button class="pbtn main" id="playBtn" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn" id="next" aria-label="Next station" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
-      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the scale: browse without changing station" title="Lock the scale (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg></button>
+      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
     </div>
   </div></div>
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
@@ -380,6 +396,7 @@ a.row{text-decoration:none;box-sizing:border-box}
       <span id="meta">Drag the scale to tune</span>
     </button>
     <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
+    <button class="qplay" id="qplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
     </div>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
     <button class="scope" id="scope" hidden aria-label="Leave this list"><span id="scopeName"></span><span id="scopeN"></span><span class="x" aria-hidden="true">×</span></button>
@@ -519,7 +536,7 @@ function resize(){
   const minK=Math.max(W/(BW*1.05),H/(BH*.86));
   zoom.scaleExtent([minK,90]).extent([[0,0],[W,H]]).translateExtent([[-BW*.025,BH*.02],[BW*1.025,BH*.88]]);
   if(!resize.done){resize.done=1;const v=store.get('view',null)||{x:(5+180)/360*BW,y:(90-46)/180*BH,k:Math.max(minK,W/260)},k=Math.max(v.k,minK);sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-v.x*k,H/2-v.y*k).scale(k))}
-  else sel.call(zoom.transform,T);
+  else{flying=true;sel.call(zoom.transform,T);flying=false} // a resize keeps the view; it mustn't retune
   draw();rebuildBand();
 }
 new ResizeObserver(resize).observe(win);
@@ -555,7 +572,8 @@ function paint(){
 
 /* ---------- tuning & playback ---------- */
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
-function autoTune(){if(!qt||(mode==='tags'&&tuned))return;const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
+function autoTune(){if(!qt||(mode==='tags'&&tuned)||(locked&&tuned))return; // locked: what plays only changes on Tune, next/previous or random
+  const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
   if(mapDragging&&on){const n=qt.find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
@@ -584,8 +602,12 @@ function burst(b){const n=10;for(let k=0;k<n;k++){const d=el('span','burst'),a=(
   d.style.cssText=`--x:${(Math.cos(a)*r).toFixed(1)}px;--y:${(Math.sin(a)*r).toFixed(1)}px;--s:${(4+Math.random()*3).toFixed(1)}px;--dl:${Math.round(Math.random()*60)}ms`;
   if(k%3===2)d.style.background='var(--ink)';b.append(d);setTimeout(()=>d.remove(),800)}}
 /* the line under the name: about the tuned station, or, while the scale is locked off it, where the needle is */
-function refreshMeta(){const s=tuned;if(!s)return;
-  if(locked&&peek&&peek!==tuned){$('meta').textContent='Needle on '+peek.name+' · tap it to tune';return}
+function peeking(){return locked&&!!tuned&&!!peek&&peek!==tuned&&list.includes(peek)}
+function syncPeek(){const p=peeking(),b=$('lockBtn');if(!b||b.classList.contains('tuning')===p)return; // needle off what's playing: the lock becomes Tune
+  b.classList.toggle('tuning',p);b.querySelector('.cap').textContent=p?'Tune':locked?'Locked':'Lock';
+  b.setAttribute('aria-label',p?'Unlock and tune to the station under the needle':locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');b.title=p?'Tune (L or Enter)':'Lock the station (L)'}
+function refreshMeta(){syncPeek();const s=tuned;if(!s)return;
+  if(peeking()){const m=$('meta');m.textContent='Needle on ';m.append(el('b',null,peek.name));return}
   $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 /* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
 const MS='mediaSession' in navigator?navigator.mediaSession:null;
@@ -621,7 +643,7 @@ audio.addEventListener('playing',()=>{led('on');listenStart(tuned)});
 audio.addEventListener('waiting',()=>{if(on&&!paused)led('wait')});
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){live=null;track('stream_error',{...stP(tuned),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused)play(tuned);syncDeck();try{nowPlaying(tuned)}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip'))powerUp()},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
@@ -654,7 +676,7 @@ function rebuildBand(){
   if(i>=0)pos=i;else{const c=viewCenter();let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(s.x-c.x);if(d<bd){bd=d;bi=k}});pos=bi}
   paintBand();
 }
-function syncBand(){const a=anchor(),vt=a?a.name+(a!==tuned?' (not tuned)':''):'No station';if(drag||anim){band.setAttribute('aria-valuetext',vt);return}const i=a?list.indexOf(a):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',vt)}
+function syncBand(){syncPeek();const a=anchor(),vt=a?a.name+(a!==tuned?' (not tuned)':''):'No station';if(drag||anim){band.setAttribute('aria-valuetext',vt);return}const i=a?list.indexOf(a):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',vt)}
 let focus=0,focusTo=0,focusRaf=0,rise=0,riseTo=0; // rise: the scale rests low and rises under the pointer
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function setFocus(v){focusTo=v;document.querySelector('.inner').classList.toggle('held',!!v);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
@@ -680,6 +702,8 @@ function paintBand(){
     if(saved.some(z=>z.id===s.id)){bx.globalAlpha=1;bx.fillStyle=C.or;bx.beginPath();bx.arc(x+bw/2,base-hh-6,2.5,0,6.2832);bx.fill()}}
   const ntop=base-maxH-16;
   bx.globalAlpha=1;bx.fillStyle=C.or;bx.fillRect(Math.round(cx)-1.5,ntop,3,h-ntop);
+  if(locked&&focus<.95){const lx=Math.round(cx),ly=ntop-6;bx.globalAlpha=1-focus;bx.fillStyle=C.or;bx.strokeStyle=C.or;bx.lineWidth=1.6; // locked: a small padlock tops the needle
+    bx.beginPath();bx.arc(lx,ly-6,3,Math.PI,0);bx.stroke();bx.fillRect(lx-4.5,ly-6,9,7);bx.globalAlpha=1}
   const at=locked?list[idxAt(pos)]:tuned;
   if(focus>.05&&at&&list.includes(at)){ // name rides on the needle while dragging
     const txt=at.name.length>40?at.name.slice(0,38)+'…':at.name;
@@ -752,9 +776,9 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn');
 let deckP=0,deckOpen=false;
-function syncDeck(){const playBtn=$('playBtn');if(!playBtn)return;const playing=on&&!paused&&!!tuned;playBtn.classList.toggle('playing',playing);playBtn.setAttribute('aria-label',playing?'Pause':'Play')}
+function syncDeck(){const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(p,animate){deckP=Math.max(0,Math.min(1,p));device.classList.toggle('anim',!!animate);device.style.setProperty('--p',deckP)}
-function setDeck(open){if(open!==deckOpen){sfx.click();track(open?'deck_open':'deck_close')}deckOpen=open;placeDeck(open?1:0,true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;
+function setDeck(open){if(open!==deckOpen){sfx.click();track(open?'deck_open':'deck_close')}deckOpen=open;placeDeck(open?1:0,true);device.classList.toggle('deckon',open);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',open?'Hide player controls':'Show player controls');store.set('deck',open)}
 {let g=null;const DH=()=>deck.parentElement.clientHeight||92;
   dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);g={y:e.clientY,p:deckP,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
@@ -771,18 +795,28 @@ function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
-playBtn.onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();return}togglePause()};
+playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
+/* the first time something plays, the deck peeks up once to show there's more under the handle */
+function hintDeck(){if(deckOpen||store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
+  setTimeout(()=>{if(deckOpen)return;placeDeck(.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
+function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
 $('saveBtn').onclick=()=>{powerUp();toggleSave()};
 $('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
-function setLock(v){if(v===locked)return;sfx.click();track(v?'scale_lock':'scale_unlock');
-  if(!v){const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}else{locked=true;peek=tuned}
-  lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.setAttribute('aria-label',locked?'Unlock the scale':'Lock the scale: browse without changing station');
-  dgrip.classList.toggle('locked',locked);paintBand();syncBand();
-  if(locked)toast(tuned?`Browse freely · ${tuned.name} keeps playing`:'Browse freely while you listen');
-  if(tuned){$('meta').textContent=locked?'Scale locked · drag to browse, tap the needle to tune':'Scale unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
-if(store.get('deck',false)){deckOpen=true;placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
+/* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
+function setLock(v){if(v===locked)return;
+  if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();return}
+  sfx.click();track(v?'scale_lock':'scale_unlock');
+  if(!v){const i=tuned?list.indexOf(tuned):-1;
+    if(i>=0){haltMotion();locked=false;peek=tuned;pos=i;lastIdx=i}
+    else{const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}} // what's playing has left the scale: the needle's station takes over
+  else{locked=true;peek=tuned}
+  finishLock();toast(locked?'Station locked':'Station unlocked');
+  if(tuned){$('meta').textContent=locked?'Station locked · drag the scale to browse':'Station unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
+function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
+  dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
+if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
 /* ---------- saved ---------- */
 function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
@@ -822,7 +856,8 @@ side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0)sheet.classList.add('gone')});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
+  if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
+  else if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
   else if(e.key==='Escape'&&sheetOpen){if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
