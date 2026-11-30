@@ -352,6 +352,27 @@ a.row{text-decoration:none;box-sizing:border-box}
 .entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
 .entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
 @media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
+/* the tour: first visit only. A spotlight cut out of a dim veil, and a small card that says what's in it */
+.tour{position:fixed;inset:0;z-index:20;touch-action:none}
+.tour[hidden]{display:none}
+.tspot{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(0,0,0,.52);pointer-events:none;transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1)}
+.tspot::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 2px var(--or);opacity:.9}
+.tcard{position:fixed;width:min(340px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 18px 14px;
+  transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),opacity .25s;outline:none}
+.tcard h2{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.tcard p{margin:0;font-size:15px;line-height:1.45;color:var(--mute)}
+.tcard p b{font-weight:500;color:var(--ink)}
+.tfoot{display:flex;align-items:center;gap:8px;margin-top:16px}
+.tdots{flex:1;display:flex;gap:6px}
+.tdots i{width:6px;height:6px;border-radius:50%;background:var(--land);transition:background .2s,width .2s}
+.tdots i.on{background:var(--or);width:16px;border-radius:3px}
+.tbtn{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
+.tbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.tbtn.go{background:var(--or);color:#fff;font-weight:600}
+.tbtn.go:hover{background:#e0501a}
+.tbtn.sk{background:none;color:var(--mute);padding:0 8px}.tbtn.sk:hover{background:none;color:var(--ink)}
+.tbtn[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:opacity .2s}}
 </style>
 </head>
 <body class="booting">
@@ -378,6 +399,11 @@ a.row{text-decoration:none;box-sizing:border-box}
   <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"><span></span></div>
 </div>
+<div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
+  <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
+    <h2 id="ttitle"></h2><p id="ttext"></p>
+    <div class="tfoot"><span class="tdots" id="tdots" aria-hidden="true"></span><button class="tbtn sk" id="tskip">Skip</button><button class="tbtn" id="tback">Back</button><button class="tbtn go" id="tnext">Next</button></div>
+  </div></div>
 <div class="device" id="device">
   <div class="deckWrap"><div class="deck" id="deck" role="group" aria-label="Player controls" aria-hidden="true">
     <div class="dbtns">
@@ -643,7 +669,7 @@ audio.addEventListener('playing',()=>{led('on');listenStart(tuned)});
 audio.addEventListener('waiting',()=>{if(on&&!paused)led('wait')});
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){live=null;track('stream_error',{...stP(tuned),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused)play(tuned);syncDeck();try{nowPlaying(tuned)}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay'))powerUp()},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#tour'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
@@ -1048,7 +1074,9 @@ function vSettings(){appearance();hiddenSection();hiddenTagsSection();
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
   sec('About');const a=el('a','row gh');a.href='https://github.com/carlosmarch/welle-world-radio';a.target='_blank';a.rel='noopener';
   a.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>';const t=el('span','t');t.append(el('b',null,'Star on GitHub'),el('small',null,'Welle is open source'));
-  a.append(t,el('span','chev','↗'));results.append(a)}
+  a.append(t,el('span','chev','↗'));
+  const tr=el('button','row'),tt=el('span','t');tt.append(el('b',null,'Take the tour'),el('small',null,'A quick look at how Welle works'));tr.append(tt,el('span','chev','›'));
+  tr.onclick=()=>startTour('settings');results.append(tr,a)}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
@@ -1311,7 +1339,7 @@ function useStations(arr,label){
   const cl=document.body.classList;
   if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
-    requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)})},450);return}
+    requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});maybeTour()},450);return}
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
@@ -1333,6 +1361,47 @@ async function loadStations(){
   }
   track('stations_load_failed',{demo:!!DEMO});sample=true;useStations(sampleStations(),'Sample stations · generated sound');
 }
+/* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
+const TOUR=[
+  {el:()=>band,t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
+  {el:()=>win,t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom.',pad:-12},
+  {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for a graph of <b>tags</b>: genres, moods and places, joined where they share stations.'},
+  {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
+  {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
+  {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
+const tourEl=$('tour'),tspot=$('tspot'),tcard=$('tcard');let tourI=-1,tourFrom='auto';
+function tourOpen(){return tourI>=0}
+function placeTour(){if(!tourOpen())return;const st=TOUR[tourI],e=st.el();if(!e)return;const r=e.getBoundingClientRect(),pd=st.pad==null?8:st.pad;
+  const sx=Math.max(4,r.left-pd),sy=Math.max(4,r.top-pd),sw=Math.min(innerWidth-4,r.right+pd)-sx,sh=Math.min(innerHeight-4,r.bottom+pd)-sy;
+  Object.assign(tspot.style,{left:sx+'px',top:sy+'px',width:sw+'px',height:sh+'px'});
+  const cw=tcard.offsetWidth,ch=tcard.offsetHeight,G=16,below=innerHeight-(sy+sh),above=sy;let top;
+  if(below>=ch+G*2)top=sy+sh+G;else if(above>=ch+G*2)top=sy-ch-G;else top=sy+(sh-ch)/2; // a big target (the map): the card sits inside it
+  const left=Math.max(G,Math.min(innerWidth-cw-G,r.left+r.width/2-cw/2));
+  tcard.style.left=left+'px';tcard.style.top=Math.max(G,Math.min(innerHeight-ch-G,top))+'px'}
+function showTourStep(i){tourI=i;const st=TOUR[i];$('ttitle').textContent=st.t;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
+  const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
+  const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
+  tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${st.t}`);placeTour();track('tour_step',{step:i+1,step_name:st.t});$('tnext').focus({preventScroll:true})}
+function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
+  tourEl.hidden=false;showTourStep(0)}
+function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;sfx.click();
+  if(done&&!on){powerUp();hintDeck()} // the last tap is a real gesture, so it can start the sound
+  band.focus({preventScroll:true})}
+$('tnext').onclick=()=>{if(tourI>=TOUR.length-1)endTour(true);else{sfx.click();showTourStep(tourI+1)}};
+$('tback').onclick=()=>{if(tourI>0){sfx.click();showTourStep(tourI-1)}};
+$('tskip').onclick=()=>endTour(false);
+tourEl.addEventListener('pointerdown',e=>{if(!tcard.contains(e.target))e.preventDefault()}); // the veil swallows taps, so nothing tunes behind it
+document.addEventListener('keydown',e=>{if(!tourOpen())return;
+  if(e.key==='Escape'){e.preventDefault();endTour(false)}
+  else if(e.key==='ArrowRight'){e.preventDefault();$('tnext').click()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();$('tback').click()}
+  else if(e.key==='Tab'){const f=[...tcard.querySelectorAll('button:not([hidden])')],a=f.indexOf(document.activeElement);e.preventDefault();f[(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
+  else if(e.key!=='Enter'&&e.key!==' ')e.preventDefault();
+  e.stopImmediatePropagation()},true);
+addEventListener('resize',()=>requestAnimationFrame(placeTour));
+function maybeTour(){if(store.get('toured',false))return;
+  const go=()=>{if(store.get('toured',false))return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);startTour('auto')};
+  setTimeout(go,1500)}
 readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
 </script>

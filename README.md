@@ -4,6 +4,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 
 ## How it works
 
+- **A short tour on your first visit.** Once the stations load, a spotlight walks through the scale, the map, Map/Tags, search and filters, play and save, and the player handle. `→`/`←` step through it and `Esc` skips. The last button, **Start listening**, turns the sound on. It shows once; **Take the tour** in Settings plays it again.
 - **Tune with the scale.** Every station in view is a vertical bar, ordered west to east. Drag, flick, tap a bar, scroll, or use the arrow keys. The map glides along, and the bars grow while you hold them for finer control.
 - **Or drag the map.** The station closest to the centre tunes in.
 - **Map or Tags.** The switch in the top-right corner (or `V`) swaps the map for a graph of tags drawn over the same dot grille. Each tag is a node sized and shaded by its station count, and hairline curves join tags that share stations. The tag you're tuned to glows orange and sends out ripples, a signal flows along its links, and its stations circle it like satellites, with the one playing in orange and saved ones ringed. Drag nodes around, pinch or scroll to zoom, and hover a tag to light up its neighbours. Tapping a tag sweeps the dial to it. **Long-press a tag** for options: Play it, Tune only that tag (added to any filter you're tuned to, after which the graph regroups those stations by their other tags), Save it to My stations, or Hide it. **Tap a station dot** around the tuned tag to tune it, or long-press one for its station menu. A filter you've tuned to applies here too, and your choice is remembered.
@@ -60,4 +61,5 @@ Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index
 - **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
 - **Search & filters:** `sheet_open`, `sheet_close`, `settings_open`, `tab_select`, `search`, `recent_search_select`, `recent_search_clear`, `select_content`, `facet_open`, `filter_add` / `filter_remove`, `filter_clear`, `filter_tune`, `tune_all`, `scope_clear`, `filter_save` / `filter_unsave`, `filter_edit`
 - **Tags graph:** `graph_tag_tap`, `graph_tag_focus`, `graph_station_tap`, `menu_open`
+- **Tour:** `tour_start` (source: `auto` or `settings`), `tour_step`, `tour_skip`, `tour_complete`
 - **App:** `stations_loaded`, `stations_load_failed`, `theme_change`, `keyboard_shortcut`, `install_prompt`, `app_install`
