@@ -553,11 +553,11 @@ function autoTune(){if(!qt||(mode==='tags'&&tuned))return;const c=viewCenter(),s
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
 function setTuned(s){
-  if(s!==tuned)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
+  const same=s===tuned;if(!same)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
   $('name').textContent=s.name;markTag();refreshMeta();
-  if(on&&!paused)playTimer=setTimeout(()=>play(s),300);
+  if(on&&!paused&&!(same&&live===s.id))playTimer=setTimeout(()=>play(s),300); // re-syncing the same station (saving it, renaming it) must not reload its stream
   try{nowPlaying(s)}catch(e){}
 }
 /* the save button beside the name */
@@ -593,18 +593,19 @@ if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f&&((...x)=>{track('media_key',
   h('stop',()=>{if(on&&!paused)togglePause()});
   h('nexttrack',()=>mediaStep(1));h('previoustrack',()=>mediaStep(-1));
   h('seekforward',null);h('seekbackward',null);h('seekto',null)}
+let live=null; // id of the station whose stream is loaded right now
 function play(s){
-  if(!s)return;
+  if(!s)return;live=s.id;
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');return}
   stopSynth();led('wait');audio.src=s.url;listenStop();if(play.last!==s.id){play.last=s.id;track('station_play',{...stP(s),view_mode:mode,filtered:!!scope})}
-  audio.play().catch(err=>{if(err&&err.name==='AbortError')return;track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
+  audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
-function stopAll(){listenStop();stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
+function stopAll(){live=null;listenStop();stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
 function led(st){$('led').className='led'+(st?' '+st:'')}
 audio.addEventListener('playing',()=>{led('on');listenStart(tuned)});
 audio.addEventListener('waiting',()=>{if(on&&!paused)led('wait')});
-audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){track('stream_error',{...stP(tuned),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
+audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){live=null;track('stream_error',{...stP(tuned),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused)play(tuned);syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);setTuned(tuned)}
