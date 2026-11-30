@@ -102,6 +102,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .led.wait{background:var(--or);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.25}}
 #name{font-size:26px;font-weight:500;line-height:1.15;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a new station: its name's letters rise from below and fade in, one after another */
+#name .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
+@keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
+#name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
 #meta{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inner.held .readout,.inner.held .sbtn{opacity:0}
 /* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
@@ -558,10 +563,17 @@ function setTuned(s){
   const same=s===tuned;if(!same)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
-  $('name').textContent=s.name;markTag();refreshMeta();
+  if(!same)riseName(s.name);else $('name').textContent=s.name;markTag();refreshMeta();
   if(on&&!paused&&!(same&&live===s.id))playTimer=setTimeout(()=>play(s),300); // re-syncing the same station (saving it, renaming it) must not reload its stream
   try{nowPlaying(s)}catch(e){}
 }
+/* the name of a newly tuned station rises in letter by letter; once settled it goes back to plain text so a long name still ends in an ellipsis */
+const SEG=window.Intl&&Intl.Segmenter?new Intl.Segmenter():null;let nameTimer=0;
+function riseName(t){const n=$('name');clearTimeout(nameTimer);if(RM.matches||!t){n.textContent=t;return}
+  const cs=SEG?[...SEG.segment(t)].map(x=>x.segment):[...t],step=Math.min(28,260/Math.max(1,cs.length)),w=el('span');w.setAttribute('aria-hidden','true');
+  cs.forEach((c,i)=>{const e=el('span','ch',c);e.style.setProperty('--d',(i*step|0)+'ms');w.append(e)});
+  n.textContent='';n.append(el('span','sr',t),w);
+  nameTimer=setTimeout(()=>{if(n.contains(w))n.textContent=t},500+cs.length*step+50)}
 /* the save button beside the name */
 function syncSave(pop){const b=$('saveBtn');if(!b)return;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
   b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
