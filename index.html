@@ -92,7 +92,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn.lock{position:absolute;right:0;top:6px}
 .pbtn.rand{position:absolute;left:0;top:6px}
 .pbtn.lock svg,.pbtn.rand svg{fill:none}
-.pbtn.lock .lc,.pbtn.lock .tn,.pbtn.lock[aria-pressed=true] .un,.pbtn.lock.tuning rect,.pbtn.lock.tuning[aria-pressed] .lc{display:none}.pbtn.lock.tuning .tn{display:block;fill:currentColor;stroke:none}.pbtn.lock[aria-pressed=true] .lc{display:block}
+.pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}
+/* needle off what's playing: a small play badge on the lock says it will tune */
+.pbtn.lock .tn{position:absolute;right:-3px;top:-3px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 2px var(--body);transform:scale(0);transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.pbtn.lock .tn svg{width:11px;height:11px;fill:currentColor;stroke:none;margin-left:1px}
+.pbtn.lock.tuning .tn{transform:scale(1)}.pbtn.lock[aria-pressed=true] .lc{display:block}
 .pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
 /* captions under the two buttons whose icons don't say it all */
 .pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
@@ -376,7 +380,7 @@ a.row{text-decoration:none;box-sizing:border-box}
       <button class="pbtn" id="prev" aria-label="Previous station" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
       <button class="pbtn main" id="playBtn" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn" id="next" aria-label="Next station" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
-      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/><path class="tn" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></button>
+      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
     </div>
   </div></div>
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
