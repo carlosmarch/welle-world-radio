@@ -341,16 +341,16 @@ a.row{text-decoration:none;box-sizing:border-box}
    then the app settles in: the map and header drop from above, the readout and scale rise from below. */
 /* centred from the very first frame: the band's foot sits --foot + safe area above the screen's bottom, the needle 22px above that */
 .booting .band{transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
-.booting .window>*,.booting .readout,.booting .sbtn,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
+.booting .window>*,.booting .readout,.booting .sbtn,.booting .qplay,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
 .booting .sheet,.pre .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
 .booting.out .band{opacity:0;transition:opacity .45s ease}
 .pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
-.pre .readout,.pre .sbtn,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
+.pre .readout,.pre .sbtn,.pre .qplay,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
 .pre .dgrip,.pre .deckWrap{opacity:0;transition:none}
 .entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
-.entering .window>*,.entering .readout,.entering .sbtn,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
-.entering .readout,.entering .sbtn{transition-delay:.08s}.entering .band{transition-delay:.16s}
+.entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
 @media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
 </style>
 </head>
