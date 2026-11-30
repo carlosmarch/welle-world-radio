@@ -755,7 +755,8 @@ band.addEventListener('pointermove',e=>{if(!drag)return;const t=performance.now(
   kick()});
 const endDrag=e=>{if(!drag)return;const d=drag,t=performance.now();drag=null;
   if(!d.moved&&e.type==='pointerup'){const r=band.getBoundingClientRect();vel=0;target=idxAt(pos+(e.clientX-r.left-r.width/2)/spe()); // tap a bar
-    if(locked&&target===idxAt(pos))commitPeek(list[target])} // locked: tapping the selected bar tunes it
+    if(locked&&target===idxAt(pos)){const s=list[target]; // locked: tapping the needle tunes the station under it, and says so
+      if(s!==tuned){commitPeek(s);toast(`Tuned to ${s.name} · still locked`)}else toast(`${s.name} is playing · drag the scale to browse`)}}
   else{if(t-d.lt>90)vel=0;{const vmax=Math.min(.06,Math.max(.012,list.length/600));vel=Math.max(-vmax,Math.min(vmax,vel))}target=null}                    // flick → glide
   setFocus(0);sfx.drop();kick()};
 band.addEventListener('pointerenter',()=>setHover(1));band.addEventListener('pointerleave',()=>{if(document.activeElement!==band||!band.matches(':focus-visible'))setHover(0)});
