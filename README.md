@@ -51,6 +51,7 @@ It's a single static page with no build step.
 | `index.html` | The whole app: markup, styles and script |
 | `AGENTS.md` | Guide for agents and contributors: brand, copy, interaction, design system, rules |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
+| `system.html` | Hidden design-system page: tokens and live components (not linked, `noindex`) |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons for installing |
