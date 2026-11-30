@@ -1265,7 +1265,7 @@ function markTag(force){if(mode!=='tags'||!gSg)return;const i=tuned&&tagOf.has(t
     zoomLook()}
   else if(i>=0&&tuned){const el=gSg.filter(n=>n.i===i).node();if(el&&!el._ids.has(tuned.id))buildSats(el,gN[i],false)}
   const sv=new Set(saved.map(z=>z.id)),s=satScale();gSatG.selectAll('circle').classed('on',x=>x===tuned).classed('saved',x=>x!==tuned&&sv.has(x.id)).attr('r',function(x){return(x===tuned?3.2:this._r)*s}).filter(x=>x===tuned).raise()}
-function setMode(m){if(m!==mode){track('view_mode',{mode:m});mode=m;store.set('mode',m);haltMotion()}
+function setMode(m,quiet){if(m!==mode){if(!quiet){track('view_mode',{mode:m});store.set('mode',m)}mode=m;haltMotion()} // quiet: the tour shows a view without making it the user's choice
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
@@ -1363,28 +1363,28 @@ async function loadStations(){
 }
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
-  {el:()=>band,t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
-  {el:()=>win,t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom.',pad:-12},
-  {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for a graph of <b>tags</b>: genres, moods and places, joined where they share stations.'},
+  {el:()=>band,mode:'map',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
+  {el:()=>win,mode:'map',t:'Or drag the map',x:'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom.',pad:-12},
+  {el:()=>win,mode:'tags',t:'Or browse by tag',x:'<b>Tags</b>, top right, swaps the map for a graph of genres, moods and places. Tap one to tune it.',pad:-12},
   {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
   {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
-const tourEl=$('tour'),tspot=$('tspot'),tcard=$('tcard');let tourI=-1,tourFrom='auto';
+const tourEl=$('tour'),tspot=$('tspot'),tcard=$('tcard');let tourI=-1,tourFrom='auto',tourMode='map';
 function tourOpen(){return tourI>=0}
 function placeTour(){if(!tourOpen())return;const st=TOUR[tourI],e=st.el();if(!e)return;const r=e.getBoundingClientRect(),pd=st.pad==null?8:st.pad;
   const sx=Math.max(4,r.left-pd),sy=Math.max(4,r.top-pd),sw=Math.min(innerWidth-4,r.right+pd)-sx,sh=Math.min(innerHeight-4,r.bottom+pd)-sy;
   Object.assign(tspot.style,{left:sx+'px',top:sy+'px',width:sw+'px',height:sh+'px'});
   const cw=tcard.offsetWidth,ch=tcard.offsetHeight,G=16,below=innerHeight-(sy+sh),above=sy;let top;
-  if(below>=ch+G*2)top=sy+sh+G;else if(above>=ch+G*2)top=sy-ch-G;else top=sy+(sh-ch)/2; // a big target (the map): the card sits inside it
+  if(below>=ch+G*2)top=sy+sh+G;else if(above>=ch+G*2)top=sy-ch-G;else top=sy+sh-ch-G; // a big target (the map): the card sits inside it, at the bottom
   const left=Math.max(G,Math.min(innerWidth-cw-G,r.left+r.width/2-cw/2));
   tcard.style.left=left+'px';tcard.style.top=Math.max(G,Math.min(innerHeight-ch-G,top))+'px'}
-function showTourStep(i){tourI=i;const st=TOUR[i];$('ttitle').textContent=st.t;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
+function showTourStep(i){tourI=i;const st=TOUR[i];const m=st.mode||tourMode;if(m!==mode)setMode(m,true);$('ttitle').textContent=st.t;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
   const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
   const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
   tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${st.t}`);placeTour();track('tour_step',{step:i+1,step_name:st.t});$('tnext').focus({preventScroll:true})}
-function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
+function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';tourMode=mode;store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
-function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;sfx.click();
+function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;sfx.click();if(mode!==tourMode)setMode(tourMode,true);
   if(done&&!on){powerUp();hintDeck()} // the last tap is a real gesture, so it can start the sound
   band.focus({preventScroll:true})}
 $('tnext').onclick=()=>{if(tourI>=TOUR.length-1)endTour(true);else{sfx.click();showTourStep(tourI+1)}};
