@@ -185,7 +185,19 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes cog{from{transform:rotate(0)}to{transform:rotate(120deg)}}
 @media(prefers-reduced-motion:reduce){.fbtn.cog.spin svg{animation:none}}
 a.row{text-decoration:none;box-sizing:border-box}
-.row.gh svg{width:22px;height:22px;flex:none;fill:currentColor}
+.row .ic{width:22px;height:22px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}
+.row:hover .ic{stroke:var(--ink)}.row .ic .o{stroke:var(--or)}
+.row .ic.gh{fill:var(--mute);stroke:none}.row:hover .ic.gh{fill:var(--ink)}
+/* settings: who Welle is, at the top */
+.about{display:flex;align-items:center;gap:14px;margin:8px 4px 4px;padding:14px;border-radius:16px;background:var(--sunk)}
+.about svg{width:52px;height:52px;flex:none;border-radius:13px;background:var(--bg)}
+.about b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.about small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.about small i{font-style:normal;color:var(--ink)}
+.row .cnt{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 13px "Inter Tight",sans-serif;color:var(--ink)}
+.row.act b{color:var(--or);font-weight:600}
+.krow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px}.krow .t{flex:1;font-size:15px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back.
    Closed, it parks 80px above the screen so its shadow (18px down, 50px blur) never hazes the top of the map. */
@@ -1004,9 +1016,9 @@ function showTag(f,v){track('tag_show',{facet:f,value:String(v)});hiddenTags=hid
 function tagMenu(f,v,n){track('menu_open',{menu:'tag',facet:f});showMenu(valLabel(f,v),`${FNAME[f]} · ${nst(n)}`,[
   [has(f,v)?'Remove from filter':'Add to filter',()=>{closeMenu();choose(f,v)}],
   ['Hide this tag',()=>{closeMenu();hideTag(f,v)},'warn']])}
-function hiddenTagsSection(){if(!hiddenTags.length)return;results.append(el('div','sec',`Hidden tags · ${hiddenTags.length}`));
+function hiddenTagsSection(){if(!hiddenTags.length)return;
   for(const h of hiddenTags){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,valLabel(h.f,h.v)),el('small',null,FNAME[h.f]||''));
-    const b=el('button','back','Show');b.onclick=()=>{sfx.click();showTag(h.f,h.v);toast(`${valLabel(h.f,h.v)} is back`)};r.append(t,b);results.append(r)}}
+    const b=el('button','back','Show');b.onclick=()=>{sfx.click();showTag(h.f,h.v);toast(`${valLabel(h.f,h.v)} is back`);renderResults()};r.append(t,b);results.append(r)}}
 
 /* navigation: a stack of views; the header always shows where you are and the way back */
 let nav=[{v:'home'}];
@@ -1014,9 +1026,10 @@ const view=()=>nav[nav.length-1];
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
-const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:v.v==='settings'?'Settings':'Find stations';
+const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts'}; // settings and the screens it opens: no search box
+const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Find stations';
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
-  if(v.v!=='settings'&&matchMedia('(pointer:fine)').matches)q.focus()}
+  if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
 function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
 function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=normPick(JSON.parse(scope.key))}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine'} // the filter you're tuned to is the filter you see
 function renderHead(){const v=view(),h=$('shead');h.textContent='';
@@ -1024,7 +1037,7 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
   h.append(el('h2','htitle',titleOf(v)));
   const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
-  q.hidden=v.v==='settings';
+  q.hidden=!!SETV[v.v];
   q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'Search stations, genres, countries':`Search ${LISTS[seg].toLowerCase()}`;
   renderTabs()
   sheet.setAttribute('aria-label',titleOf(v))}
@@ -1087,13 +1100,45 @@ function vList(k,term){
   const head={popular:'Most played first',trending:'Rising now',near:'Closest first',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)}:null))}
-function vSettings(){appearance();hiddenSection();hiddenTagsSection();
+/* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
+const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
+  tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
+  sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
+  data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
+function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
+  r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
+function linkRow(ico,label,sub,href,key){const a=icoRow('a',ico,label,sub,el('span','chev','↗'));a.href=href;a.target='_blank';a.rel='noopener';
+  a.onclick=()=>track('settings_link',{link:key});return a}
+function vSettings(){
+  const ab=el('div','about');const n=allStations.length;
+  ab.innerHTML='<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="var(--ink)"><rect x="8" y="30" width="2.4" height="9" rx="1.2" opacity=".25"/><rect x="15" y="30" width="2.4" height="9" rx="1.2" opacity=".5"/><rect x="34.6" y="30" width="2.4" height="9" rx="1.2" opacity=".5"/><rect x="41.6" y="30" width="2.4" height="9" rx="1.2" opacity=".25"/></g><rect x="23.8" y="11" width="4.4" height="29" rx="2.2" fill="var(--or)"/></svg>';
+  const at=el('span','t');at.append(el('b',null,'Welle'));const s1=el('small');s1.innerHTML='Say <i>VEL-uh</i>, German for <i>wave</i>';
+  at.append(s1,el('small',null,sample?'Sample stations · generated sound':n?`${n.toLocaleString()} live stations · world radio`:'World radio'));ab.append(at);results.append(ab);
+  appearance();
+  sec('Hidden');
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
-  sec('About');const a=el('a','row gh');a.href='https://github.com/carlosmarch/welle-world-radio';a.target='_blank';a.rel='noopener';
-  a.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>';const t=el('span','t');t.append(el('b',null,'Star on GitHub'),el('small',null,'Welle is open source'));
-  a.append(t,el('span','chev','↗'));
-  const tr=el('button','row'),tt=el('span','t');tt.append(el('b',null,'Take the tour'),el('small',null,'A quick look at how Welle works'));tr.append(tt,el('span','chev','›'));
-  tr.onclick=()=>startTour('settings');results.append(tr,a)}
+  else{if(hidden.length){const r=icoRow('button','hide','Hidden stations',null,el('span','cnt',String(hidden.length)));r.append(el('span','chev','›'));r.onclick=()=>{track('settings_view',{view:'hidden'});push({v:'hidden'})};results.append(r)}
+    if(hiddenTags.length){const r=icoRow('button','tag','Hidden tags',null,el('span','cnt',String(hiddenTags.length)));r.append(el('span','chev','›'));r.onclick=()=>{track('settings_view',{view:'htags'});push({v:'htags'})};results.append(r)}}
+  sec('Help');
+  const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',el('span','chev','›'));tr.onclick=()=>startTour('settings');results.append(tr);
+  if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',el('span','chev','›'));k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
+  sec('About');
+  results.append(linkRow('sys','Design system','Brand, colour, type and components','system.html','design_system'),
+    linkRow('gh','Star on GitHub','Welle is open source','https://github.com/carlosmarch/welle-world-radio','github'),
+    linkRow('data','Station data','From Radio Browser, the free open directory','https://www.radio-browser.info/','radio_browser'))}
+/* the screens Settings opens */
+function showAllRow(label,fn){const b=el('button','row act');const t=el('span','t');t.append(el('b',null,label));b.append(t);b.onclick=fn;return b}
+function vHidden(){if(!hidden.length){results.append(el('div','empty','Nothing hidden. Long-press a station name to hide it.'));return}
+  hiddenSection();const n=hidden.length;
+  if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hidden.slice())showStation(h.id);toast(`${n} stations are back`);renderResults()}))}
+function vHiddenTags(){if(!hiddenTags.length){results.append(el('div','empty','Nothing hidden. Long-press a tag in any filter list to hide it.'));return}
+  hiddenTagsSection();const n=hiddenTags.length;
+  if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hiddenTags.slice())showTag(h.f,h.v);toast(`${n} tags are back`);renderResults()}))}
+const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],['Lock the station',['L']],['Tune to the needle while locked',['Enter']],['Random station',['R']],
+  ['Add to My stations',['S']],['Hide the station',['H']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
+function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));for(const k of ks)r.append(el('span','kbd',k));results.append(r)}}
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
@@ -1115,7 +1160,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
-  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else vHome(term);
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else vHome(term);
   renderDock();results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
@@ -1349,9 +1394,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.cont
   else if(e.key==='h'&&!e.target.closest('input')&&!sheetOpen&&tuned)hideStation(tuned)},true);
 
 /* hidden stations, listed at the end of the sheet so they can come back */
-function hiddenSection(){if(!hidden.length)return;results.append(el('div','sec',`Hidden · ${hidden.length}`));
+function hiddenSection(){if(!hidden.length)return;
   for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,h.country||''));
-    const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`)};r.append(t,b);results.append(r)}}
+    const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`);renderResults()};r.append(t,b);results.append(r)}}
 function useStations(arr,label){
   const cl=document.body.classList;
   if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale

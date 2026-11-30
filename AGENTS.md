@@ -37,7 +37,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `README.md` | User-facing feature tour, keyboard shortcuts and the analytics event list |
 | `AGENTS.md` | This guide |
 | `CLAUDE.md` | Points Claude Code to this file |
-| `system.html` | **Hidden design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Not linked from the app and set to `noindex`. It loads the app's real `<style>` from `index.html`, so its components are always current. |
+| `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system. It loads the app's real `<style>` from `index.html`, so its components are always current. |
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
@@ -125,6 +125,7 @@ When Lock is on, what's playing stays put while the needle browses. A padlock to
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
 - **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
+- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, GitHub, Radio Browser; external links open in a new tab so the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`.
 
 ### Feedback layers
 
@@ -259,7 +260,7 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.
 5. **Test on both sizes and both themes.** Serve the folder (`python3 -m http.server`) and check at 390×800 (phone) and 1280×800 (desktop), light and dark, plus `#demo`. Playwright and Chromium work well for screenshots, and `desk*.png`/`phone*.png` show the expected look. Open `/system.html` to see every token and component in both themes at once.
 6. **Check before you finish:** no console errors; keyboard shortcuts still work; reduced motion is honoured; tap targets are ≥ 44px; there is no horizontal scroll on phones; the iOS top-edge fix is intact.
-7. **Docs travel with code:** user-visible changes update `README.md` (features, keys, analytics). Changes to tokens, components, copy rules, storage keys or architecture update this file **and `system.html`**. That page's components use the app's CSS automatically, but its markup, its token list (`TOKENS`), its `sfx` copy and its fallback `:root` tokens are hand-kept copies. Keep it unlinked from the app and keep its `noindex`.
+7. **Docs travel with code:** user-visible changes update `README.md` (features, keys, analytics). Changes to tokens, components, copy rules, storage keys or architecture update this file **and `system.html`**. That page's components use the app's CSS automatically, but its markup, its token list (`TOKENS`), its `sfx` copy and its fallback `:root` tokens are hand-kept copies. Keep the Settings link to it working.
 8. **Commits** are short, sentence-case and describe the user-visible outcome, as in the existing history: "Show a toast when the scale locks: browse while listening".
 
 ### Before adding a feature, ask

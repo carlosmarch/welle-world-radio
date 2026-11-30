@@ -27,7 +27,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 
 Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` tune to the needle while locked · `R` random station · `S` add to My stations · `H` hide · `V` map/tags · `/` search · `T` light/dark · `Esc` close.
 
-Appearance follows your device by default; choose Auto, Light or Dark in Settings, at the bottom of the filter panel.
+**Settings** (the cog) opens with who Welle is (*VEL-uh*, German for *wave*), then **Appearance** (Auto, Light or Dark; it follows your device by default), **Hidden** stations and tags (each opens its own screen with Show and Show all), **Help** (Take the tour, and Keyboard shortcuts on desktop) and **About**: the [design system](system.html), the code on GitHub and the station data from Radio Browser.
 
 ## Data
 
@@ -51,7 +51,7 @@ It's a single static page with no build step.
 | `index.html` | The whole app: markup, styles and script |
 | `AGENTS.md` | Guide for agents and contributors: brand, copy, interaction, design system, rules |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
-| `system.html` | Hidden design-system page: tokens and live components (not linked, `noindex`) |
+| `system.html` | Design-system page: brand, tokens and live components (Settings → About → Design system) |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons for installing |
@@ -69,5 +69,6 @@ Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index
 - **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
 - **Search & filters:** `sheet_open`, `sheet_close`, `settings_open`, `tab_select`, `search`, `recent_search_select`, `recent_search_clear`, `select_content`, `facet_open`, `filter_add` / `filter_remove`, `filter_clear`, `filter_tune`, `tune_all`, `scope_clear`, `filter_save` / `filter_unsave`, `filter_edit`
 - **Tags graph:** `graph_tag_tap`, `graph_tag_focus`, `graph_station_tap`, `menu_open`
+- **Settings:** `settings_view` (view: `hidden`, `htags` or `keys`), `settings_link` (link: `design_system`, `github` or `radio_browser`)
 - **Tour:** `tour_start` (source: `auto` or `settings`), `tour_step`, `tour_skip`, `tour_complete`
 - **App:** `stations_loaded`, `stations_load_failed`, `theme_change`, `keyboard_shortcut`, `install_prompt`, `app_install`
