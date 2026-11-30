@@ -67,7 +67,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .key.active{color:var(--or)}.key.active svg{transform:rotate(45deg)}
 .key:disabled{opacity:.4;cursor:default}
 button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-offset:3px}
-.device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(16px + env(safe-area-inset-bottom))}
+/* --foot: room under the scale; on phones it's deeper so a swipe on the band never brushes the system's home gesture */
+:root{--foot:16px}
+.device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(var(--foot) + env(safe-area-inset-bottom))}
 /* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock */
 .device{--p:0;--dh:92px}
 .dgrip{position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;border:0;padding:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;z-index:2;
@@ -310,12 +312,12 @@ a.row{text-decoration:none;box-sizing:border-box}
   .dock{padding-bottom:14px}
   .scrim{background:rgba(0,0,0,.08)}
 }
-@media(max-width:640px){#name{font-size:21px}.band{height:84px}}
+@media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}}
 @media(max-width:460px){.brand span{display:none}}
 /* booting: only the scale, alone in the middle of the screen. When stations arrive it fades out;
    then the app settles in: the map and header drop from above, the readout and scale rise from below. */
-/* centred from the very first frame: the band's foot sits 16px + safe area above the screen's bottom, the needle 22px above that */
-.booting .band{transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(16px + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
+/* centred from the very first frame: the band's foot sits --foot + safe area above the screen's bottom, the needle 22px above that */
+.booting .band{transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
 .booting .window>*,.booting .readout,.booting .sbtn,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
 .booting .sheet,.pre .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
