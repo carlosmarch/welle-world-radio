@@ -180,7 +180,7 @@ a.row{text-decoration:none;box-sizing:border-box}
   box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(-100% - 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
   --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
-.sheet.gone{visibility:hidden;box-shadow:none}.scrim.gone{visibility:hidden}
+.sheet.gone,.scrim.gone{display:none} /* closed: out of layout entirely, so iOS Safari has no fixed element at the top to blur or tint for */
 .scrim.anim{transition:opacity .34s}
 .shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
 .htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -833,7 +833,7 @@ const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('resul
 let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
-  clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0)gone(false);else if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
+  clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0){if(sheet.classList.contains('gone')){gone(false);sheet.offsetWidth}} // back in layout at the closed spot first, so it still slides inelse if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
   else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(p-1)*100}% - ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(where){ // the filter by default; the cog opens it on Settings
