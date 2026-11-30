@@ -180,6 +180,9 @@ a.row{text-decoration:none;box-sizing:border-box}
   box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(-100% - 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
   --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+/* the top edge: an installed iOS 26+ web app blurs the strip under the status bar unless a fixed, full-width,
+   opaque box sits at the top centre of the page; this thin band in the page colour is that box, so the top stays crisp */
+.edge{position:fixed;left:0;right:0;top:0;height:8px;z-index:5;background:var(--bg)}
 .sheet.gone,.scrim.gone{display:none} /* closed: out of layout entirely, so iOS Safari has no fixed element at the top to blur or tint for */
 .scrim.anim{transition:opacity .34s}
 .shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
@@ -376,6 +379,7 @@ a.row{text-decoration:none;box-sizing:border-box}
 </style>
 </head>
 <body class="booting">
+<div class="edge" aria-hidden="true"></div>
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count"></span></div>
