@@ -254,9 +254,10 @@ a.row{text-decoration:none;box-sizing:border-box}
 .mrename input{height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 14px;outline:none}
 .mrename input:focus{box-shadow:0 0 0 2px var(--or)}
 .mrow{display:flex;gap:8px}.mitem.small{flex:1;text-align:center;background:var(--sunk)}.mitem.primary{background:var(--ink);color:var(--bg)}
-.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:13;background:var(--ink);color:var(--bg);border-radius:20px;padding:0 6px 0 16px;height:40px;display:flex;align-items:center;gap:8px;font:500 14px "Inter Tight",sans-serif;transition:opacity .25s,transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:13;background:var(--ink);color:var(--bg);border-radius:20px;padding:0 16px;height:40px;display:flex;align-items:center;gap:8px;font:500 14px "Inter Tight",sans-serif;transition:opacity .25s,transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast span{overflow:hidden;text-overflow:ellipsis}
+.toast:has(button){padding-right:6px}
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
 .scope{justify-self:center;height:32px;max-width:100%;min-width:0;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .scope #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}.scope #scopeN{flex:none;margin-left:-4px}
@@ -804,7 +805,7 @@ function setLock(v){if(v===locked)return;sfx.click();track(v?'scale_lock':'scale
   lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.setAttribute('aria-label',locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');
   lockBtn.querySelector('.cap').textContent=locked?'Locked':'Lock';
   dgrip.classList.toggle('locked',locked);paintBand();syncBand();syncPeek();
-  toast(locked?(tuned?`${tuned.name} stays on · browse the scale, then Tune`:'Browse the scale, then Tune'):'Unlocked · the scale tunes again');
+  toast(locked?'Station locked':'Station unlocked');
   if(tuned){$('meta').textContent=locked?'Station locked · drag the scale to browse':'Station unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
 if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
