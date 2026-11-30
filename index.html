@@ -92,7 +92,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn.lock{position:absolute;right:0;top:6px}
 .pbtn.rand{position:absolute;left:0;top:6px}
 .pbtn.lock svg,.pbtn.rand svg{fill:none}
-.pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}.pbtn.lock[aria-pressed=true] .lc{display:block}
+.pbtn.lock .lc,.pbtn.lock .tn,.pbtn.lock[aria-pressed=true] .un,.pbtn.lock.tuning rect,.pbtn.lock.tuning[aria-pressed] .lc{display:none}.pbtn.lock.tuning .tn{display:block;fill:currentColor;stroke:none}.pbtn.lock[aria-pressed=true] .lc{display:block}
 .pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
 /* captions under the two buttons whose icons don't say it all */
 .pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
@@ -114,12 +114,6 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .qplay .pa,.qplay.playing .pl{display:none}.qplay.playing .pa{display:block}
 .device.deckon .qplay{display:none}
 /* station locked and the needle elsewhere: say so, and offer Tune or Back */
-.pk{flex:none;height:40px;border:0;border-radius:20px;padding:0 16px 0 12px;font:500 15px "Inter Tight",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;transition:opacity .15s}
-.pk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pk.go{background:var(--or);color:#fff}.pk.go svg{fill:currentColor;stroke:none}
-.pk.back{width:40px;padding:0;justify-content:center;background:var(--sunk);color:var(--ink)}
-.pk[hidden]{display:none}
-.rrow.peeking .sbtn,.rrow.peeking .qplay{display:none}
 #meta b{font-weight:500;color:var(--ink)}
 /* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
 .rrow{display:flex;align-items:center;gap:12px;min-height:48px}
@@ -382,7 +376,7 @@ a.row{text-decoration:none;box-sizing:border-box}
       <button class="pbtn" id="prev" aria-label="Previous station" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
       <button class="pbtn main" id="playBtn" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn" id="next" aria-label="Next station" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
-      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg></button>
+      <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/><path class="tn" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></button>
     </div>
   </div></div>
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
@@ -392,8 +386,6 @@ a.row{text-decoration:none;box-sizing:border-box}
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
       <span id="meta">Drag the scale to tune</span>
     </button>
-    <button class="pk back" id="pkBack" hidden aria-label="Move the needle back to the station playing" title="Back to the station playing (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-    <button class="pk go" id="pkTune" hidden aria-label="Tune to the station under the needle" title="Tune (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg>Tune</button>
     <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
     <button class="qplay" id="qplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
     </div>
@@ -595,7 +587,9 @@ function burst(b){const n=10;for(let k=0;k<n;k++){const d=el('span','burst'),a=(
   if(k%3===2)d.style.background='var(--ink)';b.append(d);setTimeout(()=>d.remove(),800)}}
 /* the line under the name: about the tuned station, or, while the scale is locked off it, where the needle is */
 function peeking(){return locked&&!!tuned&&!!peek&&peek!==tuned&&list.includes(peek)}
-function syncPeek(){const p=peeking();$('readout').parentElement.classList.toggle('peeking',p);$('pkTune').hidden=$('pkBack').hidden=!p}
+function syncPeek(){const p=peeking(),b=$('lockBtn');if(!b||b.classList.contains('tuning')===p)return; // needle off what's playing: the lock becomes Tune
+  b.classList.toggle('tuning',p);b.querySelector('.cap').textContent=p?'Tune':locked?'Locked':'Lock';
+  b.setAttribute('aria-label',p?'Unlock and tune to the station under the needle':locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');b.title=p?'Tune (L or Enter)':'Lock the station (L)'}
 function refreshMeta(){syncPeek();const s=tuned;if(!s)return;
   if(peeking()){const m=$('meta');m.textContent='Needle on ';m.append(el('b',null,peek.name));return}
   $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
@@ -789,24 +783,23 @@ playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused)
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(){if(deckOpen||store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
-$('pkTune').onclick=()=>{if(list.length)commitPeek(list[idxAt(pos)])};
-$('pkBack').onclick=()=>{sfx.click();peekBack()};
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
 $('saveBtn').onclick=()=>{powerUp();toggleSave()};
 $('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
-/* unlocking never switches station by surprise: the needle returns to what's playing (Tune is the way to switch) */
-function setLock(v){if(v===locked)return;sfx.click();track(v?'scale_lock':'scale_unlock');
+/* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
+function setLock(v){if(v===locked)return;
+  if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();return}
+  sfx.click();track(v?'scale_lock':'scale_unlock');
   if(!v){const i=tuned?list.indexOf(tuned):-1;
     if(i>=0){haltMotion();locked=false;peek=tuned;pos=i;lastIdx=i}
     else{const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}} // what's playing has left the scale: the needle's station takes over
   else{locked=true;peek=tuned}
-  lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.setAttribute('aria-label',locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');
-  lockBtn.querySelector('.cap').textContent=locked?'Locked':'Lock';
-  dgrip.classList.toggle('locked',locked);paintBand();syncBand();syncPeek();
-  toast(locked?'Station locked':'Station unlocked');
+  finishLock();toast(locked?'Station locked':'Station unlocked');
   if(tuned){$('meta').textContent=locked?'Station locked · drag the scale to browse':'Station unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
+function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
+  dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
 if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
 /* ---------- saved ---------- */
