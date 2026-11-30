@@ -763,6 +763,7 @@ function setLock(v){if(v===locked)return;sfx.click();track(v?'scale_lock':'scale
   if(!v){const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}else{locked=true;peek=tuned}
   lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.setAttribute('aria-label',locked?'Unlock the scale':'Lock the scale: browse without changing station');
   dgrip.classList.toggle('locked',locked);paintBand();syncBand();
+  if(locked)toast(tuned?`Browse freely · ${tuned.name} keeps playing`:'Browse freely while you listen');
   if(tuned){$('meta').textContent=locked?'Scale locked · drag to browse, tap the needle to tune':'Scale unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
 if(store.get('deck',false)){deckOpen=true;placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
