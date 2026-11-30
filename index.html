@@ -154,11 +154,13 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 a.row{text-decoration:none;box-sizing:border-box}
 .row.gh svg{width:22px;height:22px;flex:none;fill:currentColor}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
-/* the sheet: full height, one column, a header that says where you are and how to get back */
+/* the sheet: full height, one column, a header that says where you are and how to get back.
+   Closed, it parks 80px above the screen so its shadow (18px down, 50px blur) never hazes the top of the map. */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
-  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(-102%);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(-100% - 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
   --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.sheet.gone{visibility:hidden;box-shadow:none}
 .scrim.anim{transition:opacity .34s}
 .shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
 .htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -347,7 +349,7 @@ a.row{text-decoration:none;box-sizing:border-box}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="menuBg" id="menuBg"></div>
 <div class="menu" id="menu" role="menu" aria-hidden="true"></div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Find stations" aria-hidden="true">
+<div class="sheet gone" id="sheet" role="dialog" aria-label="Find stations" aria-hidden="true">
   <div class="shead" id="shead"></div>
   <input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations">
   <div class="pills" id="tabs" role="tablist" aria-label="Show" hidden></div>
@@ -784,7 +786,8 @@ const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('resul
 let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
-  sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(${(p-1)*102}%)`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
+  if(p>0)sheet.classList.remove('gone');else if(!animate)sheet.classList.add('gone'); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
+  sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(p-1)*100}% - ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(where){ // the filter by default; the cog opens it on Settings
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
@@ -804,6 +807,7 @@ function sheetDrag(el,fromOpen){
 sheetDrag($('grip'),true);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
+sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0)sheet.classList.add('gone')});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
