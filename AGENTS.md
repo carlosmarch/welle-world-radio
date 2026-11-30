@@ -1,0 +1,271 @@
+# AGENTS.md — Welle
+
+Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and for people working on this repository. Read it before you change anything. `README.md` is the user-facing feature tour; this file covers the product, brand, language, interaction model, design system and engineering rules.
+
+---
+
+## 1. The project
+
+**Welle** ([ˈvɛlə], "VEL-uh") is German for *wave*, as in a radio wave or a band (*Kurzwelle*, shortwave). It is a minimal web radio built on a map: thousands of live stations worldwide, controlled by one tuning scale in the spirit of a Braun radio (Dieter Rams, "less but better").
+
+- **One-line pitch:** Thousands of live radio stations from around the world on one dial. Tune west to east across a map.
+- **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
+- **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Below it is a long scale of vertical bars, one per station, with a single orange needle.
+- **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
+- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins and no backend. All personal state lives in the browser.
+
+### Stack and shape
+
+| | |
+| --- | --- |
+| App | **One static file**, `index.html`: markup, `<style>` and `<script>` inline. No build step, no framework, no package manager. |
+| Libraries | [d3 7.9.0](https://d3js.org/) from cdnjs for the map projection, zoom and tag graph. That is the only dependency. |
+| Font | **Inter Tight** 400/500/600 from Google Fonts, falling back to Helvetica and Arial. |
+| Data | [Radio Browser](https://www.radio-browser.info/) API (mirrors `de1`, `fi1`, `at1`): about 8,000 of the most-played stations that have coordinates. Coastlines come from Natural Earth `ne_110m_land` via jsDelivr. |
+| Audio | `<audio>` for streams. The Web Audio API handles interface sounds, the between-stations chord and the generated sound of demo stations. |
+| Fallbacks | If the API fails, the app uses built-in fictional sample stations with generated sound (force it with `#demo`). If the coastline fails, rough hand-drawn continents (`LANDLITE`) are used. |
+| Storage | `localStorage`, every key prefixed `welle.` (see §7). |
+| PWA | `manifest.webmanifest` plus icons. It installs as a standalone app, and iOS safe areas are handled. |
+| Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
+| Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
+
+### Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | The whole app |
+| `README.md` | User-facing feature tour, keyboard shortcuts and the analytics event list |
+| `AGENTS.md` | This guide |
+| `CLAUDE.md` | Points Claude Code to this file |
+| `system.html` | **Hidden design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Not linked from the app and set to `noindex`. It loads the app's real `<style>` from `index.html`, so its components are always current. |
+| `manifest.webmanifest` | Install name, colours and icons |
+| `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
+| `og-image.png` | 1200×630 link preview |
+| `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
+
+### Map of `index.html`
+
+The script is split into sections marked with `/* ---------- name ---------- */` comments. Search for them rather than relying on line numbers:
+
+`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (graph) → `data` → `customize` (rename and hide) → `the tour`.
+
+The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
+
+---
+
+## 2. Brand
+
+- **Name:** always **Welle**, with a capital W and no article. The long form is **"Welle — world radio"** (em dash, lowercase "world radio"), used in `<title>`, the manifest and OG tags.
+- **Voice:** quiet, functional, "less but better". Welle sounds like a well-made object, not a startup.
+- **Mark:** a row of short graphite bars that fade toward the edges, with one tall orange needle in the middle. It's the tuning scale reduced to an icon (`icon.svg`, `favicon.svg`). The favicon switches to light-on-dark bars with `prefers-color-scheme`. Keep the needle orange `#ef5a1f` in every version.
+- **Wordmark:** "Welle" set in Inter Tight 600, 20px, letter-spacing −0.01em, top-left over the map. On wider screens a muted 13px status line sits beside it (station count, or "Sample stations · generated sound").
+- **Colour story:** off-white body, graphite ink and **one orange accent**. At night it becomes a "black edition". Orange is the only colour in the product.
+- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille, bars, rings and dots.
+
+---
+
+## 3. Language and copy
+
+The interface is in English. Write every string to these rules:
+
+1. **Sentence case everywhere**: "My stations", "Start listening", "Take the tour". Never Title Case or ALL CAPS.
+2. **Short, plain and concrete.** Name the object and the action: "Added to My stations", "Hidden Jazz", "Renamed to Radio X", "Station locked".
+3. **Say what will happen, using the verb on the button.** Buttons are verbs or destinations: Tune, Clear, Save, Done, Skip, Next, Back, Play, Hide. Show counts in the action when they help: "Tune 312 stations".
+4. **Use radio vocabulary**, not app vocabulary: *tune*, *scale*, *needle*, *station*, *lock*. Say "tune", not "apply filter"; "My stations", not "Favourites" or "Library"; "the scale", not "the slider".
+5. **Use the middle dot `·` as the separator** in metadata and compound messages: `Auvergne-Rhône-Alpes · France · AAC 64 kbps`, `Rock · Germany · 3 ×`, `Tuned to X · still locked`.
+6. **Use the multiplication sign `×` to clear or close** and the ellipsis character `…` (not `...`). Write "Sample stations · generated sound", not "Demo mode!".
+7. **No exclamation marks, emoji, jargon or blame.** For errors, state the fact and the way forward.
+8. **Toasts** are a single short line, sometimes with one orange text button (usually **Undo**), and dismiss themselves after 4.5 s.
+9. **Accessibility text is real copy.** Every icon button has an `aria-label` that says what it does ("Lock the station: browse the scale without changing what plays"). Add the keyboard shortcut in `title` where there is one ("Random station (R)").
+10. **Tag values are title-cased for display** ("Deep House"), except countries and regions, which are shown as written (`PLAIN`).
+11. **Code comments follow the same voice:** lowercase, explain *why* in a sentence, e.g. `/* an app, not a page: a long press never selects text … */`. Keep them.
+
+When you add a feature, update the feature list in `README.md` in the same voice.
+
+---
+
+## 4. Interaction model
+
+### Principles
+
+- **One control.** The tuning scale is the instrument, and everything else supports it. Changing the scale or map always changes the station. Nothing needs a confirm dialog.
+- **Direct manipulation, with physics.** You drag, flick, pinch and long-press. Motion has momentum and settles with a snap, and there are detent ticks as bars pass the needle.
+- **Every gesture has a keyboard twin and a visible twin.** A long-press also works as a right-click. A swipe on the handle also works as a tap. Every gesture also has a keyboard shortcut.
+- **Reversible, not confirmed.** Destructive actions such as hide, remove or rename happen at once and offer **Undo** in a toast. Hidden items come back from Settings.
+- **Sound by consent.** Audio starts only after a user gesture ("Start listening" or the first play). Between stations a soft synthetic chord plays instead of static and fades as the needle lands.
+- **Nothing is selectable or calloutable** except inputs. This is an app, not a document.
+
+### Core flows
+
+| Element | Tap / click | Drag / swipe | Long-press / right-click | Keys |
+| --- | --- | --- | --- | --- |
+| **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
+| **Map** (`#map`) | — | The station nearest the centre tunes in; pinch or scroll to zoom | — | — |
+| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, rename, hide | `space` |
+| **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
+| **Play** (`#qplay`) | Play / pause | — | — | `space` |
+| **Handle** (`#dgrip`) | Open / close the deck | Slide up or down | — | — |
+| **Deck** | Random · previous · play/pause · next · Lock | — | — | `R`, `←`/`→`, `L`, `Enter` |
+| **Map / Tags** | Switch view (remembered) | — | — | `V` |
+| **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
+| **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
+| **List rows** | Open or choose | Scroll | Hide this tag / station options | — |
+| **Anything open** | — | — | — | `Esc` goes back one level, then closes |
+
+Other keys: `H` hides the station and `T` cycles light and dark.
+
+### Lock
+
+When Lock is on, what's playing stays put while the needle browses. A padlock tops the needle, the handle turns orange, and the line under the name says *Needle on …*. When the needle is on another station the lock button gets a play badge and its label reads **Tune**. Tapping it (or `L`/`Enter`) switches and unlocks. `Esc` returns the needle to what's playing. Previous, next and Random always change station.
+
+### The sheet (search, filters, My stations, Settings)
+
+- It's a full-height sheet that drops from the top on phones, and a 420px panel on the right at **≥ 900px**.
+- There is one search box and one row of chips: **All · My stations · Popular · Trending · Nearby**. The search box searches whatever chip is selected.
+- The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
+- **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
+- **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
+
+### Feedback layers
+
+| Layer | Use |
+| --- | --- |
+| **Interface sounds** (`sfx`) | Quiet and mechanical, using Web Audio oscillators only: `tick` (detent), `grab`, `drop`, `save`/`unsave` (rising/falling triangle pair), `click`. Keep them tiny (gain ≈ 0.02–0.09, under 150 ms). |
+| **Haptics** | `navigator.vibrate(8–12)` on save and when a menu opens, wrapped in `try`. |
+| **LED** (`.led`) | Grey when idle, pulsing orange while loading, steady orange with a glow while playing. |
+| **Toasts** | Confirmations and Undo. `role="status"`, `aria-live="polite"`. |
+| **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. |
+
+### First run
+
+1. **Boot:** only the scale is shown, centred, with the needle drifting as if searching for a signal.
+2. When stations arrive the scale fades. The map and header drop in from above and the readout and scale rise from below (staggered by 0.08 s and 0.16 s).
+3. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It has six steps: scale, map/tags, view switch, filters, play and save, handle. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
+4. The first time something plays, the deck peeks up once (`welle.deckSeen`).
+
+---
+
+## 5. Design system
+
+All tokens are CSS custom properties on `:root` and use `light-dark()`. The theme is set by `color-scheme` and can be forced with `data-theme="light|dark"` on `<html>`. JS reads tokens back through a probe element (`readColors()` → `C.*`) for canvas drawing. **Never hard-code a colour in JS. Add or read a token instead.**
+
+### Colour
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg` / `--body` | `#ffffff` | `#161616` | Page, sheet and panel background |
+| `--ink` | `#1d1d1b` | `#ecebe6` | Text, primary icons, the primary filled button |
+| `--mute` | `#7c7a74` | `#8d8b85` | Secondary text, captions, inactive icons |
+| `--land` | `#cfcdc7` | `#3d3d3b` | Grille dots, idle LED, inactive tour dots |
+| `--dot` | `#262624` | `#d8d6d0` | Station dots, tag nodes |
+| `--sunk` | `#f2f1ed` | `#242424` | Recessed surfaces: inputs, secondary buttons, segmented controls |
+| `--line` | `#cfccc4` | `#2e2e2c` | Hairline dividers |
+| `--key` / `--keyhi` | `#2a2a28` / `#4a4a47` | `#3a3a38` / `#565653` | Physical "key" buttons (radial gradient) |
+| `--or` | `#ef5a1f` | `#ef5a1f` | **The accent.** The needle, the playing state, the selected value, saved, focus, the primary action |
+
+Derived values used inline: hover `light-dark(#e9e7e1,#2c2c2c)` on sunk buttons and `light-dark(#f4f3ef,#222)` on rows; selected row `light-dark(#fdf1ea,#2a201b)`; pressed orange `#e0501a`; text on orange is always `#fff`.
+
+**The orange rule:** orange means *the one thing that's live or chosen right now*: the needle, the playing station or tag, a set filter value, a saved check, the focus ring, the single primary call to action (Tune, Next/Start listening). Never use it for decoration, and never show two competing orange calls to action on one screen.
+
+### Typography
+
+Use Inter Tight only, with `-webkit-font-smoothing: antialiased`. Sizes are few and deliberate:
+
+| Use | Size / weight | Notes |
+| --- | --- | --- |
+| Station name | 26px / 500 (21px under 640px) | line-height 1.15, tracking −0.015em, ellipsis |
+| Wordmark, sheet titles | 20px / 600 | tracking −0.01em |
+| Tour title | 18px / 600 | |
+| Body, rows, inputs | 16px / 400–500 | inputs stay at 16px so iOS doesn't zoom |
+| Buttons | 14–15px / 500 (primary 600) | |
+| Meta, captions, section labels | 13–14px | `--mute` |
+| Graph labels | 11px (13px when big, 15px/600 when now) | painted with a `--bg` stroke halo |
+
+Use `font-variant-numeric: tabular-nums` for counts.
+
+### Shape, spacing and elevation
+
+- **Radii:** fully round for circular buttons and pills (`border-radius: 50%` or half the height). Inputs and segmented items 12–14px, rows 12px, menus/sheets/cards/deck 20px, tour spotlight 16px.
+- **Hit targets:** at least 44px (`.qplay`, `.sbtn` are 44, `.pbtn` 48, main play 60, rows ≥ 56, menu items 52, primary buttons 48). Header buttons are 36–40px but sit in padded groups.
+- **Content width:** player `max-width: 960px`, sheet content ≈ 640px. Gutters are `max(4vw,16px)` and never under 16px.
+- **Elevation:** almost flat. Use shadows only for things that float. Sheets and menus use `0 18px 50px rgba(0,0,0,.18–.25)`, the deck `0 -10px 24px rgba(0,0,0,.06)`, segmented "on" items `0 1px 3px rgba(0,0,0,.12)`. Scrims are `rgba(0,0,0,.18)` (`.08` on desktop) and the tour veil is `.52`.
+- **Icons:** inline SVG, 24×24 viewBox, `stroke: currentColor`, stroke width 2, round caps and joins, mostly unfilled. **Save** is always a plus in a ring that turns into an orange disc with a white check when saved. The filter icon is five bars with one orange needle, the same idea as the logo.
+
+### Components (class → role)
+
+`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `#q`, `.pills`/`.pill`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.dock` (`.clr`, `.keep`, `.tune`) · `.menu`/`.mitem` bottom action menu · `.toast` · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
+
+**Reuse these before adding new ones.** Everything in the sheet is a `.row`. A new list should be built from rows, not new markup.
+
+### Motion
+
+- **Standard easing:** `cubic-bezier(.2,.8,.2,1)` (fast out, soft settle). For a pop or overshoot use `cubic-bezier(.2,.8,.2,1.4)`.
+- **Durations:** micro 0.15–0.2 s · panels, menus and deck 0.28–0.34 s · tour moves 0.4 s · entrances 0.7–0.9 s.
+- **Signature moments:** the station name rises in letter by letter (staggered `chIn`); saving bursts orange dots out of the button; the tuned tag sends out orange ripples and dashed signal "flow" along its links; the settings cog turns 120°; the scale rises under the pointer.
+- **`prefers-reduced-motion: reduce` must be honoured** for every new animation. Remove the movement and keep at most a short fade. Each existing animation has its own `@media` block, so follow that pattern.
+
+### Layout and platform
+
+- Breakpoints: **≤ 460px** hides the brand status line; **≤ 640px** uses a smaller name, a shorter scale and a deeper `--foot` (44px) so swipes clear the home gesture; **≥ 900px** turns the sheet into a right-hand panel.
+- Use `100dvh` with a `100vh` fallback, and `env(safe-area-inset-*)` at the top and bottom.
+- iOS: the `.edge` strip and the `gone` (removed from layout) state of the closed sheet and scrim exist to stop the status-bar blur and haze. **Don't remove them**, and don't add other fixed elements at the top of the page.
+
+---
+
+## 6. Accessibility
+
+- `<html lang="en">`. Focus rings are `outline: 2px solid var(--or); outline-offset: 3px` (`:focus-visible` only).
+- The scale is `role="slider"` with a live `aria-valuetext`. The readout is `aria-live="polite"`. Dialogs (`.sheet`, tour card) use `role="dialog"` and toggle `aria-hidden`/`aria-expanded`. Toggles use `aria-pressed`.
+- Decorative SVGs get `aria-hidden="true"`. The animated station name keeps a screen-reader copy (`.sr`).
+- Every action reachable by a gesture must also be reachable by keyboard and by a visible control.
+
+---
+
+## 7. State (`localStorage`, prefix `welle.`)
+
+Read and write only through `store.get(key, default)` and `store.set(key, value)`. Both use JSON and are wrapped in `try`, so the app must still work when storage is unavailable.
+
+| Key | Holds |
+| --- | --- |
+| `saved` | My stations |
+| `sels` | Saved filters |
+| `hidden` | Hidden stations |
+| `htags` | Hidden tags |
+| `names` | Custom station names |
+| `recent` | Recent searches |
+| `theme` | `auto` / `light` / `dark` |
+| `mode`, `view` | Map or Tags, and the last view |
+| `deck`, `deckSeen` | Deck state and whether it has peeked once |
+| `toured` | Whether the tour has been shown |
+
+When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
+
+---
+
+## 8. Analytics
+
+- Use `track(name, params)` only (it no-ops safely). `stP(station)` gives standard station params. Listening time goes through `listenStart`/`listenStop`.
+- Event names are `snake_case` with object first and verb second: `station_save`, `filter_tune`, `tour_step`.
+- **Every new user-facing interaction gets an event**, and `README.md` → *Analytics* must list it.
+- Send no personal data. IP anonymisation is on. Don't add other trackers.
+
+---
+
+## 9. Engineering rules for agents
+
+1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
+2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
+3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
+4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.
+5. **Test on both sizes and both themes.** Serve the folder (`python3 -m http.server`) and check at 390×800 (phone) and 1280×800 (desktop), light and dark, plus `#demo`. Playwright and Chromium work well for screenshots, and `desk*.png`/`phone*.png` show the expected look. Open `/system.html` to see every token and component in both themes at once.
+6. **Check before you finish:** no console errors; keyboard shortcuts still work; reduced motion is honoured; tap targets are ≥ 44px; there is no horizontal scroll on phones; the iOS top-edge fix is intact.
+7. **Docs travel with code:** user-visible changes update `README.md` (features, keys, analytics). Changes to tokens, components, copy rules, storage keys or architecture update this file **and `system.html`**. That page's components use the app's CSS automatically, but its markup, its token list (`TOKENS`), its `sfx` copy and its fallback `:root` tokens are hand-kept copies. Keep it unlinked from the app and keep its `noindex`.
+8. **Commits** are short, sentence-case and describe the user-visible outcome, as in the existing history: "Show a toast when the scale locks: browse while listening".
+
+### Before adding a feature, ask
+
+- Does it serve the one control, or compete with it?
+- Can it be a row in the sheet, an item in an existing menu, or a toast, rather than new UI?
+- Does it work by touch, mouse and keyboard, in light and dark, with reduced motion?
+- Is it reversible without a confirm dialog?
+- Is orange still only used for the one live or chosen thing?

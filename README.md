@@ -2,6 +2,10 @@
 
 A minimal web radio built on a map. Thousands of live stations, one control: a tuning scale in the spirit of Braun radios.
 
+*Welle* (German for "wave", pronounced **VEL-uh**) is a Braun radio reduced to its tuning scale. You see the world through its speaker grille: a dotted map of stations, one long scale of bars and a single orange needle. It has no accounts, ads or backend. It's one static page, and what you save stays in your browser.
+
+> **Working on Welle, or an AI agent?** Read [`AGENTS.md`](AGENTS.md) first. It covers the product, brand, language, interaction model, design system and engineering rules.
+
 ## How it works
 
 - **A short tour on your first visit.** Once the stations load, a spotlight walks through the scale, the map, Map/Tags, search and filters, play and save, and the player handle. `→`/`←` step through it and `Esc` skips. The last button, **Start listening**, turns the sound on. It shows once; **Take the tour** in Settings plays it again.
@@ -45,6 +49,9 @@ It's a single static page with no build step.
 | File | Purpose |
 | --- | --- |
 | `index.html` | The whole app: markup, styles and script |
+| `AGENTS.md` | Guide for agents and contributors: brand, copy, interaction, design system, rules |
+| `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
+| `system.html` | Hidden design-system page: tokens and live components (not linked, `noindex`) |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons for installing |

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welle — system</title>
+<!-- hidden: not linked from the app, not indexed. The design system, rendered with the app's own CSS -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- the app's <style> is fetched from index.html and inserted here, so every specimen is the real thing.
+     The tokens below are a copy for when that fetch can't run (opened from file://); keep them in sync. -->
+<style id="fallback">
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#161616);--body:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);
+  --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);
+  --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+</style>
+<style id="page">
+/* the page itself: undo the app's full-screen shell, keep its tokens and components */
+html,body{height:auto}
+body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.sys *{box-sizing:border-box;min-width:0}
+.sys .wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px) 96px}
+.sys header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.sys header.top .in{max-width:1040px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:16px}
+.sys .wm{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
+.sys .wm b{font-weight:600;font-size:20px;letter-spacing:-.01em}.sys .wm span{font-size:13px;color:var(--mute)}
+.sys nav.toc{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.sys nav.toc::-webkit-scrollbar{display:none}
+.sys nav.toc a{flex:none;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:12px}
+.sys nav.toc a:hover{color:var(--ink);background:var(--sunk)}
+.sys .hero{padding:72px 0 24px;display:grid;gap:20px}
+.sys .hero h1{margin:0;font-size:clamp(44px,8vw,88px);line-height:1;font-weight:600;letter-spacing:-.035em}
+.sys .hero h1 i{font-style:normal;color:var(--or)}
+.sys .hero p{margin:0;max-width:620px;font-size:19px;line-height:1.5;color:var(--mute)}
+.sys .hero p b{color:var(--ink);font-weight:500}
+.sys .mini{height:72px;position:relative;margin-top:12px}
+.sys section{padding:56px 0 8px;border-top:1px solid var(--line);margin-top:48px;scroll-margin-top:60px}
+.sys section>h2{margin:0 0 6px;font-size:28px;font-weight:600;letter-spacing:-.02em}
+.sys section>.lede{margin:0 0 28px;max-width:640px;color:var(--mute);font-size:16px}
+.sys h3{margin:32px 0 12px;font-size:13px;font-weight:500;color:var(--mute);letter-spacing:.02em}
+.sys code,.sys .mono{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sys code{background:var(--sunk);padding:1px 6px;border-radius:6px}
+.sys .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.sys .card{border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--bg)}
+.sys .card h4{margin:0 0 6px;font-size:16px;font-weight:600}
+.sys .card p{margin:0;font-size:14px;color:var(--mute)}
+.sys .note{font-size:13px;color:var(--mute);margin-top:10px}
+/* tables */
+.sys table{width:100%;border-collapse:collapse;font-size:14px}
+.sys th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+.sys td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sys .tw{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.sys kbd{font:500 12px "Inter Tight",sans-serif;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;background:var(--sunk);border-bottom:2px solid var(--line);margin:1px}
+/* colour: each swatch shows both editions side by side; color-scheme on a box makes light-dark() resolve for it */
+.sys .sw{border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.sys .sw .pair{display:grid;grid-template-columns:1fr 1fr;height:96px}
+.sys .sw .pair div{display:flex;align-items:flex-end;padding:8px 10px;font:12px ui-monospace,Menlo,monospace}
+.sys .sw .l{color-scheme:light}.sys .sw .d{color-scheme:dark}
+.sys .sw .meta{padding:12px 14px}
+.sys .sw .meta b{display:block;font:600 14px ui-monospace,Menlo,monospace}
+.sys .sw .meta span{font-size:13px;color:var(--mute)}
+.sys .or-big{border-radius:24px;background:var(--or);color:#fff;padding:28px;display:grid;gap:8px;grid-template-columns:1fr auto;align-items:end}
+.sys .or-big b{font-size:28px;font-weight:600;letter-spacing:-.02em;display:block}
+.sys .or-big span{font-size:15px;opacity:.9}
+.sys .dos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:16px}
+.sys .do,.sys .dont{border-radius:20px;padding:18px;border:1px solid var(--line)}
+.sys .do h4,.sys .dont h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.sys .do h4::before,.sys .dont h4::before{content:"";width:8px;height:8px;border-radius:50%}
+.sys .do h4::before{background:var(--or)}.sys .dont h4::before{background:var(--mute)}
+.sys .do ul,.sys .dont ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+.sys .do li,.sys .dont li{margin:4px 0}
+.sys .do li b,.sys .dont li b{color:var(--ink);font-weight:500}
+/* type */
+.sys .ts{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
+.sys .ts .k{font-size:13px;color:var(--mute)}
+.sys .ts .k b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+/* scale/radius/space specimens */
+.sys .radii{display:flex;flex-wrap:wrap;gap:16px}
+.sys .radii div{width:96px;height:72px;background:var(--sunk);display:grid;place-items:end start;padding:8px;font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
+.sys .targets{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}
+.sys .targets div{display:grid;gap:6px;justify-items:center;font-size:12px;color:var(--mute)}
+.sys .targets i{display:block;border-radius:50%;background:var(--sunk);outline:1px dashed var(--mute);outline-offset:-1px}
+.sys .shadows{display:grid;gap:24px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.sys .shadows div{height:96px;border-radius:20px;background:var(--bg);display:grid;place-items:end start;padding:12px;font-size:13px;color:var(--mute)}
+/* icons */
+.sys .icons{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.sys .icons div{border:1px solid var(--line);border-radius:16px;padding:18px 10px 12px;display:grid;justify-items:center;gap:10px;font-size:12px;color:var(--mute);text-align:center}
+.sys .icons svg{width:28px;height:28px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sys .icons svg .f{fill:var(--ink);stroke:none}.sys .icons svg .o{stroke:var(--or)}
+.sys .marks{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.sys .marks div{border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;justify-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.sys .marks img{width:96px;height:96px;border-radius:22px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* stage: a surface for live components, which the app positions as fixed */
+.sys .stage{border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--bg);display:flex;flex-wrap:wrap;gap:20px;align-items:center;position:relative}
+.sys .stage.col{display:grid;gap:12px}
+.sys .stage.sunk{background:var(--sunk)}
+.sys .lbl{font-size:12px;color:var(--mute);display:grid;gap:8px;justify-items:center}
+.sys .spec .toast{position:static;transform:none;opacity:1;pointer-events:auto;max-width:100%}
+.sys .spec .menu{position:static;transform:none;visibility:visible;margin:0;width:100%;max-width:380px}
+.sys .spec .tcard{position:static;width:min(340px,100%)}
+.sys .spec .deck{position:relative;transform:none;inset:auto;border-radius:20px;padding:24px 16px 32px;box-shadow:0 -10px 24px rgba(0,0,0,.06);width:100%}
+.sys .spec .dbtns{max-width:none}
+.sys .spec .results{overflow:visible;padding:0;flex:none}
+.sys .spec .dock{padding:12px 0 0;width:100%}
+.sys .spec .pills{padding:0;flex-wrap:wrap}
+.sys .spec #q{margin:0;width:100%}
+.sys .spec .inner{width:100%;max-width:none}
+.sys .spec .scope{margin:0}
+.sys .spec .fbtn{position:relative}
+.sys .readout-demo{display:flex;align-items:center;gap:12px;width:100%}
+.sys .readout-demo .readout{flex:1}
+.sys .band-demo{height:96px;position:relative;width:100%}
+.sys .band-demo svg{position:absolute;inset:0;width:100%;height:100%}
+/* motion */
+.sys .curves{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.sys .curve{border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:12px}
+.sys .curve .track{height:36px;border-radius:18px;background:var(--sunk);position:relative;overflow:hidden}
+.sys .curve .ball{position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:var(--or)}
+.sys .curve.go .ball{left:calc(100% - 32px)}
+.sys .curve b{font-size:15px}.sys .curve code{font-size:12px;justify-self:start}
+.sys .replay{justify-self:start}
+.sys .chname{font-size:26px;font-weight:500;letter-spacing:-.015em;min-height:1.3em}
+.sys .chname .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
+.sys .ripple{width:120px;height:120px;position:relative;display:grid;place-items:center}
+.sys .ripple i{position:absolute;width:14px;height:14px;border-radius:50%;border:1.2px solid var(--or);animation:ripple 2.7s cubic-bezier(.2,.6,.3,1) infinite}
+.sys .ripple i:nth-child(2){animation-delay:.9s}.sys .ripple i:nth-child(3){animation-delay:1.8s}
+.sys .ripple b{width:14px;height:14px;border-radius:50%;background:var(--or);box-shadow:0 0 0 10px color-mix(in srgb,var(--or) 14%,transparent)}
+@media(prefers-reduced-motion:reduce){.sys .ripple i,.sys .chname .ch{animation:none}.sys .curve .ball{transition:none!important}}
+.sys footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.sys footer a{color:var(--ink)}
+.sys .theme{flex:none}
+@media(max-width:640px){.sys .stage{padding:16px}.sys .stage.sunk:has(.deck){padding:0;border:0;background:none}.sys .spec .deck{padding:24px 0 32px;box-shadow:none}.sys .ts{grid-template-columns:1fr;gap:4px}.sys header.top .wm span{display:none}.sys .hero{padding-top:40px}}
+</style>
+</head>
+<body class="sys">
+<header class="top"><div class="in">
+  <a class="wm" href="#top"><b>Welle</b><span>system</span></a>
+  <nav class="toc" aria-label="Sections">
+    <a href="#idea">Idea</a><a href="#brand">Brand</a><a href="#language">Language</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#form">Form</a><a href="#icons">Icons</a><a href="#components">Components</a><a href="#interaction">Interaction</a><a href="#motion">Motion</a><a href="#sound">Sound</a><a href="#a11y">Access</a>
+  </nav>
+  <div class="spec theme"><div class="views" id="theme" role="group" aria-label="Appearance"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+</div></header>
+
+<main class="wrap spec" id="top">
+
+<div class="hero">
+  <h1>Less radio,<br>more <i>world</i>.</h1>
+  <p><b>Welle</b> (German for <i>wave</i>, said <b>VEL-uh</b>) is a Braun radio reduced to its tuning scale. You see the world through its speaker grille: thousands of live stations, one long scale of bars and <b>one orange needle</b>.</p>
+  <div class="mini band-demo" id="heroBand" aria-hidden="true"></div>
+  <p class="note">This page is hidden: it isn't linked from the app and asks search engines not to index it. Every component below is drawn with the app's own stylesheet, read live from <code>index.html</code>. The written rules live in <code>AGENTS.md</code>.</p>
+</div>
+
+<!-- ============ IDEA ============ -->
+<section id="idea">
+  <h2>Idea</h2>
+  <p class="lede">The whole product comes from one object. If something doesn't fit on a radio, it probably doesn't belong in Welle.</p>
+  <div class="grid">
+    <div class="card"><h4>Voice</h4><p>Quiet, functional, "less but better". A well-made object, not a startup.</p></div>
+    <div class="card"><h4>Idea</h4><p>A Braun radio reduced to its tuning scale. The map is seen through its speaker grille.</p></div>
+    <div class="card"><h4>Picture</h4><p>A dot-grille world with station dots and a fixed orange ring. Below it, a long scale of bars with one orange needle.</p></div>
+    <div class="card"><h4>Colour</h4><p>Off-white body, graphite and one orange accent. The black edition at night.</p></div>
+    <div class="card"><h4>Type</h4><p>Inter Tight, a handful of sizes, sentence-case labels.</p></div>
+    <div class="card"><h4>One control</h4><p>The scale is the instrument. Everything else (map, tags, search) moves it.</p></div>
+  </div>
+</section>
+
+<!-- ============ BRAND ============ -->
+<section id="brand">
+  <h2>Brand</h2>
+  <p class="lede">The mark is the tuning scale as an icon: bars that fade toward the edges and one tall orange needle. The needle is orange in every version.</p>
+  <div class="marks">
+    <div><img src="icon-512.png" alt="Welle app icon"><span>App icon · <code>icon.svg</code></span></div>
+    <div><img src="favicon.svg" alt="Welle favicon" style="background:var(--bg);box-shadow:none;border:1px solid var(--line)"><span>Favicon · follows the theme</span></div>
+    <div style="align-content:center"><span style="font:600 40px 'Inter Tight';letter-spacing:-.01em;color:var(--ink)">Welle</span><span>Wordmark · Inter Tight 600, −0.01em</span></div>
+  </div>
+  <h3>Name</h3>
+  <div class="tw"><table>
+    <tr><th>Use</th><th>Write</th><th>Not</th></tr>
+    <tr><td>Name</td><td><b>Welle</b></td><td>WELLE, welle, the Welle</td></tr>
+    <tr><td>Long form (title, manifest, previews)</td><td><b>Welle — world radio</b></td><td>Welle: World Radio, Welle Radio App</td></tr>
+    <tr><td>Pitch</td><td colspan="2">Thousands of live radio stations from around the world on one dial. Tune west to east across a map.</td></tr>
+    <tr><td>Pronunciation</td><td><b>VEL-uh</b> · /ˈvɛlə/</td><td>"well", "welly"</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ LANGUAGE ============ -->
+<section id="language">
+  <h2>Language</h2>
+  <p class="lede">Short, plain and concrete. Name the thing and what happened to it. Use radio words, not app words.</p>
+  <div class="dos">
+    <div class="do"><h4>Write</h4><ul>
+      <li><b>Added to My stations</b>: object and outcome</li>
+      <li><b>Tune 312 stations</b>: a verb, with a count when it helps</li>
+      <li><b>Rock · Germany · 3 ×</b>: middle dot to separate, × to clear</li>
+      <li><b>Tuned to Radio X · still locked</b></li>
+      <li><b>Sample stations · generated sound</b></li>
+      <li><b>Start listening</b>, <b>Take the tour</b>: sentence case</li>
+    </ul></div>
+    <div class="dont"><h4>Avoid</h4><ul>
+      <li><b>Successfully added to favorites!</b>: no fluff, no exclamation marks</li>
+      <li><b>Apply Filter</b>: Title Case and app jargon</li>
+      <li><b>Rock | Germany | 3</b>: other separators</li>
+      <li><b>Are you sure?</b>: offer Undo instead</li>
+      <li><b>Demo mode 🎉</b>: no emoji</li>
+      <li><b>Loading...</b>: use the ellipsis character <b>…</b></li>
+    </ul></div>
+  </div>
+  <h3>Vocabulary</h3>
+  <div class="tw"><table>
+    <tr><th>Say</th><th>Instead of</th><th>Means</th></tr>
+    <tr><td><b>tune</b></td><td>apply, play, select</td><td>Move the needle to a station or turn the scale into a selection</td></tr>
+    <tr><td><b>scale</b></td><td>slider, carousel, timeline</td><td>The row of station bars</td></tr>
+    <tr><td><b>needle</b></td><td>cursor, marker</td><td>The orange line in the middle of the scale</td></tr>
+    <tr><td><b>My stations</b></td><td>favourites, library, likes</td><td>Saved stations and saved filters</td></tr>
+    <tr><td><b>lock</b></td><td>pin, hold</td><td>Keep what's playing while the needle browses</td></tr>
+    <tr><td><b>hide</b> / <b>is back</b></td><td>block, delete, restore</td><td>Keep a station or tag out of the lists, and bring it back</td></tr>
+    <tr><td><b>tag</b></td><td>category, label</td><td>A genre, mood, era, topic, language or place</td></tr>
+  </table></div>
+  <h3>Toasts, live</h3>
+  <div class="stage col sunk">
+    <div class="toast"><span>Added to My stations</span><button>Undo</button></div>
+    <div class="toast"><span>Hidden Deep House</span><button>Undo</button></div>
+    <div class="toast"><span>Station locked</span></div>
+  </div>
+</section>
+
+<!-- ============ COLOUR ============ -->
+<section id="colour">
+  <h2>Colour</h2>
+  <p class="lede">Graphite on off-white, with a black edition at night, and one orange. Every token is a CSS custom property with both editions in <code>light-dark()</code>. Each swatch shows light on the left and dark on the right. Values are read live from the app's CSS.</p>
+  <div class="or-big"><div><b>Orange</b><span>The one live or chosen thing, and never decoration.</span></div><span class="mono" id="orHex">--or</span></div>
+  <h3>Tokens</h3>
+  <div class="grid" id="swatches"></div>
+  <h3>Where orange goes</h3>
+  <div class="dos">
+    <div class="do"><h4>Orange is</h4><ul>
+      <li><b>The needle</b> on the scale and in the logo</li>
+      <li><b>What's playing</b>: the LED, the tuned tag, the station's dot</li>
+      <li><b>What's chosen</b>: a filter value, a saved check, the lock</li>
+      <li><b>The one primary action</b>: Tune, Next, Start listening</li>
+      <li><b>Focus</b>: a 2px ring</li>
+    </ul></div>
+    <div class="dont"><h4>Orange is not</h4><ul>
+      <li>a background for whole sections</li>
+      <li>two competing calls to action on one screen</li>
+      <li>links, headings or icons at rest</li>
+      <li>an error colour (Welle has none: say it in words)</li>
+      <li>tinted or gradiented into other hues</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============ TYPE ============ -->
+<section id="type">
+  <h2>Type</h2>
+  <p class="lede">Inter Tight at 400, 500 and 600, falling back to Helvetica and Arial. Few sizes, sentence case and tabular figures for counts. Inputs stay at 16px so iOS doesn't zoom.</p>
+  <div class="ts"><div class="k"><b>Station name</b>26 / 500 · −0.015em<br>21 under 640px</div><div style="font-size:26px;font-weight:500;letter-spacing:-.015em;line-height:1.15">Folk 104.3 FM</div></div>
+  <div class="ts"><div class="k"><b>Title</b>20 / 600 · −0.01em</div><div style="font-size:20px;font-weight:600;letter-spacing:-.01em">My stations</div></div>
+  <div class="ts"><div class="k"><b>Card title</b>18 / 600</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Tune with the scale</div></div>
+  <div class="ts"><div class="k"><b>Body · row</b>16 / 400–500</div><div style="font-size:16px">Every bar is a live station, ordered west to east.</div></div>
+  <div class="ts"><div class="k"><b>Button</b>14–15 / 500<br>primary 600</div><div style="font:500 15px 'Inter Tight'">Clear · Save · <span style="font-weight:600;color:var(--or)">Tune 312 stations</span></div></div>
+  <div class="ts"><div class="k"><b>Meta · caption</b>13–14 · mute</div><div style="font-size:14px;color:var(--mute)">Auvergne-Rhône-Alpes · France · AAC 64 kbps</div></div>
+  <div class="ts"><div class="k"><b>Graph label</b>11 · 13 big · 15/600 now</div><div><span style="font-size:11px;color:var(--mute)">ambient</span> &nbsp; <span style="font-size:13px;font-weight:500">Jazz</span> &nbsp; <span style="font-size:15px;font-weight:600;color:var(--or)">Deep House</span></div></div>
+</section>
+
+<!-- ============ FORM ============ -->
+<section id="form">
+  <h2>Form</h2>
+  <p class="lede">Soft, round and almost flat. Shadows only for things that float. Hit targets are 44px or more.</p>
+  <h3>Radius</h3>
+  <div class="radii">
+    <div style="border-radius:4px">4 scale</div><div style="border-radius:12px">12 row</div><div style="border-radius:14px">14 input</div><div style="border-radius:16px">16 spot</div><div style="border-radius:20px">20 panel</div><div style="border-radius:36px">pill</div>
+  </div>
+  <h3>Hit targets</h3>
+  <div class="targets">
+    <div><i style="width:36px;height:36px;border-radius:14px"></i>36 header</div>
+    <div><i style="width:44px;height:44px"></i>44 play · save</div>
+    <div><i style="width:48px;height:48px"></i>48 deck · dock</div>
+    <div><i style="width:60px;height:60px"></i>60 main play</div>
+    <div><i style="width:140px;height:56px;border-radius:12px"></i>56 row</div>
+  </div>
+  <h3>Elevation</h3>
+  <div class="shadows">
+    <div style="border:1px solid var(--line)">Flat · default</div>
+    <div style="box-shadow:0 1px 3px rgba(0,0,0,.12)">Segment on</div>
+    <div style="box-shadow:0 -10px 24px rgba(0,0,0,.06)">Deck</div>
+    <div style="box-shadow:0 18px 50px rgba(0,0,0,.18)">Sheet · menu</div>
+  </div>
+  <h3>Layout</h3>
+  <div class="tw"><table>
+    <tr><th>Width</th><th>Change</th></tr>
+    <tr><td>≤ 460px</td><td>The status line beside the wordmark hides</td></tr>
+    <tr><td>≤ 640px</td><td>Name 21px, scale 84px tall, a deeper foot (44px) so swipes clear the home gesture</td></tr>
+    <tr><td>≥ 900px</td><td>The sheet becomes a 420px panel on the right, sliding in from the side</td></tr>
+    <tr><td>Always</td><td>Player max 960px, sheet content about 640px, gutters <code>max(4vw,16px)</code>, safe areas respected</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ ICONS ============ -->
+<section id="icons">
+  <h2>Icons</h2>
+  <p class="lede">Inline SVG on a 24px grid, <code>currentColor</code>, 2px round strokes, mostly unfilled. Saving uses one icon everywhere.</p>
+  <div class="icons">
+    <div><svg viewBox="0 0 24 24"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg>Search &amp; filters</div>
+    <div><span class="sv" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span>Save</div>
+    <div><span class="sv on" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span>Saved</div>
+    <div><svg viewBox="0 0 24 24"><path class="f" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg>Play</div>
+    <div><svg viewBox="0 0 24 24"><path class="f" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>Pause</div>
+    <div><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path class="f" d="M19 5.5v13L9.5 12z"/></svg>Previous</div>
+    <div><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path class="f" d="M5 5.5v13l9.5-6.5z"/></svg>Next</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg>Random</div>
+    <div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Locked</div>
+    <div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg>Unlocked</div>
+    <div><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.78) translate(-12 -12)" style="stroke-width:2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg>Settings</div>
+  </div>
+</section>
+
+<!-- ============ COMPONENTS ============ -->
+<section id="components">
+  <h2>Components</h2>
+  <p class="lede">These are the app's own classes, drawn with its own CSS. Reuse them before adding new ones: everything in the sheet is a <code>.row</code>.</p>
+
+  <h3>Readout · <code>.rrow .readout .led .sbtn .qplay</code></h3>
+  <div class="stage col">
+    <div class="rrow readout-demo">
+      <div class="readout"><span class="top"><span class="led on"></span><span id="name">Folk 104.3 FM</span></span><span id="meta">Auvergne-Rhône-Alpes · France · AAC 64 kbps</span></div>
+      <button class="sbtn"><span class="sv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button>
+      <button class="qplay playing" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <span class="lbl"><span class="led"></span>idle</span><span class="lbl"><span class="led wait"></span>loading</span><span class="lbl"><span class="led on"></span>playing</span>
+    </div>
+  </div>
+
+  <h3>Tuning scale · <code>.band</code> (canvas in the app)</h3>
+  <div class="stage"><div class="band-demo" id="bandDemo" aria-hidden="true"></div></div>
+  <p class="note">One bar per station in view, west to east. Bars nearer the needle are darker and taller, the edges fade out, and the needle is orange. It rises under the pointer.</p>
+  <div class="stage" style="margin-top:12px"><button class="scope"><span>Rock · Germany</span><span style="margin-left:-4px">· 3</span><span class="x">×</span></button><span class="note" style="margin:0"><code>.scope</code>: the tuned filter, under the scale</span></div>
+
+  <h3>Deck · <code>.deck .pbtn</code></h3>
+  <div class="stage sunk">
+    <div class="deck"><div class="dbtns">
+      <button class="pbtn rand"><span class="cap">Random</span><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
+      <button class="pbtn"><svg viewBox="0 0 24 24"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
+      <button class="pbtn main playing"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
+      <button class="pbtn"><svg viewBox="0 0 24 24"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
+      <button class="pbtn lock tuning" aria-pressed="true"><span class="cap">Tune</span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
+    </div></div>
+  </div>
+  <p class="note">Shown locked with the needle on another station: the lock is orange, carries a play badge and reads <b>Tune</b>.</p>
+
+  <h3>Header controls · <code>.views .fbtn</code></h3>
+  <div class="stage">
+    <div class="views"><button aria-pressed="true">Map</button><button aria-pressed="false">Tags</button></div>
+    <button class="fbtn"><svg viewBox="0 0 24 24"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
+    <button class="fbtn on"><svg viewBox="0 0 24 24"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
+    <button class="fbtn" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
+    <span class="note" style="margin:0">rest · filter tuned · open</span>
+  </div>
+
+  <h3>Sheet · <code>.shead #q .pills .row .frow .dock</code></h3>
+  <div class="stage col" style="max-width:460px">
+    <div class="shead" style="padding:0;min-height:48px"><button class="hbtn ic" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h4 class="htitle">Genre</h4><button class="hbtn">Done</button></div>
+    <input id="q" type="search" placeholder="Search stations, cities, countries">
+    <div class="pills"><button class="pill" aria-selected="true">All</button><button class="pill">My stations<em>12</em></button><button class="pill">Popular</button><button class="pill">Trending</button><button class="pill">Nearby</button></div>
+    <div class="results">
+      <div class="sec">Filter</div>
+      <div class="frow set"><button class="row"><span class="t"><b>Genre</b></span><span class="fv">Rock</span></button><button class="fx">×</button></div>
+      <div class="frow"><button class="row"><span class="t"><b>Country</b></span><span class="fv">Any</span><span class="chev">›</span></button></div>
+      <div class="sec">Stations</div>
+      <button class="row now"><i></i><span class="t"><b>Folk 104.3 FM</b><small>Lyon · France</small></span><span class="n">64k</span></button>
+      <button class="row"><span class="t"><b>Radio Paradise</b><small>California · United States</small></span><span class="sv on" style="width:20px;height:20px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button>
+      <button class="row on"><span class="ck">✓</span><span class="t"><b>Deep House</b></span><span class="n">418</span></button>
+      <button class="row"><span class="ck"></span><span class="t"><b>Ambient</b></span><span class="n">203</span></button>
+    </div>
+    <div class="dock"><button class="clr">Clear</button><button class="keep">☆ Save</button><button class="tune">Tune 312 stations</button></div>
+    <div class="seg"><button aria-pressed="true">Auto</button><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button></div>
+  </div>
+
+  <h3>Menu · <code>.menu .mitem</code> (long-press)</h3>
+  <div class="stage sunk">
+    <div class="menu show"><div class="mhead"><b>Folk 104.3 FM</b><small>Lyon · France</small></div>
+      <button class="mitem"><span class="sv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span>Add to My stations</button>
+      <button class="mitem">Rename</button><button class="mitem">Hide this station</button>
+    </div>
+  </div>
+
+  <h3>Tour card · <code>.tcard .tbtn</code></h3>
+  <div class="stage sunk">
+    <div class="tcard"><h2>Tune with the scale</h2><p>Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.</p>
+      <div class="tfoot"><span class="tdots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><button class="tbtn sk">Skip</button><button class="tbtn go">Next</button></div></div>
+  </div>
+
+  <h3>Buttons</h3>
+  <div class="stage">
+    <span class="lbl"><button class="tune" style="flex:none;width:auto">Tune 312 stations</button>primary · orange</span>
+    <span class="lbl"><button class="mitem primary" style="width:auto;padding:0 20px">Save</button>primary · ink</span>
+    <span class="lbl"><button class="hbtn">Done</button>secondary · sunk</span>
+    <span class="lbl"><button class="clr">Clear</button>quiet</span>
+    <span class="lbl"><button class="pill">Popular</button>chip</span>
+    <span class="lbl"><button class="key"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>key</span>
+  </div>
+</section>
+
+<!-- ============ INTERACTION ============ -->
+<section id="interaction">
+  <h2>Interaction</h2>
+  <p class="lede">One control, moved directly. Every gesture also has a visible control and a keyboard shortcut. Nothing asks "are you sure?": actions happen at once and can be undone.</p>
+  <div class="grid">
+    <div class="card"><h4>One control</h4><p>Changing the scale or the map always changes the station. The map, tags and search all move the needle.</p></div>
+    <div class="card"><h4>Physics</h4><p>Drag, flick and settle. Momentum, a snap at rest, a tick as each bar passes, and bars that grow while held.</p></div>
+    <div class="card"><h4>Three ways in</h4><p>A gesture, a visible button and a key. A long-press also works as a right-click.</p></div>
+    <div class="card"><h4>Undo, not confirm</h4><p>Hide, remove and rename apply at once, with Undo in the toast. Hidden things come back in Settings.</p></div>
+    <div class="card"><h4>Sound by consent</h4><p>Audio waits for a gesture. Between stations a soft chord plays, never static.</p></div>
+    <div class="card"><h4>An app, not a page</h4><p>Nothing selects or shows a callout on long-press, except fields.</p></div>
+  </div>
+  <h3>Gestures and keys</h3>
+  <div class="tw"><table>
+    <tr><th>Element</th><th>Tap</th><th>Drag · swipe</th><th>Long-press</th><th>Keys</th></tr>
+    <tr><td><b>Scale</b></td><td>Tune to that bar</td><td>Tune, flick for momentum</td><td>—</td><td><kbd>←</kbd><kbd>→</kbd></td></tr>
+    <tr><td><b>Map</b></td><td>—</td><td>Nearest to centre tunes in · pinch to zoom</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Station name</b></td><td>Pause · resume</td><td>Swipe up opens the deck</td><td>Save · rename · hide</td><td><kbd>space</kbd></td></tr>
+    <tr><td><b>⊕ Save</b></td><td>Toggle My stations</td><td>—</td><td>—</td><td><kbd>S</kbd></td></tr>
+    <tr><td><b>Handle</b></td><td>Open · close the deck</td><td>Slide up · down</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Deck</b></td><td>Random · prev · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
+    <tr><td><b>Map / Tags</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
+    <tr><td><b>Tag node</b></td><td>Sweep the dial to it</td><td>Move it</td><td>Play · tune only · save · hide</td><td>—</td></tr>
+    <tr><td><b>Filters</b></td><td>Open the sheet</td><td>—</td><td>Rows: hide this tag</td><td><kbd>/</kbd></td></tr>
+    <tr><td><b>Anywhere</b></td><td colspan="3">Hide the station · switch light and dark · back one level, then close</td><td><kbd>H</kbd><kbd>T</kbd><kbd>Esc</kbd></td></tr>
+  </table></div>
+  <h3>Feedback</h3>
+  <div class="tw"><table>
+    <tr><th>Layer</th><th>Use</th></tr>
+    <tr><td><b>LED</b></td><td>Grey when idle, pulsing orange while loading, glowing orange while playing</td></tr>
+    <tr><td><b>Toast</b></td><td>One line and at most one orange text button (Undo). Leaves after 4.5 s.</td></tr>
+    <tr><td><b>Haptics</b></td><td>A short 8–12 ms vibration when saving and when a menu opens</td></tr>
+    <tr><td><b>Sound</b></td><td>Tiny mechanical clicks and ticks (see Sound)</td></tr>
+    <tr><td><b>Media Session</b></td><td>Lock screen, Control Center and headphones show the station and move along the scale</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ MOTION ============ -->
+<section id="motion">
+  <h2>Motion</h2>
+  <p class="lede">Fast out, soft settle. Movement explains where things come from and is never decorative. With reduced motion, everything below becomes a short fade or nothing.</p>
+  <div class="curves" id="curves">
+    <div class="curve" data-e="cubic-bezier(.2,.8,.2,1)" data-d=".34"><b>Standard</b><div class="track"><span class="ball"></span></div><code>cubic-bezier(.2,.8,.2,1)</code><span class="note" style="margin:0">Panels, menus, the deck, the tour · 0.28–0.4 s</span></div>
+    <div class="curve" data-e="cubic-bezier(.2,.8,.2,1.4)" data-d=".35"><b>Pop</b><div class="track"><span class="ball"></span></div><code>cubic-bezier(.2,.8,.2,1.4)</code><span class="note" style="margin:0">Save check, lock badge · 0.2–0.35 s</span></div>
+    <div class="curve" data-e="ease" data-d=".7"><b>Entrance</b><div class="track"><span class="ball"></span></div><code>ease · 0.7–0.9 s</code><span class="note" style="margin:0">First load: map drops in, scale rises, staggered</span></div>
+  </div>
+  <button class="hbtn replay" id="replay" style="margin-top:16px">Play again</button>
+  <h3>Signature moments</h3>
+  <div class="stage">
+    <span class="lbl"><span class="chname" id="chname">Radio Nova</span>name rises letter by letter</span>
+    <span class="lbl"><span class="ripple"><i></i><i></i><i></i><b></b></span>the tuned tag sends out ripples</span>
+    <span class="lbl"><button class="sbtn" id="burstBtn" style="width:56px;height:56px"><span class="sv" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button>tap: save bursts orange</span>
+  </div>
+</section>
+
+<!-- ============ SOUND ============ -->
+<section id="sound">
+  <h2>Sound</h2>
+  <p class="lede">Quiet and mechanical, made only from Web Audio oscillators: no samples, under 150 ms, barely there. Tap to hear each one.</p>
+  <div class="stage" id="sfx">
+    <button class="pill" data-s="tick">tick · detent</button>
+    <button class="pill" data-s="grab">grab · thumb lands</button>
+    <button class="pill" data-s="drop">drop · settles</button>
+    <button class="pill" data-s="save">save</button>
+    <button class="pill" data-s="unsave">unsave</button>
+    <button class="pill" data-s="click">click · menu</button>
+  </div>
+  <p class="note">Between stations there's a soft D major 9 "glass" chord of slowly swelling detuned pairs over a faint breath, with a dark echo. It fades as the needle lands. It is never static.</p>
+</section>
+
+<!-- ============ A11Y ============ -->
+<section id="a11y">
+  <h2>Access</h2>
+  <p class="lede">Every gesture also has a visible control and a key. Labels are written like the rest of the interface.</p>
+  <div class="grid">
+    <div class="card"><h4>Focus</h4><p>A 2px orange ring, offset 3px, on <code>:focus-visible</code> only.</p><button class="hbtn" style="margin-top:12px;outline:2px solid var(--or);outline-offset:3px">Focused</button></div>
+    <div class="card"><h4>Roles</h4><p>The scale is a <code>slider</code> with a live value. The readout and toasts are polite live regions. Toggles use <code>aria-pressed</code>.</p></div>
+    <div class="card"><h4>Labels</h4><p>Icon buttons say what they do, with the key in the title: "Random station (R)".</p></div>
+    <div class="card"><h4>Motion</h4><p>Each animation has its own <code>prefers-reduced-motion</code> rule.</p></div>
+    <div class="card"><h4>Targets</h4><p>44px or more for anything you tap. Inputs are 16px.</p></div>
+    <div class="card"><h4>Contrast</h4><p>Ink on body, and white on orange for primary actions. Muted text is for secondary information only.</p></div>
+  </div>
+</section>
+
+<footer>
+  <span>Welle — world radio · system</span>
+  <span><a href="./">Open the app</a> · rules in <code>AGENTS.md</code> · features in <code>README.md</code></span>
+</footer>
+</main>
+
+<script>
+/* the app's stylesheet, so every specimen is the real component; on file:// the fallback tokens carry the page */
+(async()=>{try{const t=await(await fetch('index.html',{cache:'no-cache'})).text();const m=t.match(/<style>([\s\S]*?)<\/style>/);if(!m)return;
+  const s=document.createElement('style');s.id='app';s.textContent=m[1];document.getElementById('fallback').after(s);paint()}catch(e){}})();
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* appearance: shares the app's remembered choice */
+function setTheme(t){if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;
+  document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));store.set('theme',t);paint()}
+document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
+
+/* colour swatches: resolve each token in a forced-light and a forced-dark box */
+const TOKENS=[['--bg','Background','Page, sheets, panels'],['--ink','Ink','Text, primary icons, filled buttons'],['--mute','Mute','Secondary text, captions'],
+  ['--sunk','Sunk','Inputs, secondary buttons, segments'],['--line','Line','Hairline dividers'],['--land','Land','Grille dots, idle LED'],
+  ['--dot','Dot','Station dots, tag nodes'],['--key','Key','Physical key buttons'],['--or','Orange','The one accent']];
+const probe=document.createElement('i');probe.style.display='none';
+function hex(c){const m=c.match(/[\d.]+/g);if(!m)return c;return '#'+m.slice(0,3).map(n=>(+n|0).toString(16).padStart(2,'0')).join('')}
+function resolve(v,scheme){const b=document.createElement('div');b.style.colorScheme=scheme;b.style.display='none';b.appendChild(probe);document.body.appendChild(b);probe.style.color=`var(${v})`;const c=getComputedStyle(probe).color;b.remove();return hex(c)}
+function paint(){
+  const g=$('swatches');g.innerHTML='';
+  for(const[v,n,r]of TOKENS){const L=resolve(v,'light'),D=resolve(v,'dark');const d=document.createElement('div');d.className='sw';
+    d.innerHTML=`<div class="pair"><div class="l" style="background:${L};color:${v==='--or'?'#fff':resolve('--ink','light')}">${L}</div><div class="d" style="background:${D};color:${v==='--or'?'#fff':resolve('--ink','dark')}">${D}</div></div><div class="meta"><b>${v}</b><span>${n} · ${r}</span></div>`;g.appendChild(d)}
+  $('orHex').textContent='--or · '+resolve('--or','light');
+  drawBand($('bandDemo'),61,true);drawBand($('heroBand'),41,false)}
+
+/* the scale, drawn as SVG: bars darker and taller near the needle, fading at the edges */
+function drawBand(host,n,meta){if(!host)return;const W=1000,H=96,mid=(n-1)/2;let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  for(let i=0;i<n;i++){if(i===Math.round(mid))continue;const x=(i+.5)/n*W,d=Math.abs(i-mid)/mid,edge=Math.min(1,Math.min(i,n-1-i)/(n*.12));
+    const h=(meta?18:14)+((i*37)%5===0?18:(i*13)%3===0?10:0)*(1-d*.5);const o=(.18+.7*(1-d))*edge;
+    s+=`<rect x="${x-1}" y="${H-8-h}" width="2" height="${h}" rx="1" fill="var(--ink)" opacity="${o.toFixed(3)}"/>`}
+  const nx=W/2;s+=`<rect x="${nx-1.5}" y="${meta?12:4}" width="3" height="${H-(meta?20:12)}" rx="1.5" fill="var(--or)"/></svg>`;host.innerHTML=s}
+
+/* motion demos */
+function runCurves(){document.querySelectorAll('.curve').forEach(c=>{const b=c.querySelector('.ball');c.classList.remove('go');b.style.transition='none';void b.offsetWidth;
+  b.style.transition=`left ${c.dataset.d*2.2}s ${c.dataset.e}`;requestAnimationFrame(()=>c.classList.add('go'))});
+  const el=$('chname'),txt='Radio Nova';el.textContent='';[...txt].forEach((ch,i)=>{const sp=document.createElement('span');sp.className='ch';sp.style.setProperty('--d',i*28+'ms');sp.textContent=ch;el.appendChild(sp)})}
+$('replay').onclick=runCurves;
+new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){runCurves();o.disconnect()}}).observe($('curves'));
+
+/* save burst, as in the app */
+$('burstBtn').onclick=e=>{const b=e.currentTarget,sv=b.querySelector('.sv'),on=!sv.classList.contains('on');sv.classList.toggle('on',on);sv.classList.remove('pop');void sv.offsetWidth;sv.classList.add('pop');
+  if(on){sfx.save();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<10;i++){const p=document.createElement('span');p.className='burst';const a=i/10*Math.PI*2+Math.random()*.4,r=26+Math.random()*16;
+    p.style.cssText=`--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;--s:${3+Math.random()*4}px;--dl:${Math.random()*60}ms`;b.appendChild(p);setTimeout(()=>p.remove(),800)}}else sfx.unsave()};
+
+/* interface sounds: the same recipes as the app */
+let AC=null;
+function tone(f,dur,{type='sine',g=.06,at=0,bend=1}={}){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return}
+  const t=AC.currentTime+at,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(bend!==1)o.frequency.exponentialRampToValueAtTime(f*bend,t+dur);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.003);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+const sfx={tick:(t=.5)=>tone(1700+t*900,.018,{type:'square',g:.018}),grab:()=>tone(180,.07,{g:.09,bend:.6}),
+  drop:()=>{tone(140,.08,{g:.08,bend:.7});tone(2600,.012,{type:'square',g:.012,at:.01})},
+  save:()=>{tone(880,.09,{type:'triangle',g:.07});tone(1320,.14,{type:'triangle',g:.06,at:.07})},
+  unsave:()=>{tone(1320,.08,{type:'triangle',g:.05});tone(880,.12,{type:'triangle',g:.05,at:.06})},click:()=>tone(2400,.014,{type:'square',g:.02})};
+document.querySelectorAll('#sfx button').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(k==='tick'){for(let i=0;i<6;i++)setTimeout(()=>sfx.tick(i/6),i*70)}else sfx[k]()});
+
+setTheme(store.get('theme','auto'));
+</script>
+</body>
+</html>
