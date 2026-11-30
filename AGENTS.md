@@ -10,7 +10,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 - **One-line pitch:** Thousands of live radio stations from around the world on one dial. Tune west to east across a map.
 - **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
-- **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Below it is a long scale of vertical bars, one per station, with a single orange needle.
+- **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead; it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
 - **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
 - **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins and no backend. All personal state lives in the browser.
 
@@ -100,7 +100,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | Element | Tap / click | Drag / swipe | Long-press / right-click | Keys |
 | --- | --- | --- | --- | --- |
 | **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
-| **Map** (`#map`) | — | The station nearest the centre tunes in; pinch or scroll to zoom | — | — |
+| **Map** (`#map`) | — | The station nearest the centre tunes in; pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
 | **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, rename, hide | `space` |
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |

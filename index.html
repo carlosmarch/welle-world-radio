@@ -583,13 +583,26 @@ new MutationObserver(readColors).observe(document.documentElement,{attributes:tr
 
 /* ---------- map ---------- */
 const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent)mapDragging=true}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion()}if(!flying)requestTune()})
-  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());if(userMoved){userMoved=false;rebuildBand()}});
+  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
-function viewCenter(){return{x:(W/2-T.x)/T.k,y:(H/2-T.y)/T.k,k:T.k}}
+function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
+/* the world wraps west to east: the map repeats, the globe spins without an edge */
+const wrapX=x=>x-BW*Math.floor(x/BW),nearOff=(x,ref)=>BW*Math.round((ref-x)/BW),rawX=()=>(W/2-T.x)/T.k,D2R=Math.PI/180;
+/* zoomed out, the grille curves into a globe; zoomed in, it lies flat. g: 1 globe … 0 flat, set by how big the globe would be on screen */
+const G0=1.1,G1=2;function globeAmt(){if(!W)return 0;const t=Math.max(0,Math.min(1,(T.k*BW/Math.PI/Math.min(W,H)-G0)/(G1-G0)));return 1-t*t*(3-2*t)}
+function proj(){const c=viewCenter(),l0=(c.x/BW*360-180)*D2R,p0=(90-c.y/BH*180)*D2R,sl=Math.sin(l0),cl=Math.cos(l0),sp=Math.sin(p0),cp=Math.cos(p0);
+  return{c,k:T.k,R:T.k*BW/(2*Math.PI),g:globeAmt(),e:[-sl,cl],n:[-sp*cl,-sp*sl,cp],u:[cp*cl,cp*sl,sp]}}
+function vec(s){const l=(s.x/BW*360-180)*D2R,p=(90-s.y/BH*180)*D2R,cp=Math.cos(p);return[cp*Math.cos(l),cp*Math.sin(l),Math.sin(p)]}
+/* a station on screen: the flat position and the globe position, blended by g. null when it's on the far side */
+function spot(s,P){let fx=s.x-P.c.x;fx-=BW*Math.round(fx/BW);fx=W/2+fx*P.k;const fy=H/2+(s.y-P.c.y)*P.k;if(!P.g)return[fx,fy,1];
+  const v=s.v||(s.v=vec(s)),z=v[0]*P.u[0]+v[1]*P.u[1]+v[2]*P.u[2];if(z<0)return null;
+  const gx=W/2+P.R*(v[0]*P.e[0]+v[1]*P.e[1]),gy=H/2-P.R*(v[0]*P.n[0]+v[1]*P.n[1]+v[2]*P.n[2]);
+  return[fx+(gx-fx)*P.g,fy+(gy-fy)*P.g,z]}
+let inGlobe=false;
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);W=win.clientWidth;H=win.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
-  const minK=Math.max(W/(BW*1.05),H/(BH*.86));
-  zoom.scaleExtent([minK,90]).extent([[0,0],[W,H]]).translateExtent([[-BW*.025,BH*.02],[BW*1.025,BH*.88]]);
+  const minK=.42*Math.min(W,H)*2*Math.PI/BW; // all the way out: the whole globe, with a margin
+  zoom.scaleExtent([minK,90]).extent([[0,0],[W,H]]).translateExtent([[-BW*1e3,BH*.02],[BW*1e3,BH*.88]]);
   if(!resize.done){resize.done=1;const v=store.get('view',null)||{x:(5+180)/360*BW,y:(90-46)/180*BH,k:Math.max(minK,W/260)},k=Math.max(v.k,minK);sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-v.x*k,H/2-v.y*k).scale(k))}
   else{flying=true;sel.call(zoom.transform,T);flying=false} // a resize keeps the view; it mustn't retune
   draw();rebuildBand();
@@ -598,12 +611,18 @@ new ResizeObserver(resize).observe(win);
 let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
 const gc=document.createElement('canvas'),gx=gc.getContext('2d'),cellC=document.createElement('canvas'),cellX=cellC.getContext('2d');
 let dotPat=null,patKey='';
-function drawGrille(){
-  const cols=Math.ceil(W/GRILLE),rows=Math.ceil(H/GRILLE);
+function drawGrille(P){
+  const cols=Math.ceil(W/GRILLE),rows=Math.ceil(H/GRILLE),g=P.g;
   if(cellC.width!==cols||cellC.height!==rows){cellC.width=cols;cellC.height=rows}
   const img=cellX.createImageData(cols,rows),d=img.data;
-  for(let r=0;r<rows;r++){const my=Math.floor(((r+.5)*GRILLE-T.y)/T.k/BH*MH);if(my<0||my>=MH)continue;const row=my*MW;
-    for(let c=0;c<cols;c++){const mx=Math.floor(((c+.5)*GRILLE-T.x)/T.k/BW*MW);if(mx>=0&&mx<MW&&mask[row+mx])d[(r*cols+c)*4+3]=255}}
+  if(g<1){const fa=255*(1-g);for(let r=0;r<rows;r++){const my=Math.floor(((r+.5)*GRILLE-T.y)/T.k/BH*MH);if(my<0||my>=MH)continue;const row=my*MW;
+    for(let c=0;c<cols;c++){let mx=Math.floor(((c+.5)*GRILLE-T.x)/T.k/BW*MW)%MW;if(mx<0)mx+=MW;if(mask[row+mx])d[(r*cols+c)*4+3]=fa}}}
+  if(g>0){const{R,e,n,u}=P,cx=W/2,cy=H/2; // the same grille, the globe seen through it: each hole looks straight down onto the sphere, lit by how much it faces us
+    for(let r=0;r<rows;r++){const Y=(cy-(r+.5)*GRILLE)/R;if(Y<=-1||Y>=1)continue;
+      for(let c=0;c<cols;c++){const X=((c+.5)*GRILLE-cx)/R,q=1-X*X-Y*Y;if(q<=0)continue;const Z=Math.sqrt(q),
+        px=X*e[0]+Y*n[0]+Z*u[0],py=X*e[1]+Y*n[1]+Z*u[1],pz=Y*n[2]+Z*u[2],
+        mx=Math.min(MW-1,((Math.atan2(py,px)/Math.PI+1)/2*MW)|0),my=Math.min(MH-1,Math.max(0,((.5-Math.asin(Math.max(-1,Math.min(1,pz)))/Math.PI)*MH)|0)),i=(r*cols+c)*4+3;
+        d[i]+=g*(mask[my*MW+mx]?110+145*Z:8+18*Z)}}}
   cellX.putImageData(img,0,0);
   const key=C.land+dpr;if(key!==patKey){patKey=key;const p=document.createElement('canvas'),n=Math.round(GRILLE*dpr);p.width=p.height=n;const px=p.getContext('2d');
     px.fillStyle=C.land;px.beginPath();px.arc(n/2,n/2,GRILLE*.27*dpr,0,6.2832);px.fill();dotPat=gx.createPattern(p,'repeat')}
@@ -614,15 +633,15 @@ function drawGrille(){
 }
 function paint(){
   raf=0;if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  if(mask)drawGrille();
+  const P=proj();if(mask)drawGrille(P);
   const sr=T.k>12?3.2:T.k>5?2.4:1.7;ctx.fillStyle=C.dot;ctx.beginPath();
   for(const pass of scope?[0,1]:[1]){if(scope){ctx.globalAlpha=pass?1:.16;ctx.beginPath()}
-    for(const s of stations){if(scope&&scope.ids.has(s.id)!==!!pass)continue;const x=s.x*T.k+T.x,y=s.y*T.k+T.y;if(x<-4||y<-4||x>W+4||y>H+4)continue;ctx.moveTo(x+sr,y);ctx.arc(x,y,sr,0,6.2832)}
+    for(const s of stations){if(scope&&scope.ids.has(s.id)!==!!pass)continue;const p=spot(s,P);if(!p)continue;const[x,y]=p;if(x<-4||y<-4||x>W+4||y>H+4)continue;ctx.moveTo(x+sr,y);ctx.arc(x,y,sr,0,6.2832)}
     ctx.fill()}
   ctx.globalAlpha=1;ctx.strokeStyle=C.or;ctx.lineWidth=1.5;ctx.beginPath();
-  for(const z of saved){const s=byId.get(z.id);if(!s)continue;const x=s.x*T.k+T.x,y=s.y*T.k+T.y;ctx.moveTo(x+sr+3,y);ctx.arc(x,y,sr+3,0,6.2832)}
+  for(const z of saved){const s=byId.get(z.id),p=s&&spot(s,P);if(!p)continue;const[x,y]=p;ctx.moveTo(x+sr+3,y);ctx.arc(x,y,sr+3,0,6.2832)}
   ctx.stroke();
-  if(tuned){const x=tuned.x*T.k+T.x,y=tuned.y*T.k+T.y;ctx.fillStyle=C.or;ctx.beginPath();ctx.arc(x,y,sr+1.5,0,6.2832);ctx.fill()}
+  const tp=tuned&&spot(tuned,P);if(tp){ctx.fillStyle=C.or;ctx.beginPath();ctx.arc(tp[0],tp[1],sr+1.5,0,6.2832);ctx.fill()}
 }
 
 /* ---------- tuning & playback ---------- */
@@ -709,7 +728,8 @@ document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.clos
 ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
 let flyTok=0;
 function flyTo(s,k,rebuild){
-  if(!s)return;const tok=++flyTok;flying=true;setTuned(s);const kk=Math.max(T.k,k||0);
+  if(!s)return;const tok=++flyTok;flying=true;setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
+  s={x:sx,y:s.y};
   if(mode==='tags'){sel.interrupt();sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk));flying=false;if(rebuild)rebuildBand();else syncBand();return}
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;if(rebuild)rebuildBand();else syncBand()});
@@ -723,12 +743,12 @@ const anchor=()=>locked&&peek&&list.includes(peek)?peek:tuned;
 function rebuildBand(){
   if(!stations.length||!W)return;
   if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderGraph();paintBand();return}
-  const x0=-T.x/T.k,x1=(W-T.x)/T.k,y0=-T.y/T.k,y1=(H-T.y)/T.k;
-  let v=scope?scope.list.slice(0,400):stations.filter(s=>s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1);
+  const P=proj(),cx=P.c.x,rel=x=>x-cx+nearOff(x,cx); // west to east from the centre of the view, across the date line too
+  let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
-  list=v.sort((a,b)=>a.x-b.x||a.y-b.y);lastIdx=-1;
+  list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;
   const a=anchor(),i=a?list.indexOf(a):-1;
-  if(i>=0)pos=i;else{const c=viewCenter();let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(s.x-c.x);if(d<bd){bd=d;bi=k}});pos=bi}
+  if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi}
   paintBand();
 }
 function syncBand(){syncPeek();const a=anchor(),vt=a?a.name+(a!==tuned?' (not tuned)':''):'No station';if(drag||anim){band.setAttribute('aria-valuetext',vt);return}const i=a?list.indexOf(a):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',vt)}
@@ -778,7 +798,7 @@ function paintSeek(w,h,cx,base,maxH){
 /* motion: one loop drives the scale (drag, momentum, snap) and a camera that glides after it */
 let vel=0,anim=0,lastT=0,cam=null,target=null,lastIdx=-1;
 const clampPos=p=>Math.max(0,Math.min(list.length-1,p)),idxAt=p=>Math.round(clampPos(p));
-function pointAt(p){p=clampPos(p);const i=Math.floor(p),a=list[i],b=list[Math.min(i+1,list.length-1)],f=p-i;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
+function pointAt(p,ref){p=clampPos(p);const i=Math.floor(p),a=list[i],b=list[Math.min(i+1,list.length-1)],f=p-i,ax=a.x+nearOff(a.x,ref),bx=b.x+nearOff(b.x,ax);return{x:ax+(bx-ax)*f,y:a.y+(b.y-a.y)*f}}
 function kick(){if(!anim&&list.length){win.classList.add('sliding');lastT=performance.now();anim=requestAnimationFrame(loop)}}
 function haltMotion(){win.classList.remove('sliding');staticOff();if(anim)cancelAnimationFrame(anim);anim=0;vel=0;target=null;cam=null}
 function loop(now){
@@ -792,7 +812,7 @@ function loop(now){
   const i=idxAt(pos);
   if(i!==lastIdx){if(lastIdx>=0)sfx.tick(1-(list[i].rank||0)/(stations.length||1));lastIdx=i;if(locked){peek=list[i];syncBand();clearTimeout(lockFlashT);refreshMeta()}else if(list[i]!==tuned)setTuned(list[i])}
   if(!locked){const fr=pos-Math.round(pos);setStatic(.18+.82*Math.min(1,Math.abs(fr)*2.4),fr)}
-  const map=mode==='map',tp=pointAt(pos);if(!cam)cam=viewCenter();
+  if(!cam)cam=viewCenter();const map=mode==='map',tp=pointAt(pos,cam.x);
   if(map){const far=Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k>W,ease=1-Math.exp(-dt/(RM.matches?1:far?160:70));
     cam.x+=(tp.x-cam.x)*ease;cam.y+=(tp.y-cam.y)*ease;
     flying=true;sel.call(zoom.translateTo,cam.x,cam.y);flying=false}
@@ -1426,7 +1446,7 @@ async function loadStations(){
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
   {el:()=>band,t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
-  {el:()=>win,t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom.',pad:-12},
+  {el:()=>win,t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
   {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for a graph of <b>tags</b>: genres, moods and places, joined where they share stations.'},
   {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
