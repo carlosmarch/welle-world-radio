@@ -180,7 +180,7 @@ a.row{text-decoration:none;box-sizing:border-box}
   box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(-100% - 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
   --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
-.sheet.gone{visibility:hidden;box-shadow:none}
+.sheet.gone{visibility:hidden;box-shadow:none}.scrim.gone{visibility:hidden}
 .scrim.anim{transition:opacity .34s}
 .shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
 .htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -366,7 +366,7 @@ a.row{text-decoration:none;box-sizing:border-box}
     <button class="fbtn cog" id="cog" aria-label="Settings" aria-expanded="false" aria-controls="sheet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
   </div>
 </div>
-<div class="scrim" id="scrim"></div>
+<div class="scrim gone" id="scrim"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="menuBg" id="menuBg"></div>
 <div class="menu" id="menu" role="menu" aria-hidden="true"></div>
@@ -833,7 +833,8 @@ const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('resul
 let sheetOpen=false,sheetP=0;
 const sheetH=()=>sheet.getBoundingClientRect().height+20,side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
-  if(p>0)sheet.classList.remove('gone');else if(!animate)sheet.classList.add('gone'); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
+  clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0)gone(false);else if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
+  else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(p-1)*100}% - ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(where){ // the filter by default; the cog opens it on Settings
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
@@ -854,7 +855,7 @@ function sheetDrag(el,fromOpen){
 sheetDrag($('grip'),true);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
-sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0)sheet.classList.add('gone')});
+sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clearTimeout(placeSheet.t);sheet.classList.add('gone');scrim.classList.add('gone')}});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
