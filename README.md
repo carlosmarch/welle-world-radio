@@ -72,6 +72,6 @@ Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index
 - **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
 - **Search & filters:** `sheet_open`, `sheet_close`, `settings_open`, `tab_select`, `search`, `recent_search_select`, `recent_search_clear`, `select_content`, `facet_open`, `filter_add` / `filter_remove`, `filter_clear`, `filter_tune`, `tune_all`, `scope_clear`, `filter_save` / `filter_unsave`, `filter_edit`
 - **Tags graph:** `graph_tag_tap`, `graph_tag_focus`, `graph_station_tap`, `menu_open`
-- **Settings:** `settings_view` (view: `hidden`, `htags` or `keys`), `settings_link` (link: `design_system`, `github` or `radio_browser`)
+- **Settings:** `settings_view` (view: `hidden`, `htags` or `keys`), `settings_link` (link: `design_system`, `github` or `radio_browser`), `design_system_close`
 - **Tour:** `tour_start` (source: `auto` or `settings`), `tour_step`, `tour_skip`, `tour_complete`
 - **App:** `stations_loaded`, `stations_load_failed`, `theme_change`, `keyboard_shortcut`, `install_prompt`, `app_install`

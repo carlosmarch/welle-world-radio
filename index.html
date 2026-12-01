@@ -208,6 +208,9 @@ a.row{text-decoration:none;box-sizing:border-box}
 /* the top edge: an installed iOS 26+ web app blurs the strip under the status bar unless a fixed, full-width,
    opaque box sits at the top centre of the page; this thin band in the page colour is that box, so the top stays crisp */
 .edge{position:fixed;left:0;right:0;top:0;height:8px;z-index:5;background:var(--bg)}
+.dsys{position:fixed;inset:0;z-index:40;background:var(--bg);padding-top:env(safe-area-inset-top);transform:translateX(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)} /* the design system opens over the radio and is removed when closed, so nothing fixed is left at the top */
+.dsys.on{transform:none}.dsys iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.dsys{transform:none;opacity:0;transition:opacity .15s}.dsys.on{opacity:1}}
 .sheet.gone,.scrim.gone{display:none} /* closed: out of layout entirely, so iOS Safari has no fixed element at the top to blur or tint for */
 .scrim.anim{transition:opacity .34s}
 .shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
@@ -1161,6 +1164,19 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
 function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
   r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
+/* the design system opens over the radio instead of in a new tab: the sound keeps playing, and back (its own, the browser's or Esc) slides it away */
+let dsys=null;
+function sysRow(){const a=icoRow('a','sys','Design system','Brand, colour, type and components',el('span','chev','›'));a.href='system.html';
+  a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();track('settings_link',{link:'design_system'});openSys()};return a}
+function openSys(){if(dsys)return;sfx.click();dsys=el('div','dsys');dsys.setAttribute('role','dialog');dsys.setAttribute('aria-label','Welle design');
+  const f=el('iframe');f.src='system.html';f.title='Welle design';f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};dsys.append(f);document.body.append(dsys);
+  dsys.offsetWidth;dsys.classList.add('on');try{history.pushState({dsys:1},'')}catch(e){}}
+function shutSys(){if(!dsys)return;const d=dsys;dsys=null;sfx.click();track('design_system_close');d.classList.remove('on');
+  applyTheme(store.get('theme','auto'));if(sheetOpen)renderResults();setTimeout(()=>d.remove(),400)} // the page may have changed the appearance
+function closeSys(){if(history.state&&history.state.dsys)history.back();else shutSys()}
+addEventListener('popstate',()=>{if(dsys)shutSys()});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='welle:closeSys')closeSys()});
+document.addEventListener('keydown',e=>{if(dsys&&e.key==='Escape'){e.stopImmediatePropagation();closeSys()}},true);
 function linkRow(ico,label,sub,href,key){const a=icoRow('a',ico,label,sub,el('span','chev','↗'));a.href=href;a.target='_blank';a.rel='noopener';
   a.onclick=()=>track('settings_link',{link:key});return a}
 function vSettings(){
@@ -1177,7 +1193,7 @@ function vSettings(){
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',el('span','chev','›'));tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',el('span','chev','›'));k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
-  results.append(linkRow('sys','Design system','Brand, colour, type and components','system.html','design_system'),
+  results.append(sysRow(),
     linkRow('gh','Star on GitHub','Welle is open source','https://github.com/carlosmarch/welle-world-radio','github'),
     linkRow('data','Station data','From Radio Browser, the free open directory','https://www.radio-browser.info/','radio_browser'))}
 /* the screens Settings opens */

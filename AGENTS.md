@@ -37,7 +37,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `README.md` | User-facing feature tour, keyboard shortcuts and the analytics event list |
 | `AGENTS.md` | This guide |
 | `CLAUDE.md` | Points Claude Code to this file |
-| `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system. It loads the app's real `<style>` from `index.html`, so its components are always current. |
+| `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system, where it opens in an iframe layer over the app; its back button and `Esc` post `welle:closeSys` to close it. It loads the app's real `<style>` from `index.html`, so its components are always current. |
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
@@ -125,7 +125,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
 - **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
-- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, GitHub, Radio Browser; external links open in a new tab so the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`.
+- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`.
 
 ### Feedback layers
 
