@@ -502,8 +502,11 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}}};
 
-/* back returns to the radio already playing rather than loading a second one: close the tab the app opened, or step back in history */
-document.querySelector('.back').onclick=e=>{let fromApp=false;try{fromApp=new URL(document.referrer).origin===location.origin}catch(x){}if(!fromApp)return;
+/* back returns to the radio already playing rather than loading a second one: inside the app it closes this layer; otherwise close the tab the app opened, or step back in history */
+const inApp=(()=>{try{return parent!==window&&parent.location.origin===location.origin}catch(x){return false}})();
+const closeLayer=()=>parent.postMessage('welle:closeSys',location.origin);
+if(inApp)addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeLayer()}});
+document.querySelector('.back').onclick=e=>{if(inApp){e.preventDefault();closeLayer();return}let fromApp=false;try{fromApp=new URL(document.referrer).origin===location.origin}catch(x){}if(!fromApp)return;
   e.preventDefault();if(history.length>1){history.back();return}window.close();setTimeout(()=>location.href='./',300)};
 
 /* appearance: shares the app's remembered choice */
