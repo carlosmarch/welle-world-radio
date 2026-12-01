@@ -643,7 +643,11 @@ function drawGrille(P){
   if(gc.width!==cv.width||gc.height!==cv.height){gc.width=cv.width;gc.height=cv.height}
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,gc.width,gc.height);gx.fillStyle=dotPat;gx.fillRect(0,0,gc.width,gc.height);
   gx.globalCompositeOperation='destination-in';gx.imageSmoothingEnabled=false;gx.drawImage(cellC,0,0,cols*GRILLE*dpr,rows*GRILLE*dpr);
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(gc,0,0);ctx.restore();
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(gc,0,0);
+  if(wd){if(waveC.width!==cols||waveC.height!==rows){waveC.width=cols;waveC.height=rows}waveX.putImageData(wimg,0,0); // the same holes, lit orange where the wave passes
+    gx.globalCompositeOperation='source-over';gx.clearRect(0,0,gc.width,gc.height);gx.fillStyle=orPat();gx.fillRect(0,0,gc.width,gc.height);
+    gx.globalCompositeOperation='destination-in';gx.drawImage(waveC,0,0,cols*GRILLE*dpr,rows*GRILLE*dpr);ctx.drawImage(gc,0,0)}
+  ctx.restore();
 }
 /* while a wave runs the grille is drawn dot by dot, so each can move: pushed along the line from the station, swollen by the crest. dots are grouped by opacity into a few paths to keep it cheap */
 function waveDots(P,cols,rows,d,wt,ws){
