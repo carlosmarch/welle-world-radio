@@ -913,7 +913,7 @@ $('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 /* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
 function setLock(v){if(v===locked)return;
-  if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();return}
+  if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();const m=`Station unlocked · tuned to ${s.name}`;toast(m);$('meta').textContent=m;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800);return}
   sfx.click();track(v?'scale_lock':'scale_unlock');
   if(!v){const i=tuned?list.indexOf(tuned):-1;
     if(i>=0){haltMotion();locked=false;peek=tuned;pos=i;lastIdx=i}
