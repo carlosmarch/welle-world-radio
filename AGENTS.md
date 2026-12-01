@@ -120,7 +120,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 
 ### The sheet (search, filters, My stations, Settings)
 
-- It's a full-height sheet that drops from the top on phones, and a 420px panel on the right at **≥ 900px**.
+- It slides in from the right: a full-height sheet on phones, and a 420px panel on the right at **≥ 900px**.
 - There is one search box and one row of chips: **All · My stations · Popular · Trending · Nearby**. The search box searches whatever chip is selected.
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
