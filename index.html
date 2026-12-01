@@ -862,7 +862,7 @@ band.addEventListener('pointermove',e=>{if(!drag)return;const t=performance.now(
 const endDrag=e=>{if(!drag)return;const d=drag,t=performance.now();drag=null;
   if(!d.moved&&e.type==='pointerup'){const r=band.getBoundingClientRect();vel=0;target=idxAt(pos+(e.clientX-r.left-r.width/2)/spe()); // tap a bar
     if(locked&&target===idxAt(pos)){const s=list[target]; // locked: tapping the needle tunes the station under it, and says so
-      if(s!==tuned){commitPeek(s);toast(`Tuned to ${s.name} · still locked`)}else toast(`${s.name} is playing · drag the scale to browse`)}}
+      if(s!==tuned){commitPeek(s);toast(`Tuned to ${s.name} · still locked`)}else toast(`${s.name} is playing · browse the scale freely`)}}
   else{if(t-d.lt>90)vel=0;{const vmax=Math.min(.06,Math.max(.012,list.length/600));vel=Math.max(-vmax,Math.min(vmax,vel))}target=null}                    // flick → glide
   setFocus(0);sfx.drop();kick()};
 band.addEventListener('pointerenter',()=>setHover(1));band.addEventListener('pointerleave',()=>{if(document.activeElement!==band||!band.matches(':focus-visible'))setHover(0)});
@@ -919,8 +919,8 @@ function setLock(v){if(v===locked)return;
     if(i>=0){haltMotion();locked=false;peek=tuned;pos=i;lastIdx=i}
     else{const s=list.length?list[idxAt(pos)]:null;locked=false;if(s&&s!==tuned&&!drag)setTuned(s);peek=tuned}} // what's playing has left the scale: the needle's station takes over
   else{locked=true;peek=tuned}
-  finishLock();toast(locked?'Station locked':'Station unlocked');
-  if(tuned){$('meta').textContent=locked?'Station locked · drag the scale to browse':'Station unlocked';clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
+  finishLock();const lm=locked?'Station locked · browse the scale freely':'Station unlocked · the scale tunes again';toast(lm);
+  if(tuned){$('meta').textContent=lm;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
 function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
   dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
 if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
