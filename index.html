@@ -611,45 +611,52 @@ new ResizeObserver(resize).observe(win);
 let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
 const gc=document.createElement('canvas'),gx=gc.getContext('2d'),cellC=document.createElement('canvas'),cellX=cellC.getContext('2d');
 let dotPat=null,patKey='';
-/* play sends a radio wave out from the station through the grille; pause draws it back in. orange: it's the live station's signal */
-let wave=null;const waveC=document.createElement('canvas'),waveX=waveC.getContext('2d');
+/* play sends a radio wave out from the station through the grille; pause draws it back in. the dots themselves move: they bunch up at each crest
+   like air in a sound wave, swell as it passes, then settle back into the grille. a hint of orange at the crest: it's the live station's signal */
+let wave=null,wPush=0;
 function sendWave(dir){if(RM.matches||mode!=='map'||!stations.length||!W)return;wave={t0:performance.now(),dir,v:tuned?(tuned.v||(tuned.v=vec(tuned))):null};draw()}
 function waveRings(P){if(!wave)return null;const p=(performance.now()-wave.t0)/(wave.dir>0?1600:900);if(p>=1){wave=null;return null}
   const M=Math.min(Math.PI*.6,Math.hypot(W,H)/(2*P.R)),rs=[]; // far enough to cross the screen, whatever the zoom
   if(wave.dir>0)for(const i of [0,1]){const q=(p-i*.25)/.75;if(q>0&&q<1)rs.push(M*(1-(1-q)**2),(1-q)**1.3*(i?.6:1))}
   else rs.push(M*.5*(1-p*p),.85*(1-p)**.7);
   return{rs,w:M*.05,v:wave.v||P.u}}
-function waveAt(W8,x,y,z){const v=W8.v,a=Math.acos(Math.max(-1,Math.min(1,x*v[0]+y*v[1]+z*v[2]))),rs=W8.rs,w=W8.w;let t=0;
-  for(let i=0;i<rs.length;i+=2){const k=(a-rs[i])/w;if(k>-3&&k<3)t+=rs[i+1]*Math.exp(-k*k)}return Math.min(1,t)}
+function waveAt(W8,x,y,z){const v=W8.v,a=Math.acos(Math.max(-1,Math.min(1,x*v[0]+y*v[1]+z*v[2]))),rs=W8.rs,w=W8.w;let t=0,s=0;
+  for(let i=0;i<rs.length;i+=2){const k=(a-rs[i])/w;if(k>-3&&k<3){const h=rs[i+1]*Math.exp(-k*k);t+=h;s-=k*h}}wPush=s;return Math.min(1,t)} // t: how high the crest is here; wPush: which way it shoves the dot (out behind the crest, in ahead of it)
 function drawGrille(P){
   const cols=Math.ceil(W/GRILLE),rows=Math.ceil(H/GRILLE),g=P.g,WV=waveRings(P);
   if(cellC.width!==cols||cellC.height!==rows){cellC.width=cols;cellC.height=rows}
-  const img=cellX.createImageData(cols,rows),d=img.data,wimg=WV&&waveX.createImageData(cols,rows),wd=wimg&&wimg.data;
-  if(g<1){const fa=255*(1-g),fw=wd&&g<.5;for(let r=0;r<rows;r++){const my=Math.floor(((r+.5)*GRILLE-T.y)/T.k/BH*MH);if(my<0||my>=MH)continue;const row=my*MW,lat=(.5-(my+.5)/MH)*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
+  const img=cellX.createImageData(cols,rows),d=img.data,wt=WV&&new Float32Array(cols*rows),ws=WV&&new Float32Array(cols*rows);
+  if(g<1){const fa=255*(1-g),fw=wt&&g<.5;for(let r=0;r<rows;r++){const my=Math.floor(((r+.5)*GRILLE-T.y)/T.k/BH*MH);if(my<0||my>=MH)continue;const row=my*MW,lat=(.5-(my+.5)/MH)*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
     for(let c=0;c<cols;c++){let mx=Math.floor(((c+.5)*GRILLE-T.x)/T.k/BW*MW)%MW;if(mx<0)mx+=MW;const land=mask[row+mx];if(land)d[(r*cols+c)*4+3]=fa;
-      if(fw){const lon=((mx+.5)/MW*2-1)*Math.PI,t=waveAt(WV,cl*Math.cos(lon),cl*Math.sin(lon),sl);if(t>.01)wd[(r*cols+c)*4+3]=255*t*(land?1:.45)}}}}
+      if(fw){const lon=((mx+.5)/MW*2-1)*Math.PI,t=waveAt(WV,cl*Math.cos(lon),cl*Math.sin(lon),sl),j=r*cols+c;if(t>.01){wt[j]=t*(land?1:.45);ws[j]=wPush}}}}}
   if(g>0){const{R,e,n,u}=P,cx=W/2,cy=H/2; // the same grille, the globe seen through it: each hole looks straight down onto the sphere, lit by how much it faces us
     for(let r=0;r<rows;r++){const Y=(cy-(r+.5)*GRILLE)/R;if(Y<=-1||Y>=1)continue;
       for(let c=0;c<cols;c++){const X=((c+.5)*GRILLE-cx)/R,q=1-X*X-Y*Y;if(q<=0)continue;const Z=Math.sqrt(q),
         px=X*e[0]+Y*n[0]+Z*u[0],py=X*e[1]+Y*n[1]+Z*u[1],pz=Y*n[2]+Z*u[2],
         mx=Math.min(MW-1,((Math.atan2(py,px)/Math.PI+1)/2*MW)|0),my=Math.min(MH-1,Math.max(0,((.5-Math.asin(Math.max(-1,Math.min(1,pz)))/Math.PI)*MH)|0)),i=(r*cols+c)*4+3;
         const land=mask[my*MW+mx];d[i]+=g*(land?110+145*Z:8+18*Z);
-        if(wd&&g>=.5){const t=waveAt(WV,px,py,pz);if(t>.01)wd[i]=255*t*(land?1:.45)*(.4+.6*Z)}}}}
+        if(wt&&g>=.5){const t=waveAt(WV,px,py,pz),j=r*cols+c;if(t>.01){wt[j]=t*(land?1:.45)*(.4+.6*Z);ws[j]=wPush*(.4+.6*Z)}}}}}
+  if(WV){waveDots(P,cols,rows,d,wt,ws);return}
   cellX.putImageData(img,0,0);
   const key=C.land+dpr;if(key!==patKey){patKey=key;const p=document.createElement('canvas'),n=Math.round(GRILLE*dpr);p.width=p.height=n;const px=p.getContext('2d');
     px.fillStyle=C.land;px.beginPath();px.arc(n/2,n/2,GRILLE*.27*dpr,0,6.2832);px.fill();dotPat=gx.createPattern(p,'repeat')}
   if(gc.width!==cv.width||gc.height!==cv.height){gc.width=cv.width;gc.height=cv.height}
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,gc.width,gc.height);gx.fillStyle=dotPat;gx.fillRect(0,0,gc.width,gc.height);
   gx.globalCompositeOperation='destination-in';gx.imageSmoothingEnabled=false;gx.drawImage(cellC,0,0,cols*GRILLE*dpr,rows*GRILLE*dpr);
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(gc,0,0);
-  if(wd){if(waveC.width!==cols||waveC.height!==rows){waveC.width=cols;waveC.height=rows}waveX.putImageData(wimg,0,0); // the same holes, lit orange where the wave passes
-    gx.globalCompositeOperation='source-over';gx.clearRect(0,0,gc.width,gc.height);gx.fillStyle=orPat();gx.fillRect(0,0,gc.width,gc.height);
-    gx.globalCompositeOperation='destination-in';gx.drawImage(waveC,0,0,cols*GRILLE*dpr,rows*GRILLE*dpr);ctx.drawImage(gc,0,0)}
-  ctx.restore();
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(gc,0,0);ctx.restore();
 }
-let orP=null,orKey='';
-function orPat(){const key=C.or+dpr;if(key!==orKey){orKey=key;const p=document.createElement('canvas'),n=Math.round(GRILLE*dpr);p.width=p.height=n;const px=p.getContext('2d');
-  px.fillStyle=C.or;px.beginPath();px.arc(n/2,n/2,GRILLE*.27*dpr,0,6.2832);px.fill();orP=gx.createPattern(p,'repeat')}return orP}
+/* while a wave runs the grille is drawn dot by dot, so each can move: pushed along the line from the station, swollen by the crest. dots are grouped by opacity into a few paths to keep it cheap */
+function waveDots(P,cols,rows,d,wt,ws){
+  const sp=tuned&&spot(tuned,P),ox=sp?sp[0]:W/2,oy=sp?sp[1]:H/2,rd=GRILLE*.27,D=GRILLE*1.6,NB=10,gp=[],op=[];
+  for(let b=0;b<NB;b++){gp.push(new Path2D());op.push(new Path2D())}
+  for(let r=0,j=0;r<rows;r++)for(let c=0;c<cols;c++,j++){const a=d[j*4+3]/255,t=wt[j];if(a<.01&&t<.03)continue;
+    let x=(c+.5)*GRILLE,y=(r+.5)*GRILLE;const m=ws[j];if(m){const dx=x-ox,dy=y-oy,L=Math.hypot(dx,dy)||1;x+=dx/L*m*D;y+=dy/L*m*D}
+    const rr=rd*(1+.7*t);
+    if(a>=.01){const p=gp[Math.min(NB-1,a*NB|0)];p.moveTo(x+rr,y);p.arc(x,y,rr,0,6.2832)}
+    if(t>=.03){const p=op[Math.min(NB-1,t*NB|0)];p.moveTo(x+rr,y);p.arc(x,y,rr,0,6.2832)}}
+  ctx.fillStyle=C.land;for(let b=0;b<NB;b++){ctx.globalAlpha=(b+.5)/NB;ctx.fill(gp[b])}
+  ctx.fillStyle=C.or;for(let b=0;b<NB;b++){ctx.globalAlpha=(b+.5)/NB*.55;ctx.fill(op[b])}
+  ctx.globalAlpha=1}
 function paint(){
   raf=0;if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const P=proj();if(mask)drawGrille(P);else wave=null;
