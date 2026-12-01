@@ -579,7 +579,7 @@ const sfx={
 
 /* ---------- colours ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readColors(){for(const k of ['land','dot','or','ink','mute','sunk']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
+function readColors(){for(const k of ['land','dot','or','ink','mute','sunk','bg']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -626,6 +626,17 @@ function waveRings(P){if(!wave)return null;const p=(performance.now()-wave.t0)/(
   return{rs,w:S*.05,ox:sp?sp[0]:W/2,oy:sp?sp[1]:H/2,E}}
 function waveAt(W8,x,y){const a=Math.hypot(x-W8.ox,y-W8.oy),rs=W8.rs,w=W8.w;let t=0,s=0;
   for(let i=0;i<rs.length;i+=2){const k=(a-rs[i])/w;if(k>-3&&k<3){const h=rs[i+1]*Math.exp(-k*k);t+=h;s-=k*h}}wPush=s;return Math.min(1,t)} // t: how high the crest is here; wPush: which way it shoves the dot (out behind the crest, in ahead of it)
+/* the globe gets a body: a lit sphere behind the grille, a hairline rim and a faint halo, all fading out as it flattens into the map */
+const LX=-.5,LY=.45,LZ=.74,rgba=(c,a)=>c.replace('rgb(','rgba(').replace(')',`,${a})`);
+/* on the lit sphere the land needs more weight than the flat grille: its dots lean from --land toward --mute as the globe forms */
+const dotCol=g=>g?d3.interpolateRgb(C.land,C.mute)(Math.round(g*20)/20):C.land;
+function drawSphere(P){const g=P.g;if(!g)return;const R=P.R,cx=W/2,cy=H/2,lx=cx+LX*R*.55,ly=cy-LY*R*.55;
+  ctx.globalAlpha=g;let gr=ctx.createRadialGradient(cx,cy,R,cx,cy,R*1.1);gr.addColorStop(0,rgba(C.ink,.06));gr.addColorStop(1,rgba(C.ink,0));
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,R*1.1,0,6.2832);ctx.fill();
+  gr=ctx.createRadialGradient(lx,ly,0,lx,ly,R*1.5);gr.addColorStop(0,C.sunk);gr.addColorStop(.55,rgba(C.sunk,.6));gr.addColorStop(1,C.bg);
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,R,0,6.2832);ctx.fill();
+  gr=ctx.createLinearGradient(cx+LX*R,cy-LY*R,cx-LX*R,cy+LY*R);gr.addColorStop(0,rgba(C.ink,.35));gr.addColorStop(.6,rgba(C.ink,.04));gr.addColorStop(1,rgba(C.ink,0));
+  ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R-.5,0,6.2832);ctx.stroke();ctx.globalAlpha=1}
 function drawGrille(P){
   const cols=Math.ceil(W/GRILLE),rows=Math.ceil(H/GRILLE),g=P.g,WV=waveRings(P);
   if(cellC.width!==cols||cellC.height!==rows){cellC.width=cols;cellC.height=rows}
@@ -633,17 +644,17 @@ function drawGrille(P){
   if(g<1){const fa=255*(1-g),fw=wt&&g<.5;for(let r=0;r<rows;r++){const my=Math.floor(((r+.5)*GRILLE-T.y)/T.k/BH*MH);if(my<0||my>=MH)continue;const row=my*MW;
     for(let c=0;c<cols;c++){let mx=Math.floor(((c+.5)*GRILLE-T.x)/T.k/BW*MW)%MW;if(mx<0)mx+=MW;const land=mask[row+mx];if(land)d[(r*cols+c)*4+3]=fa;
       if(fw){const t=waveAt(WV,(c+.5)*GRILLE,(r+.5)*GRILLE),j=r*cols+c;wl[j]=land;if(t>.01){wt[j]=t*(land?1:.45);ws[j]=wPush}}}}}
-  if(g>0){const{R,e,n,u}=P,cx=W/2,cy=H/2; // the same grille, the globe seen through it: each hole looks straight down onto the sphere, lit by how much it faces us
+  if(g>0){const{R,e,n,u}=P,cx=W/2,cy=H/2; // the same grille, the globe seen through it: each hole looks straight down onto the sphere, lit from the upper left so a dark side turns away
     for(let r=0;r<rows;r++){const Y=(cy-(r+.5)*GRILLE)/R;if(Y<=-1||Y>=1)continue;
       for(let c=0;c<cols;c++){const X=((c+.5)*GRILLE-cx)/R,q=1-X*X-Y*Y;if(q<=0)continue;const Z=Math.sqrt(q),
         px=X*e[0]+Y*n[0]+Z*u[0],py=X*e[1]+Y*n[1]+Z*u[1],pz=Y*n[2]+Z*u[2],
         mx=Math.min(MW-1,((Math.atan2(py,px)/Math.PI+1)/2*MW)|0),my=Math.min(MH-1,Math.max(0,((.5-Math.asin(Math.max(-1,Math.min(1,pz)))/Math.PI)*MH)|0)),i=(r*cols+c)*4+3;
-        const land=mask[my*MW+mx];d[i]+=g*(land?110+145*Z:8+18*Z);
+        const land=mask[my*MW+mx],l=Math.max(0,X*LX+Y*LY+Z*LZ);d[i]+=g*(land?34+221*l*l*(3-2*l):4+26*l);
         if(wt&&g>=.5){const t=waveAt(WV,(c+.5)*GRILLE,(r+.5)*GRILLE),j=r*cols+c;wl[j]=land;if(t>.01){wt[j]=t*(land?1:.45)*(.4+.6*Z);ws[j]=wPush*(.4+.6*Z)}}}}}
-  if(WV){waveDots(WV,cols,rows,d,wt,ws,wl,WV.E);return}
+  if(WV){waveDots(WV,cols,rows,d,wt,ws,wl,WV.E,dotCol(g));return}
   cellX.putImageData(img,0,0);
-  const key=C.land+dpr;if(key!==patKey){patKey=key;const p=document.createElement('canvas'),n=Math.round(GRILLE*dpr);p.width=p.height=n;const px=p.getContext('2d');
-    px.fillStyle=C.land;px.beginPath();px.arc(n/2,n/2,GRILLE*.27*dpr,0,6.2832);px.fill();dotPat=gx.createPattern(p,'repeat')}
+  const dc=dotCol(g),key=dc+dpr;if(key!==patKey){patKey=key;const p=document.createElement('canvas'),n=Math.round(GRILLE*dpr);p.width=p.height=n;const px=p.getContext('2d');
+    px.fillStyle=dc;px.beginPath();px.arc(n/2,n/2,GRILLE*.27*dpr,0,6.2832);px.fill();dotPat=gx.createPattern(p,'repeat')}
   if(gc.width!==cv.width||gc.height!==cv.height){gc.width=cv.width;gc.height=cv.height}
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,gc.width,gc.height);gx.fillStyle=dotPat;gx.fillRect(0,0,gc.width,gc.height);
   gx.globalCompositeOperation='destination-in';gx.imageSmoothingEnabled=false;gx.drawImage(cellC,0,0,cols*GRILLE*dpr,rows*GRILLE*dpr);
@@ -652,7 +663,7 @@ function drawGrille(P){
 /* while a wave runs the grille is drawn dot by dot, so each can move: pushed along the line from the station, swollen by the crest. dots are grouped by opacity into a few paths to keep it cheap */
 /* on phones every other ocean dot fades out while the wave runs (and back after): half the dots to move, the same picture */
 const COARSE=matchMedia('(pointer: coarse)');
-function waveDots(WV,cols,rows,d,wt,ws,wl,E){
+function waveDots(WV,cols,rows,d,wt,ws,wl,E,dc){
   const ox=WV.ox,oy=WV.oy,rd=GRILLE*.27,D=GRILLE*2.4,NB=12,gp=[],op=[],thin=COARSE.matches||W<=640?1-Math.min(1,E*3):1;
   for(let b=0;b<NB;b++){gp.push(new Path2D());op.push(new Path2D())}
   for(let r=0,j=0;r<rows;r++)for(let c=0;c<cols;c++,j++){let a=d[j*4+3]/255,t=wt[j];if(!wl[j]&&thin<1&&(r+c)&1){a*=thin;t*=thin}if(a<.01&&t<.03)continue;
@@ -660,12 +671,12 @@ function waveDots(WV,cols,rows,d,wt,ws,wl,E){
     const rr=rd*(1+1.1*t);
     if(a>=.01){const p=gp[Math.min(NB-1,a*NB|0)];p.moveTo(x+rr,y);p.arc(x,y,rr,0,6.2832)}
     if(t>=.03){const p=op[Math.min(NB-1,t*NB|0)];p.moveTo(x+rr,y);p.arc(x,y,rr,0,6.2832)}}
-  ctx.fillStyle=C.land;for(let b=0;b<NB;b++){ctx.globalAlpha=(b+.5)/NB;ctx.fill(gp[b])}
+  ctx.fillStyle=dc;for(let b=0;b<NB;b++){ctx.globalAlpha=(b+.5)/NB;ctx.fill(gp[b])}
   ctx.fillStyle=C.or;for(let b=0;b<NB;b++){ctx.globalAlpha=(b+.5)/NB*.6;ctx.fill(op[b])}
   ctx.globalAlpha=1}
 function paint(){
   raf=0;if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  const P=proj();if(mask)drawGrille(P);else wave=null;
+  const P=proj();drawSphere(P);if(mask)drawGrille(P);else wave=null;
   const sr=T.k>12?3.2:T.k>5?2.4:1.7;ctx.fillStyle=C.dot;ctx.beginPath();
   for(const pass of scope?[0,1]:[1]){if(scope){ctx.globalAlpha=pass?1:.16;ctx.beginPath()}
     for(const s of stations){if(scope&&scope.ids.has(s.id)!==!!pass)continue;const p=spot(s,P);if(!p)continue;const[x,y]=p;if(x<-4||y<-4||x>W+4||y>H+4)continue;ctx.moveTo(x+sr,y);ctx.arc(x,y,sr,0,6.2832)}

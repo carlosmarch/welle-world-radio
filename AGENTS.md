@@ -10,7 +10,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 - **One-line pitch:** Thousands of live radio stations from around the world on one dial. Tune west to east across a map.
 - **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
-- **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead; it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
+- **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead, a lit sphere (`drawSphere()`: `--sunk` body, `--ink` rim and halo, land dots blending from `--land` to `--mute`); it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
 - **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
 - **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins and no backend. All personal state lives in the browser.
 
