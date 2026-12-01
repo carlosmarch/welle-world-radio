@@ -116,7 +116,7 @@ Other keys: `H` hides the station and `T` cycles light and dark.
 
 ### Lock
 
-When Lock is on, what's playing stays put while the needle browses. A padlock tops the needle, the handle turns orange, and the line under the name says *Needle on …*. When the needle is on another station the lock button gets a play badge and its label reads **Tune**. Tapping it (or `L`/`Enter`) switches and unlocks. `Esc` returns the needle to what's playing. Previous, next and Random always change station.
+When Lock is on, what's playing stays put while the needle browses, by the scale or by dragging the map. A padlock tops the needle, the handle turns orange, and the line under the name says *Needle on …*. When the needle is on another station the lock button gets a play badge and its label reads **Tune**. Tapping it (or `L`/`Enter`) switches and unlocks. `Esc` returns the needle to what's playing. Previous, next and Random always change station.
 
 ### The sheet (search, filters, My stations, Settings)
 
