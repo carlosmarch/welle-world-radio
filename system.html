@@ -25,13 +25,12 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 .sys *{box-sizing:border-box;min-width:0}
 .sys .wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px) 96px}
 .sys header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.sys header.top .in{max-width:1040px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:16px}
-.sys .wm{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
-.sys .wm b{font-weight:600;font-size:20px;letter-spacing:-.01em}.sys .wm span{font-size:13px;color:var(--mute)}
-.sys nav.toc{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.sys nav.toc::-webkit-scrollbar{display:none}
-.sys nav.toc a{flex:none;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:12px}
-.sys nav.toc a:hover{color:var(--ink);background:var(--sunk)}
+.sys header.top .in{width:100%;max-width:1040px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:16px}
+.sys .back{flex:none;width:40px;height:40px;margin-left:-4px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--sunk)}
+.sys .back:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.sys .back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sys .wm{flex:1;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.sys .wm b{font-weight:600;font-size:20px;letter-spacing:-.01em}.sys .wm i{width:1px;height:18px;background:var(--line)}.sys .wm span{font-size:20px;color:var(--mute)}
 .sys .hero{padding:72px 0 24px;display:grid;gap:20px}
 .sys .hero h1{margin:0;font-size:clamp(44px,8vw,88px);line-height:1;font-weight:600;letter-spacing:-.035em}
 .sys .hero h1 i{font-style:normal;color:var(--or)}
@@ -133,15 +132,13 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 .sys footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 .sys footer a{color:var(--ink)}
 .sys .theme{flex:none}
-@media(max-width:640px){.sys .stage{padding:16px}.sys .stage.sunk:has(.deck){padding:0;border:0;background:none}.sys .spec .deck{padding:24px 0 32px;box-shadow:none}.sys .ts{grid-template-columns:1fr;gap:4px}.sys header.top .wm span{display:none}.sys .hero{padding-top:40px}}
+@media(max-width:640px){.sys .stage{padding:16px}.sys .stage.sunk:has(.deck){padding:0;border:0;background:none}.sys .spec .deck{padding:24px 0 32px;box-shadow:none}.sys .ts{grid-template-columns:1fr;gap:4px}.sys .hero{padding-top:40px}}
 </style>
 </head>
 <body class="sys">
 <header class="top"><div class="in">
-  <a class="wm" href="#top"><b>Welle</b><span>system</span></a>
-  <nav class="toc" aria-label="Sections">
-    <a href="#idea">Idea</a><a href="#brand">Brand</a><a href="#language">Language</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#form">Form</a><a href="#icons">Icons</a><a href="#components">Components</a><a href="#interaction">Interaction</a><a href="#motion">Motion</a><a href="#sound">Sound</a><a href="#a11y">Access</a>
-  </nav>
+  <a class="back" href="./" aria-label="Back to Welle" title="Back to Welle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="wm" href="#top"><b>Welle</b><i aria-hidden="true"></i><span>design</span></a>
   <div class="spec theme"><div class="views" id="theme" role="group" aria-label="Appearance"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
 </div></header>
 
