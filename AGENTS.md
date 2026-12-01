@@ -110,6 +110,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
 | **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
 | **List rows** | Open or choose | Scroll | Hide this tag / station options | — |
+| **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
 Other keys: `H` hides the station and `T` cycles light and dark.

@@ -949,8 +949,18 @@ function openSheet(where){ // the filter by default; the cog opens it on Setting
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(){if(sheetOpen){sfx.click();track('sheet_close')}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
+function closeSheet(via){if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
+/* on phones, swipe right to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
+   touch events, not pointer ones, so a vertical scroll or the chips' sideways scroll still belong to the browser */
+let sw=null;
+sheet.addEventListener('touchstart',e=>{sw=null;if(side.matches||e.touches.length>1||e.target.closest('.pills,input,.menu'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,lt:performance.now()}},{passive:true});
+sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.on){if(Math.hypot(dx,dy)<10)return;if(dx<=0||Math.abs(dx)<Math.abs(dy)*1.3){sw=null;return}sw.on=1}
+  e.preventDefault();const n=performance.now();sw.v=(t.clientX-sw.lx)/Math.max(1,n-sw.lt);sw.lx=t.clientX;sw.lt=n;
+  placeSheet(1-Math.max(0,dx)/sheet.offsetWidth,false)},{passive:false});
+const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const v=sw.v;sw=null;(v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
+sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clearTimeout(placeSheet.t);sheet.classList.add('gone');scrim.classList.add('gone')}});
