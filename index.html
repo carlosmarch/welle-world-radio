@@ -616,11 +616,11 @@ let dotPat=null,patKey='';
 let wave=null,wPush=0;
 function sendWave(dir){if(RM.matches||mode!=='map'||!stations.length||!W)return;wave={t0:performance.now(),dir,v:tuned?(tuned.v||(tuned.v=vec(tuned))):null};draw()}
 function waveRings(P){if(!wave)return null;const p=(performance.now()-wave.t0)/(wave.dir>0?1600:900);if(p>=1){wave=null;return null}
-  const M=Math.min(Math.PI*.6,Math.hypot(W,H)/(2*P.R)),rs=[],ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);let E=0; // far enough to cross the screen, whatever the zoom
-  /* three small, tight ripples rather than two broad ones; each eases in from nothing and out to nothing, so the grille never jumps */
-  if(wave.dir>0)for(const i of [0,1,2]){const q=(p-i*.14)/.72;if(q>0&&q<1){const a=ss(q/.14)*(1-q)**1.4*[1,.75,.5][i];rs.push(M*(1-(1-q)**3),a);E=Math.max(E,a)}}
-  else{const a=ss(p/.2)*.9*(1-ss(p));rs.push(M*.5*(1-p*p),a);E=a}
-  return{rs,w:M*.028,v:wave.v||P.u,E}}
+  const S=Math.min(Math.PI*.6,Math.hypot(W,H)/(2*P.R)),M=S*.45,rs=[],ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);let E=0; // S: the screen's reach, whatever the zoom; the wave stays local and dies out within about half of it
+  /* two rings; each eases in from nothing and out to nothing, so the grille never jumps */
+  if(wave.dir>0)for(const i of [0,1]){const q=(p-i*.25)/.75;if(q>0&&q<1){const a=ss(q/.14)*(1-q)**1.3*(i?.6:1);rs.push(M*(1-(1-q)**3),a);E=Math.max(E,a)}}
+  else{const a=ss(p/.2)*.9*(1-ss(p));rs.push(M*(1-p*p),a);E=a}
+  return{rs,w:S*.05,v:wave.v||P.u,E}}
 function waveAt(W8,x,y,z){const v=W8.v,a=Math.acos(Math.max(-1,Math.min(1,x*v[0]+y*v[1]+z*v[2]))),rs=W8.rs,w=W8.w;let t=0,s=0;
   for(let i=0;i<rs.length;i+=2){const k=(a-rs[i])/w;if(k>-3&&k<3){const h=rs[i+1]*Math.exp(-k*k);t+=h;s-=k*h}}wPush=s;return Math.min(1,t)} // t: how high the crest is here; wPush: which way it shoves the dot (out behind the crest, in ahead of it)
 function drawGrille(P){
