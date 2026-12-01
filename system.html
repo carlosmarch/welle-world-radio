@@ -502,6 +502,10 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}}};
 
+/* back returns to the radio already playing rather than loading a second one: close the tab the app opened, or step back in history */
+document.querySelector('.back').onclick=e=>{let fromApp=false;try{fromApp=new URL(document.referrer).origin===location.origin}catch(x){}if(!fromApp)return;
+  e.preventDefault();if(history.length>1){history.back();return}window.close();setTimeout(()=>location.href='./',300)};
+
 /* appearance: shares the app's remembered choice */
 function setTheme(t){if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;
   document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));store.set('theme',t);paint()}
