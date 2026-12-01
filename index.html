@@ -240,7 +240,7 @@ a.row{text-decoration:none;box-sizing:border-box}
 .row .t{flex:1;min-width:0}
 .row i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
 .row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
-.row .chev{color:var(--mute);font-size:22px;line-height:1;flex:none;margin:-2px -2px 0 -4px}
+.row .chev{flex:none;display:grid;margin-right:-4px}.row .chev svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .row .ck{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid light-dark(#cfccc4,#4a4a4a);box-sizing:border-box;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;line-height:1}
 .row .ck.rd{border-radius:50%}
 .row.on{background:light-dark(#fdf1ea,#2a201b)}
@@ -949,8 +949,18 @@ function openSheet(where){ // the filter by default; the cog opens it on Setting
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(){if(sheetOpen){sfx.click();track('sheet_close')}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
+function closeSheet(via){if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
+/* on phones, swipe right to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
+   touch events, not pointer ones, so a vertical scroll or the chips' sideways scroll still belong to the browser */
+let sw=null;
+sheet.addEventListener('touchstart',e=>{sw=null;if(side.matches||e.touches.length>1||e.target.closest('.pills,input,.menu'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,lt:performance.now()}},{passive:true});
+sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.on){if(Math.hypot(dx,dy)<10)return;if(dx<=0||Math.abs(dx)<Math.abs(dy)*1.3){sw=null;return}sw.on=1}
+  e.preventDefault();const n=performance.now();sw.v=(t.clientX-sw.lx)/Math.max(1,n-sw.lt);sw.lx=t.clientX;sw.lt=n;
+  placeSheet(1-Math.max(0,dx)/sheet.offsetWidth,false)},{passive:false});
+const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const v=sw.v;sw=null;(v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
+sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clearTimeout(placeSheet.t);sheet.classList.add('gone');scrim.classList.add('gone')}});
@@ -969,6 +979,8 @@ const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+
 function saveIco(on){const sp=document.createElement('span');sp.className='sv'+(on?' on':'');sp.setAttribute('aria-hidden','true');
   sp.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg>';return sp}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+/* a row's trailing arrow, drawn like every other icon (a text arrow turns into an emoji on some phones): go deeper, open outside, or fill the search */
+function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+({out:'M7 17L17 7M8 7h9v9',fill:'M17 17L7 7M7 16V7h9'}[k]||'M9 6l6 6-6 6')+'"/></svg>';return e}
 function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
@@ -1087,14 +1099,14 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
 /* building blocks: everything in the sheet is a row */
 const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s);return s};
 function navRow(label,sub,onclick){const b=el('button','row');const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
-  b.append(t,el('span','chev','›'));b.onclick=onclick;return b}
+  b.append(t,chev());b.onclick=onclick;return b}
 function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
   t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
   b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
 function frow(f,vs){const on=arr(pick[f]).length>0,w=el('div','frow'+(on?' set':'')),b=el('button','row'),t=el('span','t');
   t.append(el('b',null,FNAME[f]));
   if(!on)t.append(el('small',null,vs.slice(0,3).map(([v])=>valLabel(f,v)).join(', ')+(vs.length>3?'…':'')));
-  b.append(t,el('span','fv',on?facetLabel(f,pick[f]):'Any'));if(!on)b.append(el('span','chev','›'));
+  b.append(t,el('span','fv',on?facetLabel(f,pick[f]):'Any'));if(!on)b.append(chev());
   b.setAttribute('aria-label',`${FNAME[f]}: ${on?facetLabel(f,pick[f]):'any'}`);b.onclick=()=>{track('facet_open',{facet:f});push({v:'facet',f})};w.append(b);
   if(on){const x=el('button','fx','×');x.setAttribute('aria-label','Clear '+FNAME[f]);x.onclick=()=>{sfx.click();track('filter_clear',{facet:f});setPick(f);renderResults()};w.append(x)}
   return w}
@@ -1154,7 +1166,7 @@ function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?
   r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
 /* the design system opens over the radio instead of in a new tab: the sound keeps playing, and back (its own, the browser's or Esc) slides it away */
 let dsys=null;
-function sysRow(){const a=icoRow('a','sys','Design system','Brand, colour, type and components',el('span','chev','›'));a.href='system.html';
+function sysRow(){const a=icoRow('a','sys','Design system','Brand, colour, type and components',chev());a.href='system.html';
   a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();track('settings_link',{link:'design_system'});openSys()};return a}
 function openSys(){if(dsys)return;sfx.click();dsys=el('div','dsys');dsys.setAttribute('role','dialog');dsys.setAttribute('aria-label','Welle design');
   const f=el('iframe');f.src='system.html';f.title='Welle design';f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};dsys.append(f);document.body.append(dsys);
@@ -1165,7 +1177,7 @@ function closeSys(){if(history.state&&history.state.dsys)history.back();else shu
 addEventListener('popstate',()=>{if(dsys)shutSys()});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='welle:closeSys')closeSys()});
 document.addEventListener('keydown',e=>{if(dsys&&e.key==='Escape'){e.stopImmediatePropagation();closeSys()}},true);
-function linkRow(ico,label,sub,href,key){const a=icoRow('a',ico,label,sub,el('span','chev','↗'));a.href=href;a.target='_blank';a.rel='noopener';
+function linkRow(ico,label,sub,href,key){const a=icoRow('a',ico,label,sub,chev('out'));a.href=href;a.target='_blank';a.rel='noopener';
   a.onclick=()=>track('settings_link',{link:key});return a}
 function vSettings(){
   const ab=el('div','about');const n=allStations.length;
@@ -1175,11 +1187,11 @@ function vSettings(){
   appearance();
   sec('Hidden');
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
-  else{if(hidden.length){const r=icoRow('button','hide','Hidden stations',null,el('span','cnt',String(hidden.length)));r.append(el('span','chev','›'));r.onclick=()=>{track('settings_view',{view:'hidden'});push({v:'hidden'})};results.append(r)}
-    if(hiddenTags.length){const r=icoRow('button','tag','Hidden tags',null,el('span','cnt',String(hiddenTags.length)));r.append(el('span','chev','›'));r.onclick=()=>{track('settings_view',{view:'htags'});push({v:'htags'})};results.append(r)}}
+  else{if(hidden.length){const r=icoRow('button','hide','Hidden stations',null,el('span','cnt',String(hidden.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'hidden'});push({v:'hidden'})};results.append(r)}
+    if(hiddenTags.length){const r=icoRow('button','tag','Hidden tags',null,el('span','cnt',String(hiddenTags.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'htags'});push({v:'htags'})};results.append(r)}}
   sec('Help');
-  const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',el('span','chev','›'));tr.onclick=()=>startTour('settings');results.append(tr);
-  if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',el('span','chev','›'));k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
+  const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
+  if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
   results.append(sysRow(),
     linkRow('gh','Star on GitHub','Welle is open source','https://github.com/carlosmarch/welle-world-radio','github'),
@@ -1226,7 +1238,7 @@ function recentSection(term){if(!recent.length||view().v!=='home'||document.acti
   const list=term&&!qFresh?recent.filter(r=>norm(r)!==term&&norm(r).includes(term)).slice(0,3):recent.filter(r=>norm(r)!==term);if(!list.length)return; // on focus: all of them; while typing: the few that match
   const h=sec('Recent searches','rsec');
   if(!term||qFresh){const c=el('button','rclr','Clear');c.onclick=()=>{sfx.click();track('recent_search_clear');recent=[];store.set('recent',recent);renderResults();q.focus()};h.append(c)}
-  for(const r of list){const w=el('div','frow'),b=el('button','row'),t=el('span','t');t.append(el('b',null,r));b.append(t,el('span','chev','↖'));
+  for(const r of list){const w=el('div','frow'),b=el('button','row'),t=el('span','t');t.append(el('b',null,r));b.append(t,chev('fill'));
     b.onpointerdown=e=>e.preventDefault(); // keep the box focused so the list stays put
     b.onclick=()=>{sfx.click();track('recent_search_select');q.value=r;qFresh=false;addRecent(r);renderResults();results.scrollTop=0;q.focus()};
     const x=el('button','fx','×');x.setAttribute('aria-label','Remove '+r);x.onpointerdown=e=>e.preventDefault();
