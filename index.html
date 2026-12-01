@@ -677,8 +677,9 @@ function paint(){
 
 /* ---------- tuning & playback ---------- */
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
-function autoTune(){if(!qt||(mode==='tags'&&tuned)||(locked&&tuned))return; // locked: what plays only changes on Tune, next/previous or random
+function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
   const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
+  if(locked&&tuned){if(s!==peek){peek=s;if(s&&!list.includes(s))rebuildBand();syncBand();clearTimeout(lockFlashT);refreshMeta()}return} // locked: the map moves the needle like the scale does, and what plays only changes on Tune, next/previous or random
   if(mapDragging&&on){const n=qt.find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
@@ -779,7 +780,7 @@ function rebuildBand(){
   if(v.length>400)v=v.slice(0,400);
   list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;
   const a=anchor(),i=a?list.indexOf(a):-1;
-  if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi}
+  if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi;if(locked&&tuned&&list.length){peek=list[bi];syncBand();refreshMeta()}} // locked: the needle and the line under the name agree on where it is
   paintBand();
 }
 function syncBand(){syncPeek();const a=anchor(),vt=a?a.name+(a!==tuned?' (not tuned)':''):'No station';if(drag||anim){band.setAttribute('aria-valuetext',vt);return}const i=a?list.indexOf(a):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',vt)}
