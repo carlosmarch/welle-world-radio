@@ -208,6 +208,9 @@ a.row{text-decoration:none;box-sizing:border-box}
 .qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
 .qr .code.dense{width:min(360px,100%)}
 .qr svg{display:block;width:100%;height:100%;fill:currentColor}
+.slist{margin:4px 4px 0;padding:4px 16px;border-radius:16px;background:var(--sunk)}
+.slist div{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;font-variant-numeric:tabular-nums}.slist div+div{border-top:1px solid var(--line)}
+.slist svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .qr small{font-size:13px;color:var(--mute);text-align:center}.qr.none{padding:16px 20px}
 .row .cnt{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 .kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 13px "Inter Tight",sans-serif;color:var(--ink)}
@@ -1579,6 +1582,10 @@ function vSync(){if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.len
     code.classList.toggle('dense',n>61);let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
     code.innerHTML=`<svg viewBox="0 0 ${m} ${m}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;track('sync_qr',{ok:true,size:n})})();
   const coarse=matchMedia('(pointer:coarse)').matches,r=icoRow('button','share',coarse?'Send link':'Copy link',syncWhat());r.onclick=shareSync;results.append(r);
+  sec('What’s synced');const li=el('div','slist'),nn=Object.keys(names).length,pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+  for(const [n,a,b] of [[saved.length,'saved station','saved stations'],[sels.length,'saved filter','saved filters'],[nn,'custom name','custom names'],[hidden.length,'hidden station','hidden stations'],[hiddenTags.length,'hidden tag','hidden tags']]){if(!n)continue;
+    const d=el('div');d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';d.append(el('span',null,pl(n,a,b)));li.append(d)}
+  results.append(li);
   results.append(el('div','hint','On the other device it adds what’s missing and changes nothing else. The link holds your stations, so keep it to yourself.'))}
 async function openSync(){const m=location.hash.match(/^#sync=([zj][\w-]+)/);if(!m)return;viaShare=true;
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){} /* the link is private: don't leave it in the address bar */
