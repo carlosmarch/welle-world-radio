@@ -31,14 +31,22 @@
 window.GA_ID='G-7MLNNQN18K';
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
-window.stP=s=>s?{station_id:s.id,station_name:s.name,country:s.country||''}:{};
-// listening time: from the stream actually playing until it stops, changes or the page goes away
-window.listen={s:null,t:0};
-window.listenStart=s=>{if(!s||listen.s===s)return;listenStop();listen.s=s;listen.t=Date.now()};
-window.listenStop=()=>{const st=listen.s;if(!st)return;const sec=Math.round((Date.now()-listen.t)/1000);listen.s=null;if(sec>=5)track('station_listen',{...stP(st),listen_seconds:sec,value:sec})};
-addEventListener('pagehide',()=>listenStop());
+// the station's own name, never a custom one: renames are personal and would split one station into many rows
+window.stP=s=>s?{station_id:s.id,station_name:s.orig||s.name,country:s.country||'',station_tag:(s.tags||[])[0]||''}:{};
+/* listening time counts only while sound is coming out: buffering and stalls stop the clock. the radio plays on in the background,
+   where phones often kill a page without pagehide, so time heard so far is sent whenever the page is hidden and every 15 min */
+window.listen={s:null,ms:0,t:0};
+const lsNow=()=>listen.ms+(listen.t?Date.now()-listen.t:0);
+window.listenFlush=(end,min)=>{const st=listen.s;if(!st)return;const sec=Math.round(lsNow()/1000);if(sec<(min??5))return;
+  listen.ms=0;if(listen.t)listen.t=Date.now();track('station_listen',{...stP(st),listen_seconds:sec,value:sec,listen_end:end,transport_type:'beacon'})};
+window.listenStart=s=>{if(!s)return;if(listen.s!==s){listenStop('change');listen.s=s;listen.ms=0}if(!listen.t)listen.t=Date.now()};
+window.listenHold=()=>{if(listen.t){listen.ms+=Date.now()-listen.t;listen.t=0}};
+window.listenStop=end=>{if(!listen.s)return;listenHold();listenFlush(end||'stop');listen.s=null;listen.ms=0};
+addEventListener('pagehide',()=>listenFlush('close',1));
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')listenFlush('background',1)});
+setInterval(()=>{if(lsNow()>=9e5)listenFlush('ongoing')},6e4);
 const KEYS={' ':'pause','ArrowLeft':'tune','ArrowRight':'tune','l':'lock','r':'random','s':'save','c':'share','h':'hide','v':'view','/':'search','t':'theme','Escape':'close'};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||(e.target.closest&&e.target.closest('input,textarea')))return;const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k)track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:k})},{capture:true});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||(e.target.closest&&e.target.closest('input,textarea'))||(typeof sheetOpen!=='undefined'&&sheetOpen&&e.key!=='Escape'))return;const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k)track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:k})},{capture:true});
 addEventListener('beforeinstallprompt',()=>track('install_prompt'));
 addEventListener('appinstalled',()=>track('app_install'));
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)gtag('set','user_properties',{app_mode:'installed'});
@@ -586,7 +594,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors)
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- map ---------- */
-const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}if(!flying)requestTune()})
+const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}if(!flying)requestTune()})
   .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
@@ -731,31 +739,37 @@ function nowPlaying(s){if(!MS)return;
   const tag=(s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t));
   MS.metadata=new MediaMetadata({title:s.name,artist:where||'Welle',album:tag?title(tag):'Welle — world radio',artwork:art})}
 function mediaStep(d){if(!list.length)return;
-  if(!document.hidden){bandStep(d);return}            // in the background there are no frames to glide through: jump straight there
+  if(!document.hidden){bandStep(d);via='media_key';return}            // in the background there are no frames to glide through: jump straight there
   powerUp();haltMotion();const i=idxAt((tuned?Math.max(0,list.indexOf(tuned)):pos)+d);pos=i;lastIdx=i;
   if(paused)paused=false;setTuned(list[i]);clearTimeout(playTimer);if(on)play(list[i])}
-if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f&&((...x)=>{track('media_key',{action:a});return f(...x)}))}catch(e){}};
+if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f&&((...x)=>{track('media_key',{action:a});via='media_key';return f(...x)}))}catch(e){}};
   h('play',()=>{if(!on)powerUp();else if(paused)togglePause();nowPlaying(tuned)});
   h('pause',()=>{if(on&&!paused)togglePause()});
   h('stop',()=>{if(on&&!paused)togglePause()});
   h('nexttrack',()=>mediaStep(1));h('previoustrack',()=>mediaStep(-1));
   h('seekforward',null);h('seekbackward',null);h('seekto',null)}
 let live=null; // id of the station whose stream is loaded right now
+/* analytics: which control brought a station on (scale, map, map_tap, skip, random, list, tags, media_key, lock_tune, shared_link, resume, start), and the stream waiting to sound */
+let via='start',pend=null,pendT=0;
+const heard=s=>{const p=pend;if(!p||p.s!==s)return;pend=null;clearTimeout(pendT);if(play.last!==s.id){play.last=s.id;track('station_play',{...stP(s),source:p.via,load_ms:Date.now()-p.t,view_mode:mode,filtered:!!scope,locked})}};
+const liveSt=()=>live&&(byId.get(live)||(tuned&&tuned.id===live?tuned:null));
 function play(s){
-  if(!s)return;live=s.id;
-  if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');return}
-  stopSynth();led('wait');audio.src=s.url;listenStop();if(play.last!==s.id){play.last=s.id;track('station_play',{...stP(s),view_mode:mode,filtered:!!scope})}
-  audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
+  if(!s)return;live=s.id;listenStop('change');pend={s,t:Date.now(),via};clearTimeout(pendT);
+  if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');heard(s);listenStart(s);return}
+  stopSynth();led('wait');audio.src=s.url;
+  pendT=setTimeout(()=>{if(pend&&pend.s===s&&live===s.id)track('stream_error',{...stP(s),reason:'timeout',source:pend.via})},15000); // never errors, never sounds: a stream that hangs
+  audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;pend=null;clearTimeout(pendT);track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
-function stopAll(){live=null;listenStop();stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
+function stopAll(){live=null;pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
 function led(st){$('led').className='led'+(st?' '+st:'')}
-audio.addEventListener('playing',()=>{led('on');listenStart(tuned)});
-audio.addEventListener('waiting',()=>{if(on&&!paused)led('wait')});
-audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){live=null;track('stream_error',{...stP(tuned),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
+audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s)}});
+audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
+audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
+audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#tour'))powerUp()},{capture:true});
-function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
+function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
 ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;openMenu()},480)});
@@ -778,7 +792,7 @@ function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(
   addEventListener('pointercancel',()=>{down=null});
   addEventListener('pointerup',e=>{const d=down;down=null;if(!d||d.id!==e.pointerId||mode!=='map'||performance.now()-d.t>600||Math.hypot(e.clientX-d.x,e.clientY-d.y)>(e.pointerType==='mouse'?6:12))return;const x=e.clientX,y=e.clientY;setTimeout(()=>tapMap(x,y))},{capture:true});
   const tapMap=(cx,cy)=>{const r=cv.getBoundingClientRect(),s=dotAt(cx-r.left,cy-r.top);if(!s||s===(locked?peek:tuned))return;
-    track('map_station_tap',{...stP(s),locked});sfx.click();haltMotion();powerUp();
+    track('map_station_tap',{...stP(s),locked});via='map_tap';sfx.click();haltMotion();powerUp();
     /* the needle sweeps along the scale to the dot, ticking past each bar with the chord between stations, as if you'd tapped its bar. locked, it browses and what plays stays put */
     sel.interrupt();if(!list.includes(s))rebuildBand(false,s);const i=list.indexOf(s);if(i<0){if(scope)setScope(null);flyTo(s,0,true);return}
     lastIdx=idxAt(pos);vel=0;target=i;kick()};
@@ -880,9 +894,9 @@ function loop(now){
   if(settled){win.classList.remove('sliding');staticOff();if(map){flying=true;sel.call(zoom.translateTo,tp.x,tp.y);flying=false}target=null;vel=0;cam=null;syncBand();if(map)store.set('view',viewCenter())}
   else anim=requestAnimationFrame(loop);
 }
-function bandStep(d){if(!list.length)return;powerUp();vel=0;target=idxAt((target??pos)+d);kick()}
+function bandStep(d){if(!list.length)return;via='scale';powerUp();vel=0;target=idxAt((target??pos)+d);kick()}
 band.addEventListener('pointerdown',e=>{if(!list.length)return;band.setPointerCapture(e.pointerId);const t=performance.now();
-  drag={x:e.clientX,lx:e.clientX,lt:t,moved:false};vel=0;target=null;setFocus(1);sfx.grab();kick()});
+  drag={x:e.clientX,lx:e.clientX,lt:t,moved:false};via='scale';vel=0;target=null;setFocus(1);sfx.grab();kick()});
 band.addEventListener('pointermove',e=>{if(!drag)return;const t=performance.now(),dx=e.clientX-drag.lx,dtm=Math.max(1,t-drag.lt);
   if(Math.abs(e.clientX-drag.x)>3)drag.moved=true;
   const d=-dx/spe();pos=clampPos(pos+d);vel=vel*.6+(d/dtm)*.4;drag.lx=e.clientX;drag.lt=t;
@@ -898,7 +912,7 @@ band.addEventListener('focus',()=>{if(band.matches(':focus-visible'))setHover(1)
 band.addEventListener('pointerup',endDrag);band.addEventListener('pointercancel',endDrag);
 let wheeling=false,wheelT=0;
 band.addEventListener('wheel',e=>{e.preventDefault();if(!list.length)return;powerUp();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-  wheeling=true;vel=0;target=null;pos=clampPos(pos+d/SP/3);kick();
+  wheeling=true;via='scale';vel=0;target=null;pos=clampPos(pos+d/SP/3);kick();
   clearTimeout(wheelT);wheelT=setTimeout(()=>{wheeling=false;target=idxAt(pos);kick()},120)},{passive:false});
 band.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();bandStep(1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();bandStep(-1)}
   if(e.key==='Enter'&&locked&&list.length){e.preventDefault();commitPeek(list[idxAt(pos)])}});
@@ -928,7 +942,7 @@ function setDeck(open){if(open!==deckOpen){sfx.click();track(open?'deck_open':'d
   if(Math.abs(dy)>36){clearTimeout(lpT);lpFired=true;setDeck(dy<0)}})}
 function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
-  sfx.click();track('skip',{direction:d>0?'next':'previous'});if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
+  sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
@@ -938,7 +952,7 @@ function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;tar
 lockBtn.onclick=()=>setLock(!locked);
 $('saveBtn').onclick=()=>{powerUp();toggleSave()};
 $('randBtn').onclick=()=>{sfx.click();surprise()};
-function commitPeek(s){if(!s)return;track('needle_tune',stP(s));powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
+function commitPeek(s){if(!s)return;track('needle_tune',stP(s));via='lock_tune';powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 /* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
 function setLock(v){if(v===locked)return;
   if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();const m=`Station unlocked · tuned to ${s.name}`;toast(m);$('meta').textContent=m;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800);return}
@@ -959,7 +973,7 @@ function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.i
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
   setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
-  track(was?'station_unsave':'station_save',{station_id:tuned.id,station_name:tuned.name});
+  track(was?'station_unsave':'station_save',stP(tuned));
   const id=tuned.id;toast(was?'Removed from My stations':'Added to My stations',()=>{if(tuned&&tuned.id===id)toggleSave()})}
 
 /* ---------- the sheet: search, filters + My stations. Slides in from the right: full screen on phones, a panel on desktop ---------- */
@@ -1009,7 +1023,7 @@ function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24"
 function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
-  b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;track('select_content',{content_type:'station',item_id:st.id,station_name:st.name,tab:seg,view:view().v,searching:!!q.value.trim()});if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
+  b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
 /* appearance: auto follows the device; light and dark are remembered */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
 function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
@@ -1245,7 +1259,7 @@ function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
   return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
-function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});let s; // tuned to a filter: pick from it, else from the most played
+function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});via='random';let s; // tuned to a filter: pick from it, else from the most played
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();
   /* the dial spins to it: the station gets a bar where it falls west to east, the needle sweeps there with ticks and the chord, and the map travels along. locked, random still changes station, so it flies as before */
@@ -1346,7 +1360,7 @@ function panTune(){if(mode!=='tags'||!list.length||!gN.length)return;const t=d3.
   if(!best||bd*t.k>28){let bn=null,nd=1e9;for(const n of gN){const d=Math.hypot(n.x-cx,n.y-cy);if(d<nd){nd=d;bn=n}}
     if(!bn||nd*t.k>Math.max(60,areaR(bn)*t.k)||bn.i===curTag)return;best=groups[bn.i].list[0]}
   const i=list.indexOf(best);if(i<0||best===tuned)return;camHold=Date.now()+1200;vel=0;target=i;kick()}
-function tapSat(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;track('graph_station_tap',stP(s));sfx.click();powerUp();vel=0;target=i;kick()}
+function tapSat(e,s){if(this._held){this._held=false;return}const i=list.indexOf(s);if(i<0)return;track('graph_station_tap',stP(s));via='tags';sfx.click();powerUp();vel=0;target=i;kick()}
 function buildSats(el,n,anim){const g=groups[n.i];if(!g)return;el._built=true;
   let st=g.list.slice(0,SATMAX);if(tuned&&!st.includes(tuned)&&tagOf.get(tuned.id)===n.i)st[st.length-1]=tuned;el._ids=new Set(st.map(x=>x.id));
   const R0=satR0(n),s=satScale(),sv=new Set(saved.map(z=>z.id)),px=k=>Math.cos(k*GA)*(R0+Math.sqrt(k)*3.6),py=k=>Math.sin(k*GA)*(R0+Math.sqrt(k)*3.6);
@@ -1418,7 +1432,7 @@ function fitGraph(now){if(!gN.length)return;const x0=d3.min(gN,n=>n.x-n.r-44),x1
   if(now||RM.matches){gsvg.interrupt().call(gzoom.transform,to);return}gsvg.transition().duration(900).ease(d3.easeCubicOut).call(gzoom.transform,to)}
 function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
   gNodeG.selectAll('g').classed('nb',n=>!!nb&&nb.has(n.i));if(gSg){gSg.classed('nb',n=>!!nb&&nb.has(n.i));gArea.classed('nb',n=>!!nb&&nb.has(n.i))}gLinkG.selectAll('path').classed('nb',l=>!!nb&&(l.source.i===i||l.target.i===i))}
-function jumpTag(i){const g=groups[i];if(!g)return;track('graph_tag_tap',{tag:g.label});sfx.click();powerUp();vel=0;target=g.start;kick()}
+function jumpTag(i){const g=groups[i];if(!g)return;track('graph_tag_tap',{tag:g.label});via='tags';sfx.click();powerUp();vel=0;target=g.start;kick()}
 /* the tuned tag's stations circle it like satellites; the one playing is orange */
 /* long-press a dot: a tag offers play, tune only, save and hide; a station opens its own menu */
 function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;track('menu_open',{menu:'graph_tag',tag:g.label});lightUp(-1);const t=g.t,items=[[`Play ${g.label}`,()=>{closeMenu();jumpTag(n.i)},'','play']];
@@ -1518,7 +1532,7 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   if(!id&&!Object.keys(o).length)return;viaShare=true;
   if(id&&!st&&!sample)st=await fetchStation(id); /* each visitor loads their own most-played list, so a shared station can be missing from it: fetch it on its own */
   const shown=st&&stations.includes(st)?st:null;
-  track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined});
+  via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined});
   if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
   if(shown){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
@@ -1567,7 +1581,8 @@ async function loadStations(){
       catch(e){}
     }
   }
-  track('stations_load_failed',{demo:!!DEMO});sample=true;useStations(sampleStations(),'Sample stations · generated sound');
+  track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
+  useStations(sampleStations(),'Sample stations · generated sound');
 }
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
