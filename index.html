@@ -585,8 +585,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors)
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- map ---------- */
-const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent)mapDragging=true}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion()}if(!flying)requestTune()})
-  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand()}});
+const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}if(!flying)requestTune()})
+  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
 /* the world wraps west to east: the map repeats, the globe spins without an edge */
@@ -787,13 +787,13 @@ const band=$('band'),bc=band.querySelector('canvas'),bx=bc.getContext('2d');
 let list=[],pos=0,SP=14,drag=null,snapT=0;
 let locked=false,peek=null,lockFlashT=0; // locked: the needle browses (peek) while the tuned station keeps playing
 const anchor=()=>locked&&peek&&list.includes(peek)?peek:tuned;
-function rebuildBand(){
+function rebuildBand(quiet){
   if(!stations.length||!W)return;
   if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderGraph();paintBand();return}
   const P=proj(),cx=P.c.x,rel=x=>x-cx+nearOff(x,cx); // west to east from the centre of the view, across the date line too
   let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
-  list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;
+  list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;if(quiet)return;
   const a=anchor(),i=a?list.indexOf(a):-1;
   if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi;if(locked&&tuned&&list.length){peek=list[bi];syncBand();refreshMeta()}} // locked: the needle and the line under the name agree on where it is
   paintBand();
@@ -846,6 +846,13 @@ function paintSeek(w,h,cx,base,maxH){
 let vel=0,anim=0,lastT=0,cam=null,target=null,lastIdx=-1;
 const clampPos=p=>Math.max(0,Math.min(list.length-1,p)),idxAt=p=>Math.round(clampPos(p));
 function pointAt(p,ref){p=clampPos(p);const i=Math.floor(p),a=list[i],b=list[Math.min(i+1,list.length-1)],f=p-i,ax=a.x+nearOff(a.x,ref),bx=b.x+nearOff(b.x,ax);return{x:ax+(bx-ax)*f,y:a.y+(b.y-a.y)*f}}
+/* the map and the scale move as one: dragging the map slides the scale under the needle, ticking as bars pass, and letting go settles both on the station it tuned */
+const fm={s:null,k:0};
+function posAtCentre(){const n=list.length;if(!n)return 0;const c=scope?viewCenter().x:rawX(),r=i=>{const x=list[i].x;return scope?x-c:x+nearOff(x,c)-c}; // where the centre of the map falls among the bars, west to east
+  if(r(0)>=0)return 0;if(r(n-1)<=0)return n-1;let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(r(m)<=0)lo=m;else hi=m}const a=r(lo),b=r(hi);return lo+(b>a?-a/(b-a):0)}
+function followMap(){if(mode!=='map'||anim||drag||!stations.length)return;if(!scope)rebuildBand(true);if(!list.length){paintBand();return}pos=posAtCentre();
+  const s=list[idxAt(pos)];if(s!==fm.s){if(fm.s&&fm.k===T.k)sfx.tick(1-(s.rank||0)/(stations.length||1));fm.s=s}paintBand()} // ticks only for a pan: a pinch reshuffles the bars
+function settleMap(){fm.s=null;if(mode!=='map'||anim||drag||Math.abs(T.k-fm.k)>1e-6)return;const a=anchor(),i=a?list.indexOf(a):-1;if(i<0)return;pos=posAtCentre();lastIdx=idxAt(pos);vel=0;target=i;kick()} // a pan lets go onto its station; a zoom stays where it was put
 function kick(){if(!anim&&list.length){win.classList.add('sliding');lastT=performance.now();anim=requestAnimationFrame(loop)}}
 function haltMotion(){win.classList.remove('sliding');staticOff();if(anim)cancelAnimationFrame(anim);anim=0;vel=0;target=null;cam=null}
 function loop(now){
