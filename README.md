@@ -48,7 +48,7 @@ It's a single static page with no build step.
 
 - **Locally:** open `index.html` in a browser.
 - **Deploy:** drag the folder onto [Netlify Drop](https://app.netlify.com/drop), or serve it from any static host (GitHub Pages works too).
-- **Sync service (optional):** live sync needs the small Cloudflare Worker in `sync/`. From that folder run `npx wrangler deploy` (a free Cloudflare account is enough), then set `window.SYNC_API` near the top of `index.html` to the address it prints, such as `https://welle-sync.you.workers.dev`. Set `ALLOW_ORIGIN` in `sync/wrangler.toml` to your site's origin if you want to keep other sites off it. Locally, `npx wrangler dev` in `sync/` runs it at `http://127.0.0.1:8787`.
+- **Sync service (optional):** live sync needs the small Cloudflare Worker in `sync/`. From that folder run `npx wrangler deploy` (a free Cloudflare account is enough), then set `window.SYNC_API` near the top of `index.html` to the address it prints, such as `https://welle-sync.you.workers.dev`. Set `ALLOW_ORIGIN` in `sync/wrangler.toml` to your site's origin if you want to keep other sites off it. The live one runs at `https://welle-sync.carlosmarchinfo.workers.dev` and only answers `https://welle-radio.netlify.app`. To test locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and point `window.SYNC_API` at `http://127.0.0.1:8787`.
 
 ## Files
 
