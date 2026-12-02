@@ -45,7 +45,7 @@ If the directory can't be reached, the app falls back to built-in sample station
 It's a single static page with no build step.
 
 - **Locally:** open `index.html` in a browser.
-- **Deploy:** drag the folder onto [Netlify Drop](https://app.netlify.com/drop), or serve it from any static host (GitHub Pages works too).
+- **Deploy:** drag the folder onto [Netlify Drop](https://app.netlify.com/drop), or serve it from any static host (GitHub Pages works too). Deployed on Netlify from Git, the small edge function in `netlify/edge-functions/` also names the station in shared-link previews; everywhere else previews just say Welle.
 
 ## Files
 
@@ -54,6 +54,7 @@ It's a single static page with no build step.
 | `index.html` | The whole app: markup, styles and script |
 | `AGENTS.md` | Guide for agents and contributors: brand, copy, interaction, design system, rules |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
+| `netlify/edge-functions/station-preview.js` | Optional, Netlify only: shared links preview with the station's name and place |
 | `system.html` | Design-system page: brand, tokens and live components (Settings → About → Design system) |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |

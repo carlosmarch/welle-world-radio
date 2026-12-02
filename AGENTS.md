@@ -27,7 +27,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | Storage | `localStorage`, every key prefixed `welle.` (see §7). |
 | PWA | `manifest.webmanifest` plus icons. It installs as a standalone app, and iOS safe areas are handled. |
 | Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
-| Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
+| Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. On Netlify with a Git-connected deploy, one optional edge function names shared stations in link previews (see Files). |
 
 ### Files
 
@@ -37,6 +37,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `README.md` | User-facing feature tour, keyboard shortcuts and the analytics event list |
 | `AGENTS.md` | This guide |
 | `CLAUDE.md` | Points Claude Code to this file |
+| `netlify/edge-functions/station-preview.js` | **Optional, Netlify only.** For `/?station=…` (or a shared filter) it looks the station up on Radio Browser and rewrites the preview tags (`og:title`, `og:description`, `og:url`, twitter, description) so iMessage, WhatsApp and the like show the station. Cached a day per link (`Netlify-Vary` on the share params, cleared on deploy). Any failure serves the page untouched, and the app never depends on it. Runs only with a Git-connected deploy or `netlify deploy`, not Netlify Drop. |
 | `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system, where it opens in an iframe layer over the app; its back button and `Esc` post `welle:closeSys` to close it. It loads the app's real `<style>` from `index.html`, so its components are always current. |
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
@@ -117,7 +118,7 @@ Other keys: `H` hides the station, `C` shares it and `T` cycles light and dark.
 
 ### Share
 
-Share (station menu, saved-filter menu, `C`, and Settings → Share, which also offers *Share Welle*: the bare app link) builds a link: `?station=<id>` plus one parameter per filter value (`genre`, `mood`, `era`, `topic`, `lang`, `country`, `region`, repeatable). On touch screens it opens the system share sheet; elsewhere it copies the link and says so in a toast. Opening such a link tunes the filter and places the map on the station without flying (`openShared()`). Each visitor loads their own most-played list, so a station that isn't in it is fetched on its own from Radio Browser (`fetchStation()`, using `fromApi()` like the main load). A first visit from a shared link skips the automatic tour, so the station is the first thing seen; the tour comes on the next visit. The address bar always carries the same link for what's tuned (`syncUrl()`, debounced `replaceState`), so the browser's own share button, copy link and reload all keep the station. The share sheet's title is the station (`Name · Filter · Welle`), and the link goes inside the text (`Name · Filter on Welle` + newline + link) rather than in `url`: given both, iOS Copy keeps only the text. Link previews (iMessage, WhatsApp) come from the static OG tags, so they show Welle, not the station: per-station previews would need a server. OG image and URL are absolute (`https://welle-radio.netlify.app/`), because scrapers ignore relative ones. Sound still waits for a gesture. Only public data goes in a link: never My stations, custom names or hidden items.
+Share (station menu, saved-filter menu, `C`, and Settings → Share, which also offers *Share Welle*: the bare app link) builds a link: `?station=<id>` plus one parameter per filter value (`genre`, `mood`, `era`, `topic`, `lang`, `country`, `region`, repeatable). On touch screens it opens the system share sheet; elsewhere it copies the link and says so in a toast. Opening such a link tunes the filter and places the map on the station without flying (`openShared()`). Each visitor loads their own most-played list, so a station that isn't in it is fetched on its own from Radio Browser (`fetchStation()`, using `fromApi()` like the main load). A first visit from a shared link skips the automatic tour, so the station is the first thing seen; the tour comes on the next visit. The address bar always carries the same link for what's tuned (`syncUrl()`, debounced `replaceState`), so the browser's own share button, copy link and reload all keep the station. The share sheet's title is the station (`Name · Filter · Welle`), and the link goes inside the text (`Name · Filter on Welle` + newline + link) rather than in `url`: given both, iOS Copy keeps only the text. Link previews (iMessage, WhatsApp) come from the OG tags; on Netlify the preview edge function fills them with the station, elsewhere they show Welle. OG image and URL are absolute (`https://welle-radio.netlify.app/`), because scrapers ignore relative ones. Sound still waits for a gesture. Only public data goes in a link: never My stations, custom names or hidden items.
 
 ### Lock
 
@@ -259,7 +260,7 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 
 ## 9. Engineering rules for agents
 
-1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
+1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. The one exception is the preview edge function, which only edits meta tags on the server; keep it that small, and never move app behaviour into it. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
 2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
 3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
 4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.
