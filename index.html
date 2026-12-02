@@ -162,6 +162,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .row .sv{width:20px;height:20px}
 .mitem{display:flex!important;align-items:center;gap:12px}
 .mitem .sv{width:22px;height:22px}
+.mitem .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mitem .ic .pf{fill:currentColor;stroke:none}
 .keep{display:inline-flex;align-items:center;gap:8px}.keep .sv{width:20px;height:20px}
 .band{position:relative;height:96px;cursor:grab;touch-action:none;outline:none;border-radius:4px}
 .band:active{cursor:grabbing}
@@ -1058,9 +1059,9 @@ function toggleSel(o){const i=selIndex(o),label=selLabel(o);
   else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();toast(`Saved ${label} to My stations`)}}
 function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
-    [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)}],
-    ['Share',()=>{closeMenu();share(null,z.pick)}],
-    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8}],
+    [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
+    ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
+    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8},'','edit'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -1070,8 +1071,8 @@ function hideTag(f,v){track('tag_hide',{facet:f,value:String(v)});hiddenTags.uns
   toast(`Hidden ${valLabel(f,v)}`,()=>{showTag(f,v);if(was)pick=before;renderResults()})}
 function showTag(f,v){track('tag_show',{facet:f,value:String(v)});hiddenTags=hiddenTags.filter(h=>!(h.f===f&&h.v===v));syncTags();if(mode==='tags')rebuildBand();renderResults()}
 function tagMenu(f,v,n){track('menu_open',{menu:'tag',facet:f});showMenu(valLabel(f,v),`${FNAME[f]} · ${nst(n)}`,[
-  [has(f,v)?'Remove from filter':'Add to filter',()=>{closeMenu();choose(f,v)}],
-  ['Hide this tag',()=>{closeMenu();hideTag(f,v)},'warn']])}
+  [has(f,v)?'Remove from filter':'Add to filter',()=>{closeMenu();choose(f,v)},'',has(f,v)?'minus':'tune'],
+  ['Hide this tag',()=>{closeMenu();hideTag(f,v)},'warn','hide']])}
 function hiddenTagsSection(){if(!hiddenTags.length)return;
   for(const h of hiddenTags){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,valLabel(h.f,h.v)),el('small',null,FNAME[h.f]||''));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showTag(h.f,h.v);toast(`${valLabel(h.f,h.v)} is back`);renderResults()};r.append(t,b);results.append(r)}}
@@ -1162,6 +1163,10 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
   sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
+  edit:'<path d="M14.5 5.5l4 4M4 20l1-4.5L16.2 4.3a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L8.5 19z"/>',
+  tune:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4M12 4v16"/>',
+  play:'<path class="pf" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/>',
+  minus:'<path d="M5 12h14"/>',
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
 function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
@@ -1383,11 +1388,11 @@ function lightUp(i){hov=i;const nb=i>=0?nbr.get(i):null;gsvg.classed('hl',!!nb);
 function jumpTag(i){const g=groups[i];if(!g)return;track('graph_tag_tap',{tag:g.label});sfx.click();powerUp();vel=0;target=g.start;kick()}
 /* the tuned tag's stations circle it like satellites; the one playing is orange */
 /* long-press a dot: a tag offers play, tune only, save and hide; a station opens its own menu */
-function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;track('menu_open',{menu:'graph_tag',tag:g.label});lightUp(-1);const t=g.t,items=[[`Play ${g.label}`,()=>{closeMenu();jumpTag(n.i)}]];
+function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;track('menu_open',{menu:'graph_tag',tag:g.label});lightUp(-1);const t=g.t,items=[[`Play ${g.label}`,()=>{closeMenu();jumpTag(n.i)},'','play']];
   if(t){const k=kindOf(t),o=clonePick(tunedKey()?JSON.parse(scope.key):{});o[k]=[t],c=selCount(o),isS=selIndex(o)>=0,lab=selLabel(o);
-    items.push([`Tune only ${lab} · ${nst(c)}`,()=>{closeMenu();tunePick(o)}]);
+    items.push([`Tune only ${lab} · ${nst(c)}`,()=>{closeMenu();tunePick(o)},'','tune']);
     items.push([isS?`Remove ${lab} from My stations`:`Save ${lab} to My stations`,()=>{closeMenu();toggleSel(o)},'',isS]);
-    items.push(['Hide this tag',()=>{closeMenu();hideTag(k,t)},'warn'])}
+    items.push(['Hide this tag',()=>{closeMenu();hideTag(k,t)},'warn','hide'])}
   showMenu(g.label,(t?FNAME[kindOf(t)]+' · ':'')+nst(g.list.length)+' here',items)}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 let curTag=-1;
@@ -1443,21 +1448,23 @@ function renameStation(s,v){v=(v||'').trim().replace(/\s+/g,' ').slice(0,60);if(
 /* the station menu: long-press the name */
 const menu=$('menu'),menuBg=$('menuBg');
 function closeMenu(){menu.classList.remove('show');menuBg.classList.remove('show');menu.setAttribute('aria-hidden','true')}
+const mIco=k=>{const sp=el('span');sp.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[k]+'</svg>';return sp.firstChild};
+const icoFor=sv=>typeof sv==='string'?mIco(sv):saveIco(sv);
 function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
-  for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(saveIco(sv));b.onclick=fn;menu.append(b)}
+  for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
 function openMenu(){if(!tuned)return;track('menu_open',{menu:'station',...stP(tuned)});try{getSelection().removeAllRanges()}catch(e){}const s=tuned,mine=saved.some(z=>z.id===s.id);
   showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country].filter(Boolean).join(' · '));
-  const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(saveIco(sv));b.onclick=fn;menu.append(b)};
+  const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave()},'',mine);
-  item('Share',()=>{closeMenu();share(s,tunedPick())});
+  item('Share',()=>{closeMenu();share(s,tunedPick())},'','share');
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
     const row=el('div','mrow'),reset=el('button','mitem small','Reset'),ok=el('button','mitem small primary','Save');reset.type='button';
     reset.onclick=()=>{closeMenu();track('station_rename_reset',stP(s));renameStation(s,'');toast(`Name reset to ${s.orig}`)};row.append(reset,ok);f.append(el('small',null,'Rename station'),inp,row);menu.append(f);
     f.onsubmit=e=>{e.preventDefault();closeMenu();const before=s.name;track('station_rename',stP(s));renameStation(s,inp.value);sfx.save();if(s.name!==before)toast(`Renamed to ${s.name}`,()=>{renameStation(s,before)})};
-    setTimeout(()=>{inp.focus();inp.select()},50)});
-  item('Hide this station',()=>{closeMenu();hideStation(s)},'warn')}
+    setTimeout(()=>{inp.focus();inp.select()},50)},'','edit');
+  item('Hide this station',()=>{closeMenu();hideStation(s)},'warn','hide')}
 menuBg.addEventListener('click',closeMenu);
 /* share: a link that opens Welle on the station, inside the filter you're tuned to. Nothing personal travels: My stations and custom names stay here */
 const tunedPick=()=>{if(!scope||scope.kind!=='pick')return null;try{return normPick(JSON.parse(scope.key))}catch(e){return null}};
