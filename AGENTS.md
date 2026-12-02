@@ -100,7 +100,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | Element | Tap / click | Drag / swipe | Long-press / right-click | Keys |
 | --- | --- | --- | --- | --- |
 | **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
-| **Map** (`#map`) | — | The station nearest the centre tunes in; pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
+| **Map** (`#map`) | Tune to that dot (with Lock on, move the needle there) | The station nearest the centre tunes in; pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
 | **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, rename, hide | `space` |
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
