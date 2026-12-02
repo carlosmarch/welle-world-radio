@@ -158,8 +158,8 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 
 1. **Boot:** only the scale is shown, centred, with the needle drifting as if searching for a signal.
 2. When stations arrive the scale fades. The map and header drop in from above and the readout and scale rise from below (staggered by 0.08 s and 0.16 s).
-3. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It has six steps: scale, map/tags, view switch, filters, play and save, handle. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
-4. The first time something plays, the deck peeks up once (`welle.deckSeen`).
+3. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It has six steps: scale, map/tags, view switch, filters, play and save, handle. On the scale and map steps the scale, then the map, sways a little each way and settles back on the station it started from (`tourNudge()`); the stations it passes don't play, and reduced motion skips it. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
+4. The first time something plays, the deck peeks up once (`welle.deckSeen`). Finishing the tour always peeks it, a replay from Settings included, since its last step is the handle.
 
 ---
 
