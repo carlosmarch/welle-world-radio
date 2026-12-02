@@ -768,14 +768,14 @@ function flyTo(s,k,rebuild){
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;if(rebuild)rebuildBand();else syncBand()});
 }
-/* tap a dot on the map to tune it: the map glides it under the ring. a fingertip gets a wider reach than a mouse */
+/* tap a dot on the map to tune it: the needle sweeps to it and the map glides it under the ring. a fingertip gets a wider reach than a mouse */
 function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(const s of stations){const p=spot(s,P);if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=s}}return b}
 {let down=null;cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},{capture:true});
   cv.addEventListener('click',e=>{if(mode!=='map'||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;const r=cv.getBoundingClientRect(),s=dotAt(e.clientX-r.left,e.clientY-r.top);if(!s||s===(locked?peek:tuned))return;
     track('map_station_tap',{...stP(s),locked});sfx.click();haltMotion();powerUp();
-    if(locked&&tuned){const tok=++flyTok,sx=s.x+nearOff(s.x,rawX());flying=true; // locked: the needle moves, what plays stays put
-      sel.transition().duration(RM.matches?0:700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-sx*T.k,H/2-s.y*T.k).scale(T.k)).on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;autoTune();rebuildBand()})}
-    else flyTo(s,0,true)});
+    /* the needle sweeps along the scale to the dot, ticking past each bar with the chord between stations, as if you'd tapped its bar. locked, it browses and what plays stays put */
+    sel.interrupt();if(!list.includes(s))rebuildBand();const i=list.indexOf(s);if(i<0){if(scope)setScope(null);flyTo(s,0,true);return}
+    lastIdx=idxAt(pos);vel=0;target=i;kick()});
   cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;const r=cv.getBoundingClientRect();cv.style.cursor=mode==='map'&&dotAt(e.clientX-r.left,e.clientY-r.top)?'pointer':''})}
 
 /* ---------- the tuning scale ---------- */
