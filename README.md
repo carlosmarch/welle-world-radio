@@ -27,6 +27,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Search finds everything.** Under **All**, typing "germ" offers *Germany* (country) and *German* (language) to add to the filter, followed by matching stations.
 - **One filter, built a row at a time.** The filter is a short list: **Genre, Mood, Era, Topic, Language, Country** (and **Region** once a country is picked). Each row shows *Any* or the value you picked. Tap a row to open its full list, which you can search and which is sorted by how many stations each value would leave. Pick one and you're back. Use × to clear a row.
 - **Tune, save or clear from the dock.** While a filter is set, the bottom of the sheet shows **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide. Stations outside it fade on the map, and a tag under the scale (`Rock · Germany · 3 ×`) takes you back. When you reopen the sheet it shows the filter you're tuned to (**Tuned · N stations**), ready to tweak. Saved filters sit in My stations, where one tap tunes them again. Long-press one to tune, edit or remove it.
+- **Uncheck a station in My stations** to remove it. Its row stays where it was, unchecked, so you can tick it straight back, and a toast (*Removed Radio X from My stations*, or *Removed 3 stations …*) stays up with **Undo** until you leave My stations; then the unchecked rows are gone.
 - **Hide tags.** Long-press (or right-click) any value in a filter list and choose **Hide this tag**. Hidden tags and stations can be brought back in **Settings**, which also holds Appearance.
 - **Trending** sits next to Popular in the quick picks: stations whose plays are rising.
 
@@ -75,7 +76,7 @@ Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index
 - **Station params:** station_id, station_name (always the station's own name, never a custom one), country, station_tag (its first tag). In sample mode every event also carries station_source: `sample`.
 - **Map:** `globe_open` (zooming out until the map becomes a globe; zoom), `map_station_tap` (a station dot tapped on the map; station, locked)
 - **Player:** `deck_open` / `deck_close`, `scale_lock` / `scale_unlock`, `surprise_me`, `view_mode`
-- **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
+- **Saving & hiding:** `station_save` / `station_unsave` (with `via: my_stations` when it's the check in My stations), `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
 - **Sharing:** `share` (content_type: `station`, `filter` or `app`), `share_done` (method: `system` or `copy`), `share_open` (a shared link was opened; has_station, found, filter)
 - **Search & filters:** `sheet_open`, `sheet_close` (`via: swipe` when swiped away), `settings_open`, `tab_select`, `search`, `recent_search_select`, `recent_search_clear`, `select_content`, `facet_open`, `filter_add` / `filter_remove`, `filter_clear`, `filter_tune`, `tune_all`, `scope_clear`, `filter_save` / `filter_unsave`, `filter_edit`
 - **Tags graph:** `graph_tag_tap`, `graph_tag_focus`, `graph_station_tap`, `menu_open`

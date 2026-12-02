@@ -277,6 +277,10 @@ a.row{text-decoration:none;box-sizing:border-box}
 .row.sf b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin:0 8px 2px 0;vertical-align:middle}
 .frow{display:flex;align-items:center;gap:4px}
 .frow .row{flex:1}
+.sck{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:4px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;transition:background .15s,color .15s}
+@media (hover:hover){.sck:hover{background:light-dark(#e9e7e1,#2c2c2c);color:var(--ink)}} /* a touch leaves :hover stuck, so only real pointers get it */
+.sck .sv{width:22px;height:22px}
+.srow.off .row b{color:var(--mute)}
 .fv{flex:none;max-width:50%;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow.set .fv{color:var(--or);font-weight:600}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
@@ -497,6 +501,7 @@ const cv=$('map'),ctx=cv.getContext('2d'),win=cv.parentElement;
 const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}if(store.hook)store.hook(k)},hook:null};
 let W=0,H=0,dpr=1,T=d3.zoomIdentity,mask=null,stations=[],byId=new Map(),qt=null,host=API[0],sample=false;
 let tuned=null,on=false,paused=false,flying=false,userMoved=false,playTimer=0,C={};
+let ghosts=[],ghostOrder=[]; // stations unchecked in My stations, kept in the list until you leave it, and the order the list had when the first one went
 let saved=store.get('saved',[]),mode=store.get('mode','map')==='tags'?'tags':'map';
 const audio=new Audio();audio.preload='none';
 
@@ -985,11 +990,12 @@ if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDe
 
 /* ---------- saved ---------- */
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
+/* tuned to My stations: the scale follows the list as it changes */
+function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}}
 function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
   if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(tuned))}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
-  if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
-  setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
+  savedScope();setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
   track(was?'station_unsave':'station_save',stP(tuned));
   const id=tuned.id;toast(was?'Removed from My stations':'Added to My stations',()=>{if(tuned&&tuned.id===id)toggleSave()})}
 
@@ -1005,7 +1011,7 @@ function openSheet(where){ // the filter by default; the cog opens it on Setting
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(via){if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
+function closeSheet(via){endGhosts();if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe right to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    touch events, not pointer ones, so a vertical scroll or the chips' sideways scroll still belong to the browser */
@@ -1041,6 +1047,20 @@ function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''))
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
+/* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
+function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s),old=b.querySelector('.sv');if(old)old.remove();
+  const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
+  c.onclick=()=>z?unsaveRow(s):resaveRow(s);w.append(b,c);return w}
+function savedNow(id){const kb=document.activeElement&&document.activeElement.classList.contains('sck');store.set('saved',saved);savedScope();setTuned(tuned);syncSave();draw();paintBand();renderResults();
+  if(kb&&id){const f=[...results.querySelectorAll('.sck')].find(x=>x.dataset.id===id);if(f)f.focus({preventScroll:true})}} /* the list redraws: keyboard focus stays on the same check */
+const backAt=id=>{const p=ghostOrder.indexOf(id);return saved.filter(z=>ghostOrder.indexOf(z.id)<p).length}; /* where it was, among what's still saved */
+function unsaveRow(s){const i=saved.findIndex(x=>x.id===s.id);if(i<0)return;if(!ghosts.length)ghostOrder=saved.map(z=>z.id);const [z]=saved.splice(i,1);ghosts.push({z});sfx.unsave();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
+  track('station_unsave',{...stP(byId.get(s.id)||s),via:'my_stations'});savedNow(s.id);ghostToast()}
+function resaveRow(s){const g=ghosts.find(x=>x.z.id===s.id);if(!g)return;ghosts=ghosts.filter(x=>x!==g);saved.splice(backAt(g.z.id),0,g.z);sfx.save();
+  track('station_save',{...stP(byId.get(s.id)||s),via:'my_stations'});savedNow(s.id);ghostToast()}
+function ghostToast(){if(!ghosts.length)return hideToast();const n=ghosts.length;
+  toast(n===1?`Removed ${names[ghosts[0].z.id]||ghosts[0].z.name} from My stations`:`Removed ${nst(n)} from My stations`,()=>{const gs=ghosts;ghosts=[];for(const g of gs)if(!saved.some(x=>x.id===g.z.id))saved.splice(backAt(g.z.id),0,g.z);savedNow()},true)}
+function endGhosts(){if(!ghosts.length)return;ghosts=[];ghostOrder=[];hideToast()}
 /* appearance: auto follows the device; light and dark are remembered */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
 function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
@@ -1203,9 +1223,12 @@ function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.fi
   if(list.length)results.append(el('div','hint','Long-press one to hide it everywhere.'))}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
-  if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w))),st=mine().filter(hit);
+  if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w)));let all=mine();
+    if(ghosts.length){const gm=new Map(ghosts.map(g=>[g.z.id,byId.get(g.z.id)||g.z])),sm=new Map(all.map(s=>[s.id,s])),o=new Set(ghostOrder); /* unchecked rows keep their place until you leave */
+      all=[...all.filter(s=>!o.has(s.id)),...ghostOrder.map(id=>sm.get(id)||gm.get(id)).filter(Boolean)]}
+    const st=all.filter(hit),n=st.filter(s=>saved.some(z=>z.id===s.id)).length;
     if(sf.length){sec(`Saved filters · ${sf.length}`);sf.forEach(z=>results.append(selRow(z)))}
-    if(st.length){sec(`Stations · ${st.length}`);st.forEach(s=>results.append(row(s)))}
+    if(st.length){sec(`Stations · ${n}`);st.forEach(s=>results.append(srow(s)))}
     if(!sf.length&&!st.length)results.append(el('div','empty',term?'No matches.':'Nothing here yet. Long-press a station’s name (or press S) to add it, or save a filter.'));return}
   const pool=k==='popular'?stations:k==='trending'?stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend):k==='near'?nearPool():stations.filter(s=>matchSel(s,pick));
   const out=[];for(const s of pool){if(hit(s)){out.push(s);if(out.length>=100)break}}
@@ -1311,7 +1334,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
-function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
+function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
@@ -1507,9 +1530,10 @@ function applyCustom(){
   rebuildBand();draw();
 }
 let toastT=0;
-function toast(msg,undo){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,'Undo');u.onclick=()=>{sfx.click();track('undo',{message:msg});undo();t.classList.remove('show')};t.append(u)}
+function toast(msg,undo,stay){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,'Undo');u.onclick=()=>{sfx.click();track('undo',{message:msg});undo();t.classList.remove('show')};t.append(u)}
   const edge=sheetOpen?(dock.hidden?$('grip'):dock).getBoundingClientRect().top:deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
-  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4500)}
+  t.classList.add('show');clearTimeout(toastT);if(!stay)toastT=setTimeout(()=>{t.classList.remove('show');if(ghosts.length)setTimeout(ghostToast,300)},4500)} /* a passing toast gives the My stations one its place back */
+function hideToast(){clearTimeout(toastT);$('toast').classList.remove('show')}
 function hideStation(s){if(!s)return;track('station_hide',stP(s));hidden.unshift({id:s.id,name:s.orig||s.name,country:s.country});store.set('hidden',hidden);sfx.unsave();
   const wasMine=saved.findIndex(z=>z.id===s.id);let mine=null;if(wasMine>=0){mine=saved.splice(wasMine,1)[0];store.set('saved',saved)}
   haltMotion();applyCustom();autoTune();if(!tuned&&mode==='tags'&&list.length){vel=0;target=idxAt(pos);kick()}else if(!tuned){const c=viewCenter(),n=qt.find(c.x,c.y);if(n){vel=0;target=list.indexOf(n);if(target<0)target=null;kick()}}
