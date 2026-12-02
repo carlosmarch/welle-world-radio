@@ -1248,9 +1248,14 @@ function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slic
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();
   /* the dial spins to it: the station gets a bar where it falls west to east, the needle sweeps there with ticks and the chord, and the map travels along. locked, random still changes station, so it flies as before */
-  if(mode==='map'&&!locked&&list.length){if(!list.includes(s)){const c=viewCenter().x,rel=x=>x-c+nearOff(x,c);let k=list.findIndex(x=>(scope?x.x-s.x:rel(x.x)-rel(s.x))>0);if(k<0)k=list.length;list.splice(k,0,s);if(k<=pos)pos++}
-    sel.interrupt();lastIdx=idxAt(pos);vel=0;target=list.indexOf(s);reband=true;kick();return}
+  if(mode==='map'&&!locked&&list.length){
+    /* zoomed out, the map stops at its top and bottom edges, so a station far north or south can't come under the ring: zoom in just enough first */
+    const kk=Math.max(T.k,H/2/Math.max(1,s.y-BH*.02),H/2/Math.max(1,BH*.88-s.y))*1.02;
+    if(kk>T.k*1.02){const tok=++flyTok;flying=true;sel.interrupt().transition().duration(RM.matches?0:350).ease(d3.easeCubicInOut).call(zoom.scaleTo,kk).on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;rebuildBand();spinTo(s)});return}
+    spinTo(s);return}
   flyTo(s,Math.max(T.k,6),true)}
+function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCenter().x,rel=x=>x-c+nearOff(x,c);let k=list.findIndex(x=>(scope?x.x-s.x:rel(x.x)-rel(s.x))>0);if(k<0)k=list.length;list.splice(k,0,s);if(k<=pos)pos++}
+  sel.interrupt();lastIdx=idxAt(pos);vel=0;target=list.indexOf(s);reband=true;kick()}
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
