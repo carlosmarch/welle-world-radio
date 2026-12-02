@@ -221,6 +221,10 @@ a.row{text-decoration:none;box-sizing:border-box}
 .qr small{font-size:13px;color:var(--mute);text-align:center}.qr.none{padding:16px 20px}
 .row .cnt{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 .kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 13px "Inter Tight",sans-serif;color:var(--ink)}
+button.kbd{min-width:44px;height:44px;padding:0 12px;border-radius:10px;border:0;font-size:14px;cursor:pointer;box-shadow:inset 0 -3px 0 var(--line);transition:transform .08s,box-shadow .08s,background .15s}
+button.kbd:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -1px 0 var(--line);background:light-dark(#e9e7e1,#2c2c2c)}
+@media (prefers-reduced-motion:reduce){button.kbd{transition:background .15s}button.kbd:active,button.kbd.down{transform:none}}
 .row.act b{color:var(--or);font-weight:600}
 .krow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px}.krow .t{flex:1;font-size:15px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
@@ -1034,7 +1038,8 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
-  else if(e.key==='t'&&!e.target.closest('input')){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';track('theme_change',{theme:k,source:'keyboard'});store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}});
+  else if(e.key==='t'&&!e.target.closest('input'))flipTheme('keyboard')});
+function flipTheme(src){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';track('theme_change',{theme:k,source:src});store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
 const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
@@ -1304,7 +1309,21 @@ function vHiddenTags(){if(!hiddenTags.length){results.append(el('div','empty','N
   if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hiddenTags.slice())showTag(h.f,h.v);toast(`${n} tags are back`);renderResults()}))}
 const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],['Lock the station',['L']],['Tune to the needle while locked',['Enter']],['Random station',['R']],
   ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
-function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));for(const k of ks)r.append(el('span','kbd',k));results.append(r)}}
+/* each keycap is a button that does what its key does, and the real key presses it down, so the list teaches by doing */
+const KACT={'←':()=>bandStep(-1),'→':()=>bandStep(1),'Space':togglePause,'L':()=>setLock(!locked),'Enter':()=>{if(locked&&list.length)commitPeek(list[idxAt(pos)])},
+  'R':()=>{sfx.click();surprise()},'S':toggleSave,'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
+  '/':()=>{resetSheet();sfx.click();renderResults();syncExpanded();q.focus()},'T':()=>flipTheme('shortcuts'),'Esc':back};
+const kcap=e=>({' ':'Space','ArrowLeft':'←','ArrowRight':'→','Escape':'Esc','Enter':'Enter','/':'/'})[e.key]||(e.key.length===1?e.key.toUpperCase():null);
+function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));
+  for(const k of ks){const b=el('button','kbd',k);b.type='button';b.dataset.k=k;b.setAttribute('aria-label',l+' ('+k+')');
+    b.onclick=()=>{track('shortcut_tap',{key:k,action:l});KACT[k]()};r.append(b)}results.append(r)}}
+const kdown=k=>[...results.querySelectorAll('.kbd')].find(b=>b.dataset.k===k);
+document.addEventListener('keydown',e=>{if(!sheetOpen||view().v!=='keys'||e.metaKey||e.ctrlKey||e.altKey)return;const k=kcap(e),b=k&&kdown(k);if(!b)return;
+  if((k==='Space'||k==='Enter')&&e.target.closest('.kbd'))return; /* a focused keycap: Space or Enter presses that one */
+  b.classList.add('down');if(k==='Esc'||k==='T')return; /* those two already work with the sheet open */
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||k==='←'||k==='→'){track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:KEYS[e.key.length===1?e.key.toLowerCase():e.key]||'tune'});KACT[k]()}},true);
+document.addEventListener('keyup',e=>{const k=kcap(e),b=k&&kdown(k);if(b)b.classList.remove('down')});
+addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'))b.classList.remove('down')});
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;

@@ -113,6 +113,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
 | **List rows** | Open or choose | Scroll | Hide this tag / station options | — |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
+| **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
 | **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
