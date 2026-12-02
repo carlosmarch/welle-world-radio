@@ -128,6 +128,15 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 .sys .ripple i{position:absolute;width:14px;height:14px;border-radius:50%;border:1.2px solid var(--or);animation:ripple 2.7s cubic-bezier(.2,.6,.3,1) infinite}
 .sys .ripple i:nth-child(2){animation-delay:.9s}.sys .ripple i:nth-child(3){animation-delay:1.8s}
 .sys .ripple b{width:14px;height:14px;border-radius:50%;background:var(--or);box-shadow:0 0 0 10px color-mix(in srgb,var(--or) 14%,transparent)}
+.sys .moments{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sys .moment{border:1px solid var(--line);border-radius:20px;padding:12px 12px 18px;display:grid;grid-template-rows:148px auto;gap:14px;margin:0}
+.sys .moment .ms{display:grid;place-items:center;border-radius:14px;background:var(--sunk);overflow:hidden;position:relative}
+.sys .moment .ms.grille{background:radial-gradient(circle,var(--land) 1.3px,transparent 1.8px) 50% 50%/11px 11px,var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.sys .moment figcaption{padding:0 6px;display:grid;gap:4px;font-size:13px;line-height:1.45;color:var(--mute)}.sys .moment figcaption b{font-size:15px;font-weight:600;color:var(--ink)}
+.sys .moment button.ms{border:0;font:inherit;color:inherit;cursor:pointer;width:100%;height:100%}
+.sys .ripple.wave i{border-width:1.6px;animation-name:sysWave;animation-duration:2.4s}.sys .ripple.wave i:nth-child(2){animation-delay:.6s}
+@keyframes sysWave{0%{transform:scale(1);opacity:.7}100%{transform:scale(9);opacity:0}}
+.sys .qr .code.demo svg{fill:currentColor}
 @media(prefers-reduced-motion:reduce){.sys .ripple i,.sys .chname .ch{animation:none}.sys .curve .ball{transition:none!important}}
 .sys footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 .sys footer a{color:var(--ink)}
@@ -215,6 +224,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>My stations</b></td><td>favourites, library, likes</td><td>Saved stations and saved filters</td></tr>
     <tr><td><b>lock</b></td><td>pin, hold</td><td>Keep what's playing while the needle browses</td></tr>
     <tr><td><b>hide</b> / <b>is back</b></td><td>block, delete, restore</td><td>Keep a station or tag out of the lists, and bring it back</td></tr>
+    <tr><td><b>sync</b> / <b>pair</b></td><td>account, cloud, backup, invite</td><td>Keep My stations the same on your own devices, and add a device with its pairing link</td></tr>
     <tr><td><b>tag</b></td><td>category, label</td><td>A genre, mood, era, topic, language or place</td></tr>
   </table></div>
   <h3>Toasts, live</h3>
@@ -222,7 +232,11 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <div class="toast"><span>Added to My stations</span><button>Undo</button></div>
     <div class="toast"><span>Hidden Deep House</span><button>Undo</button></div>
     <div class="toast"><span>Station locked · browse the scale freely</span></div>
+    <div class="toast"><span>Synced with your iPhone · 12 stations added</span><button>Undo</button></div>
+    <div class="toast"><span>Radio X added on your iPhone</span></div>
+    <div class="toast"><span>Synced from your Mac · 2 stations added · 1 hidden</span></div>
   </div>
+  <p class="note">A sync toast says what came in and from which device: one change by name, several summed up.</p>
 </section>
 
 <!-- ============ COLOUR ============ -->
@@ -378,6 +392,22 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <div class="seg"><button aria-pressed="true">Auto</button><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button></div>
   </div>
 
+  <h3>Sync · <code>.qr .tune.sbig .row.drow</code></h3>
+  <div class="stage col" style="max-width:460px">
+    <div class="results">
+      <div class="qr"><div class="code demo" id="qrDemo" role="img" aria-label="An example QR code"></div><small>Scan with the camera on your other device to add it</small></div>
+      <button class="tune sbig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Send pairing link</button>
+      <div class="sec">Devices · 2</div>
+      <div class="row drow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span class="t"><b>iPhone · this device</b><small>Safari · synced just now</small></span></div>
+      <div class="row drow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><span class="t"><b>Mac</b><small>Chrome · seen 3 min ago</small></span></div>
+      <button class="row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="t"><b>Add a device</b><small>Show the pairing code again</small></span><span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+      <div class="sec">This device</div>
+      <button class="row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/></svg><span class="t"><b>Stop syncing on this device</b><small>Your stations stay here. Other devices keep syncing.</small></span></button>
+      <button class="row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/></svg><span class="t"><b>Start over</b><small>A new code · every device pairs again</small></span></button>
+    </div>
+  </div>
+  <p class="note">The QR code is always dark on white, in both themes, because not every camera reads an inverted code. Devices are rows that inform rather than act, so they have no hover. The pairing link is the one orange action.</p>
+
   <h3>Menu · <code>.menu .mitem</code> (long-press)</h3>
   <div class="stage sunk">
     <div class="menu show"><div class="mhead"><b>Folk 104.3 FM</b><small>Lyon · France</small></div>
@@ -410,30 +440,45 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <div class="grid">
     <div class="card"><h4>One control</h4><p>Changing the scale or the map always changes the station. The map, tags and search all move the needle.</p></div>
     <div class="card"><h4>Physics</h4><p>Drag, flick and settle. Momentum, a snap at rest, a tick as each bar passes, and bars that grow while held.</p></div>
-    <div class="card"><h4>Three ways in</h4><p>A gesture, a visible button and a key. A long-press also works as a right-click.</p></div>
-    <div class="card"><h4>Undo, not confirm</h4><p>Hide, remove and rename apply at once, with Undo in the toast. Hidden things come back in Settings.</p></div>
+    <div class="card"><h4>Three ways in</h4><p>A gesture, a visible button and a key. A long-press also works as a right-click, and every key has a cap you can press in Keyboard shortcuts.</p></div>
+    <div class="card"><h4>Undo, not confirm</h4><p>Hide, remove and rename apply at once, with Undo in the toast. An unchecked station stays in My stations until you leave. Hidden things come back in Settings.</p></div>
     <div class="card"><h4>Sound by consent</h4><p>Audio waits for a gesture. Between stations a soft chord plays, never static.</p></div>
     <div class="card"><h4>An app, not a page</h4><p>Nothing selects or shows a callout on long-press, except fields.</p></div>
   </div>
   <h3>Gestures and keys</h3>
   <div class="tw"><table>
     <tr><th>Element</th><th>Tap</th><th>Drag · swipe</th><th>Long-press</th><th>Keys</th></tr>
-    <tr><td><b>Scale</b></td><td>Tune to that bar</td><td>Tune, flick for momentum</td><td>—</td><td><kbd>←</kbd><kbd>→</kbd></td></tr>
-    <tr><td><b>Map</b></td><td>—</td><td>Nearest to centre tunes in · pinch to zoom</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Scale</b></td><td>Tune to that bar</td><td>Tune, flick for momentum; bars grow while held</td><td>—</td><td><kbd>←</kbd><kbd>→</kbd></td></tr>
+    <tr><td><b>Map</b></td><td>Tune to that dot (with Lock on, only the needle moves)</td><td>Nearest to centre tunes in, the scale slides along · pinch or scroll out for the globe</td><td>—</td><td>—</td></tr>
     <tr><td><b>Station name</b></td><td>Pause · resume</td><td>Swipe up opens the deck</td><td>Save · share · rename · hide</td><td><kbd>space</kbd></td></tr>
     <tr><td><b>⊕ Save</b></td><td>Toggle My stations</td><td>—</td><td>—</td><td><kbd>S</kbd></td></tr>
+    <tr><td><b>Play</b></td><td>Play · pause</td><td>—</td><td>—</td><td><kbd>space</kbd></td></tr>
     <tr><td><b>Handle</b></td><td>Open · close the deck</td><td>Slide up · down</td><td>—</td><td>—</td></tr>
-    <tr><td><b>Deck</b></td><td>Random · prev · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
+    <tr><td><b>Deck</b></td><td>Random · previous · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Tags</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
     <tr><td><b>Tag node</b></td><td>Sweep the dial to it</td><td>Move it</td><td>Play · tune only · save · hide</td><td>—</td></tr>
-    <tr><td><b>Filters</b></td><td>Open the sheet</td><td>—</td><td>Rows: hide this tag</td><td><kbd>/</kbd></td></tr>
-    <tr><td><b>Anywhere</b></td><td colspan="3">Hide the station · switch light and dark · back one level, then close</td><td><kbd>H</kbd><kbd>T</kbd><kbd>Esc</kbd></td></tr>
+    <tr><td><b>Filters</b></td><td>Open the sheet</td><td>Phones: swipe right to close</td><td>Rows: hide this tag</td><td><kbd>/</kbd></td></tr>
+    <tr><td><b>Check in My stations</b></td><td>Remove · add back; the row stays, with Undo until you leave</td><td>—</td><td>—</td><td><kbd>Tab</kbd><kbd>space</kbd></td></tr>
+    <tr><td><b>Keycap in Keyboard shortcuts</b></td><td>Does what that key does</td><td>—</td><td>—</td><td>The real key presses the cap</td></tr>
+    <tr><td><b>Anywhere</b></td><td colspan="3">Hide the station · share it · switch light and dark · back one level, then close</td><td><kbd>H</kbd><kbd>C</kbd><kbd>T</kbd><kbd>Esc</kbd></td></tr>
+  </table></div>
+  <h3>Sync between devices</h3>
+  <p class="note" style="margin-top:0">Settings → Sync. No account: a random code pairs your own devices, and everything is encrypted in the browser with a key made from it. The sync service only keeps scrambled data it can't read.</p>
+  <div class="tw"><table>
+    <tr><th>Moment</th><th>What happens</th><th>Says</th></tr>
+    <tr><td><b>Turn on</b></td><td>Makes the code and shows a QR code and the one orange <b>Send pairing link</b> (<b>Copy</b> on desktop)</td><td>Turn on sync</td></tr>
+    <tr><td><b>Pair</b></td><td>Scan or open the link on the other device: it merges, and holds its first write for 5 s so Undo can leave cleanly</td><td>Synced with your iPhone · 12 stations added · Undo</td></tr>
+    <tr><td><b>Change</b></td><td>A save, removal, rename or hide reaches the other devices within a minute while Welle is open</td><td>Radio X added on your iPhone</td></tr>
+    <tr><td><b>Devices</b></td><td>A row per device with when it was last seen; <b>Add a device</b> shows the code again</td><td>iPhone · this device · synced just now</td></tr>
+    <tr><td><b>Stop</b></td><td>This device leaves, keeps its stations, and the rest keep syncing</td><td>Stop syncing on this device · Undo</td></tr>
+    <tr><td><b>Start over</b></td><td>A new code: a lost device stops syncing and the others pair again</td><td>Start over</td></tr>
+    <tr><td><b>Just once</b></td><td>A QR code or link that adds what's missing on the other device, with nothing kept in sync</td><td>Send a one-time copy</td></tr>
   </table></div>
   <h3>Feedback</h3>
   <div class="tw"><table>
     <tr><th>Layer</th><th>Use</th></tr>
     <tr><td><b>LED</b></td><td>Grey when idle, pulsing orange while loading, glowing orange while playing</td></tr>
-    <tr><td><b>Toast</b></td><td>One line and at most one orange text button (Undo). Leaves after 4.5 s.</td></tr>
+    <tr><td><b>Toast</b></td><td>One line and at most one orange text button (Undo). Leaves after 4.5 s, except after unchecking in My stations, where it stays until you leave the list.</td></tr>
     <tr><td><b>Haptics</b></td><td>A short 8–12 ms vibration when saving and when a menu opens</td></tr>
     <tr><td><b>Sound</b></td><td>Tiny mechanical clicks and ticks (see Sound)</td></tr>
     <tr><td><b>Media Session</b></td><td>Lock screen, Control Center and headphones show the station and move along the scale</td></tr>
@@ -451,11 +496,11 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   </div>
   <button class="hbtn replay" id="replay" style="margin-top:16px">Play again</button>
   <h3>Signature moments</h3>
-  <div class="stage">
-    <span class="lbl"><span class="chname" id="chname">Radio Nova</span>name rises letter by letter</span>
-    <span class="lbl"><span class="ripple"><i></i><i></i><i></i><b></b></span>the tuned tag sends out ripples</span>
-    <span class="lbl"><span class="ripple"><i></i><i></i><b></b></span>play sends two rings through the map grille, close to the station: dots bunch, swell and settle; pause draws one back in</span>
-    <span class="lbl"><button class="sbtn" id="burstBtn" style="width:56px;height:56px"><span class="sv" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button>tap: save bursts orange</span>
+  <div class="moments">
+    <figure class="moment"><button class="ms" id="chReplay" aria-label="Play the name again"><span class="chname" id="chname">Radio Nova</span></button><figcaption><b>Name</b>The station name rises in letter by letter. Tap to replay.</figcaption></figure>
+    <figure class="moment"><div class="ms"><span class="ripple"><i></i><i></i><i></i><b></b></span></div><figcaption><b>Tuned tag</b>The tag you're tuned to sends out orange ripples.</figcaption></figure>
+    <figure class="moment"><div class="ms grille"><span class="ripple wave"><i></i><i></i><b></b></span></div><figcaption><b>Play</b>Two rings travel through the grille: dots bunch, swell and settle. Pause draws one back in.</figcaption></figure>
+    <figure class="moment"><div class="ms"><button class="sbtn" id="burstBtn" aria-label="Save" style="width:56px;height:56px"><span class="sv" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button></div><figcaption><b>Save</b>Saving bursts orange dots out of the button. Tap it.</figcaption></figure>
   </div>
 </section>
 
@@ -540,7 +585,11 @@ function drawBand(host,n,meta){if(!host)return;const W=1000,H=96,mid=(n-1)/2;let
 function runCurves(){document.querySelectorAll('.curve').forEach(c=>{const b=c.querySelector('.ball');c.classList.remove('go');b.style.transition='none';void b.offsetWidth;
   b.style.transition=`left ${c.dataset.d*2.2}s ${c.dataset.e}`;requestAnimationFrame(()=>c.classList.add('go'))});
   const el=$('chname'),txt='Radio Nova';el.textContent='';[...txt].forEach((ch,i)=>{const sp=document.createElement('span');sp.className='ch';sp.style.setProperty('--d',i*28+'ms');sp.textContent=ch;el.appendChild(sp)})}
-$('replay').onclick=runCurves;
+/* an example QR code for the sync specimen: finder squares and a fixed pattern, an illustration that scans as nothing */
+(()=>{const n=25,m=n+8,f=(r,c)=>[[0,0],[0,n-7],[n-7,0]].find(([y,x])=>r>=y&&r<y+7&&c>=x&&c<x+7);let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const q=f(r,c);let on;if(q){const y=r-q[0],x=c-q[1];on=y===0||y===6||x===0||x===6||(y>1&&y<5&&x>1&&x<5)}else if(r<8&&(c<8||c>n-9)||r>n-9&&c<8)on=false;else on=((r*31+c*17+r*c*7)%11)<5;if(on)d+=`M${c+4} ${r+4}h1v1h-1z`}
+  $('qrDemo').innerHTML=`<svg viewBox="0 0 ${m} ${m}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`})();
+$('replay').onclick=$('chReplay').onclick=runCurves;
 new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){runCurves();o.disconnect()}}).observe($('curves'));
 
 /* save burst, as in the app */
