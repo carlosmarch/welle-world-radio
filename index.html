@@ -681,10 +681,11 @@ function paint(){
 
 /* ---------- tuning & playback ---------- */
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
+const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
 function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
-  const c=viewCenter(),s=qt.find(c.x,c.y,TUNE_R/T.k)||null;
+  const c=viewCenter(),s=findQt().find(c.x,c.y,TUNE_R/T.k)||null;
   if(locked&&tuned){if(s!==peek){peek=s;if(s&&!list.includes(s))rebuildBand();syncBand();clearTimeout(lockFlashT);refreshMeta()}return} // locked: the map moves the needle like the scale does, and what plays only changes on Tune, next/previous or random
-  if(mapDragging&&on){const n=qt.find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
+  if(mapDragging&&on){const n=findQt().find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
 function setTuned(s){syncUrl();
@@ -854,7 +855,7 @@ function posAtCentre(){const n=list.length;if(!n)return 0;const c=scope?viewCent
   if(r(0)>=0)return 0;if(r(n-1)<=0)return n-1;let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(r(m)<=0)lo=m;else hi=m}const a=r(lo),b=r(hi);return lo+(b>a?-a/(b-a):0)}
 function followMap(){if(mode!=='map'||anim||drag||!stations.length)return;if(!scope)rebuildBand(true);if(!list.length){paintBand();return}pos=posAtCentre();
   const s=list[idxAt(pos)];if(s!==fm.s){if(fm.s&&fm.k===T.k)sfx.tick(1-(s.rank||0)/(stations.length||1));fm.s=s}paintBand()} // ticks only for a pan: a pinch reshuffles the bars
-function settleMap(){fm.s=null;if(mode!=='map'||anim||drag||Math.abs(T.k-fm.k)>1e-6)return;const a=anchor(),i=a?list.indexOf(a):-1;if(i<0)return;pos=posAtCentre();lastIdx=idxAt(pos);vel=0;target=i;kick()} // a pan lets go onto its station; a zoom stays where it was put
+function settleMap(){fm.s=null;if(mode!=='map'||anim||drag||Math.abs(T.k-fm.k)>1e-6)return;pos=posAtCentre();const a=anchor();let i=a?list.indexOf(a):-1;lastIdx=i<0?-1:idxAt(pos);if(i<0){const c=viewCenter();i=list.indexOf(findQt().find(c.x,c.y));if(i<0)i=idxAt(pos)}vel=0;target=i;kick()} // a pan lets go onto its station, or, when it ends between stations, the nearest one; a zoom stays where it was put
 let reband=false;
 function kick(){if(!anim&&list.length){win.classList.add('sliding');lastT=performance.now();anim=requestAnimationFrame(loop)}}
 function haltMotion(){win.classList.remove('sliding');staticOff();if(anim)cancelAnimationFrame(anim);anim=0;vel=0;target=null;cam=null}
@@ -1027,7 +1028,7 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   if(kind==='pick'){let o={};try{o=JSON.parse(key)}catch(e){}return stations.filter(s=>matchSel(s,o))}
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label){
-  if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
+  if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st,qt:d3.quadtree(st,s=>s.x,s=>s.y)}}
   $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
   haltMotion();rebuildBand();draw();syncUrl();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
