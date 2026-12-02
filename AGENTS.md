@@ -77,7 +77,7 @@ The interface is in English. Write every string to these rules:
 5. **Use the middle dot `·` as the separator** in metadata and compound messages: `Auvergne-Rhône-Alpes · France · AAC 64 kbps`, `Rock · Germany · 3 ×`, `Tuned to X · still locked`.
 6. **Use the multiplication sign `×` to clear or close** and the ellipsis character `…` (not `...`). Write "Sample stations · generated sound", not "Demo mode!".
 7. **No exclamation marks, emoji, jargon or blame.** For errors, state the fact and the way forward.
-8. **Toasts** are a single short line, sometimes with one orange text button (usually **Undo**), and dismiss themselves after 4.5 s.
+8. **Toasts** are a single short line, sometimes with one orange text button (usually **Undo**), and dismiss themselves after 4.5 s. The one exception stays: unchecking in My stations keeps its toast until you leave the list (`toast(msg, undo, true)`, `hideToast()`).
 9. **Accessibility text is real copy.** Every icon button has an `aria-label` that says what it does ("Lock the station: browse the scale without changing what plays"). Add the keyboard shortcut in `title` where there is one ("Random station (R)").
 10. **Tag values are title-cased for display** ("Deep House"), except countries and regions, which are shown as written (`PLAIN`).
 11. **Code comments follow the same voice:** lowercase, explain *why* in a sentence, e.g. `/* an app, not a page: a long press never selects text … */`. Keep them.
@@ -112,6 +112,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
 | **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
 | **List rows** | Open or choose | Scroll | Hide this tag / station options | — |
+| **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
