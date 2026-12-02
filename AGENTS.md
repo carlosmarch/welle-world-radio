@@ -28,7 +28,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | PWA | `manifest.webmanifest` plus icons. It installs as a standalone app, and iOS safe areas are handled. |
 | Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
 | Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
-| Sync service | Optional. `sync/` is a Cloudflare Worker with one Durable Object per sync group (`npx wrangler deploy`). The app finds it through `window.SYNC_API` in `<head>`; empty hides live sync. |
+| Sync service | `sync/` is a Cloudflare Worker with one Durable Object per sync group, live at `https://welle-sync.carlosmarchinfo.workers.dev` (§10). The app finds it through `window.SYNC_API` in `<head>`; empty hides live sync. |
 
 ### Files
 
@@ -287,3 +287,15 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 - Does it work by touch, mouse and keyboard, in light and dark, with reduced motion?
 - Is it reversible without a confirm dialog?
 - Is orange still only used for the one live or chosen thing?
+
+---
+
+## 10. Deployment and operations
+
+- **The site** is `https://welle-radio.netlify.app`. Netlify deploys `main` on its own, usually within 2–3 minutes of a merge. To confirm, fetch the page and look for your change, e.g. `curl -s https://welle-radio.netlify.app/ | grep SYNC_API`.
+- **The sync worker** is `welle-sync` on the owner's Cloudflare account (free plan), at `https://welle-sync.carlosmarchinfo.workers.dev`. `ALLOW_ORIGIN` in `sync/wrangler.toml` lets only `https://welle-radio.netlify.app` call it. It uses no zone or custom domain.
+- **Merging doesn't deploy the worker.** After changing `sync/`, run `npx wrangler deploy` in `sync/` yourself. Deploy the worker before merging app code that depends on it, and keep its API (`GET`/`POST`/`DELETE /v1/<id>`, `{v,d}`, `{gone:true}`) backward compatible: installed apps keep running old code.
+- **Cloudflare access from a cloud session:** the API token is a network secret on the session's environment for `api.cloudflare.com`, and the proxy adds it to every request. Wrangler still wants a variable, so run it with a placeholder: `CLOUDFLARE_API_TOKEN=proxy-injected npx wrangler deploy`. Check access first with `curl -s https://api.cloudflare.com/client/v4/user/tokens/verify`. The token comes from the *Edit Cloudflare Workers* template with the zone policy removed. Never put a token in the repo or the chat.
+- **Testing sync locally:** the live worker refuses other origins, so run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and set `window.SYNC_API='http://127.0.0.1:8787'` before the page loads (a Playwright `addInitScript`). Its local state lives in `sync/.wrangler/`, which is ignored.
+- **Testing against the live worker:** open `https://welle-radio.netlify.app/` in Playwright and answer its requests from the local files with `context.route()`, so the page has the real origin and CORS behaves as in production. Use two contexts (one with an iPhone user agent) to pair, then check that adds, removals, simultaneous edits, Start over and Stop syncing reach the other device.
+- **Git:** work on a branch, open a PR and squash-merge it. Don't force-push; if a branch was already squash-merged, merge its old history in with `git merge -s ours` instead.
