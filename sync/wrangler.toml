@@ -5,7 +5,7 @@ compatibility_date = "2025-01-01"
 
 [vars]
 # the sites allowed to call it, comma-separated; "*" allows any (the data is encrypted either way)
-ALLOW_ORIGIN = "*"
+ALLOW_ORIGIN = "https://welle-radio.netlify.app"
 
 [[durable_objects.bindings]]
 name = "BOX"
