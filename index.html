@@ -208,6 +208,8 @@ a.row{text-decoration:none;box-sizing:border-box}
 .qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
 .qr .code.dense{width:min(360px,100%)}
 .qr svg{display:block;width:100%;height:100%;fill:currentColor}
+.tune.sbig{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 8px);margin:12px 4px 4px}.tune.sbig:hover{background:#e0501a}
+.tune.sbig svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .slist{margin:4px 4px 0;padding:4px 16px;border-radius:16px;background:var(--sunk)}
 .slist div{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;font-variant-numeric:tabular-nums}.slist div+div{border-top:1px solid var(--line)}
 .slist svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1567,7 +1569,6 @@ async function unpackSync(t){const b=b64u.dec(t.slice(1)),d=JSON.parse(new TextD
   if(d&&d.v===1)return {s:arr(d.saved).map(z=>z&&z.id),old:new Map(arr(d.saved).concat(arr(d.hidden)).filter(z=>z&&z.id).map(z=>[z.id,z])),f:arr(d.sels),n:d.names,h:arr(d.hidden).map(z=>z&&z.id),t:arr(d.htags).map(h=>h&&[h.f,h.v])}; /* the first links carried whole stations */
   if(d&&d.v===2)return {...d,old:new Map()};throw 0}
 const syncUrlNow=async()=>location.origin+location.pathname+'#sync='+await packSync();
-const syncWhat=()=>[nst(saved.length),sels.length&&`${sels.length} filter${sels.length===1?'':'s'}`].filter(Boolean).join(' · ');
 async function shareSync(){sfx.click();const url=await syncUrlNow(),p={stations:saved.length,filters:sels.length};track('sync_link',p);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync link',text:'Open on your other device to add My stations to Welle there\n'+url});track('sync_link_done',{...p,method:'system'})}catch(e){}return}
   try{await navigator.clipboard.writeText(url);track('sync_link_done',{...p,method:'copy'});toast('Sync link copied · open it on your other device')}catch(e){toast('Couldn’t copy the sync link. Try again')}}
@@ -1581,7 +1582,7 @@ function vSync(){if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.len
     if(!box.isConnected)return;const n=q.getModuleCount(),m=n+8;if(n>137){box.classList.add('none');code.remove();cap.textContent='Too many stations for a QR code. Send the link instead';track('sync_qr',{ok:false,reason:'too_long'});return} /* denser than that, phone cameras struggle */
     code.classList.toggle('dense',n>61);let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
     code.innerHTML=`<svg viewBox="0 0 ${m} ${m}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;track('sync_qr',{ok:true,size:n})})();
-  const coarse=matchMedia('(pointer:coarse)').matches,r=icoRow('button','share',coarse?'Send link':'Copy link',syncWhat());r.onclick=shareSync;results.append(r);
+  const coarse=matchMedia('(pointer:coarse)').matches,r=el('button','tune sbig');r.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.share+'</svg>';r.append(coarse?'Send link':'Copy link');r.onclick=shareSync;results.append(r); /* the one orange action on this screen */
   sec('What’s synced');const li=el('div','slist'),nn=Object.keys(names).length,pl=(n,a,b)=>`${n} ${n===1?a:b}`;
   for(const [n,a,b] of [[saved.length,'saved station','saved stations'],[sels.length,'saved filter','saved filters'],[nn,'custom name','custom names'],[hidden.length,'hidden station','hidden stations'],[hiddenTags.length,'hidden tag','hidden tags']]){if(!n)continue;
     const d=el('div');d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';d.append(el('span',null,pl(n,a,b)));li.append(d)}
