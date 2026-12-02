@@ -19,7 +19,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | | |
 | --- | --- |
 | App | **One static file**, `index.html`: markup, `<style>` and `<script>` inline. No build step, no framework, no package manager. |
-| Libraries | [d3 7.9.0](https://d3js.org/) from cdnjs for the map projection, zoom and tag graph. That is the only dependency. |
+| Libraries | [d3 7.9.0](https://d3js.org/) from cdnjs for the map projection, zoom and tag graph. [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), also from cdnjs, loads only when the sync screen opens. |
 | Font | **Inter Tight** 400/500/600 from Google Fonts, falling back to Helvetica and Arial. |
 | Data | [Radio Browser](https://www.radio-browser.info/) API (mirrors `de1`, `fi1`, `at1`): about 8,000 of the most-played stations that have coordinates. Coastlines come from Natural Earth `ne_110m_land` via jsDelivr. |
 | Audio | `<audio>` for streams. The Web Audio API handles interface sounds, the between-stations chord and the generated sound of demo stations. |
@@ -121,7 +121,7 @@ Share (station menu, saved-filter menu, `C`, and Settings → Share, which also 
 
 ### Sync
 
-The one exception is the **sync link** (Settings → Sync → *Send to another device*, `shareSync()`), which moves personal state between a person's own devices without a backend. It packs `saved`, `sels` (picks only), `names`, `hidden` and `htags` as JSON, deflates it (`CompressionStream`, plain JSON where missing) and puts it base64url-encoded after `#sync=`, so it never reaches a server or GA. Opening it (`openSync()`, also on `hashchange`) clears the hash at once, merges by id or key without overwriting local values, offers **Undo**, skips the automatic tour, and fetches saved stations missing from this device's list. Bump `v` in the payload if its shape changes, and keep reading older versions.
+The one exception is the **sync link** (Settings → Sync → *Send to another device*, a screen in `SETV` drawn by `vSync()`: a QR code plus a Copy/Send link row through `shareSync()`), which moves personal state between a person's own devices without a backend. The QR code comes from [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), loaded from cdnjs only when that screen opens (`loadQR()`), and is drawn dark on white in both themes because not every camera reads an inverted code. The payload (`v:2`) holds saved and hidden stations as ids only, to keep the code scannable; the receiving device looks them up with `fetchStations()` (Radio Browser `byuuid`, a hundred per request). It packs saved ids, `sels` (picks only), `names`, hidden ids and `htags` as JSON, deflates it (`CompressionStream`, plain JSON where missing) and puts it base64url-encoded after `#sync=`, so it never reaches a server or GA. Opening it (`openSync()`, also on `hashchange`) clears the hash at once, merges by id or key without overwriting local values, offers **Undo**, skips the automatic tour, and fetches saved stations missing from this device's list. Bump `v` in the payload if its shape changes, and keep reading older versions (`unpackSync()` still reads `v:1`, which carried whole stations).
 
 ### Lock
 

@@ -204,6 +204,11 @@ a.row{text-decoration:none;box-sizing:border-box}
 .about b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .about small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
 .about small i{font-style:normal;color:var(--ink)}
+.qr{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 4px 4px;padding:20px;border-radius:20px;background:var(--sunk)}
+.qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
+.qr .code.dense{width:min(360px,100%)}
+.qr svg{display:block;width:100%;height:100%;fill:currentColor}
+.qr small{font-size:13px;color:var(--mute);text-align:center}.qr.none{padding:16px 20px}
 .row .cnt{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 .kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 13px "Inter Tight",sans-serif;color:var(--ink)}
 .row.act b{color:var(--or);font-weight:600}
@@ -968,8 +973,9 @@ function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false')
 if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
 /* ---------- saved ---------- */
+const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
 function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
-  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift({id:tuned.id,name:tuned.name,country:tuned.country,state:tuned.state,url:tuned.url,x:tuned.x,y:tuned.y,lat:tuned.lat,lon:tuned.lon})}
+  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(tuned))}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}
   setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
@@ -1121,7 +1127,7 @@ const view=()=>nav[nav.length-1];
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
-const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts'}; // settings and the screens it opens: no search box
+const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Send to another device'}; // settings and the screens it opens: no search box
 const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Find stations';
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
@@ -1240,7 +1246,7 @@ function vSettings(){
   const sw=icoRow('button','share','Share Welle','Send someone the whole radio');sw.onclick=()=>share();results.append(sw);
   sec('Sync');
   if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
-  else{const sy=icoRow('button','sync','Send to another device',`${nst(saved.length)}${sels.length?` · ${sels.length} filter${sels.length===1?'':'s'}`:''} · a private sync link`);sy.onclick=()=>shareSync();results.append(sy)}
+  else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'sync'});push({v:'sync'})};results.append(sy)}
   sec('Help');
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
@@ -1289,7 +1295,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
-  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else vHome(term);
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else vHome(term);
   renderDock();results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
@@ -1540,38 +1546,59 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
   if(shown){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
-async function fetchStation(id){
-  for(const h of [host,...API.filter(x=>x!==host)]){try{const r=await fetch(h+'/json/stations/byuuid/'+encodeURIComponent(id));if(!r.ok)continue;
-    const s=(await r.json())[0];if(!s)return null;const o=fromApi(s,location.protocol==='https:');if(!o)return null;
-    if(byId.get(o.id))return byId.get(o.id);allStations.push({...o,orig:o.name,rank:allStations.length,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});applyCustom();return byId.get(o.id)}catch(e){}}
-  return null}
-/* sync: My stations, saved filters, custom names and hidden items packed into one private link. it rides after the #, so it never reaches a server or analytics. opening it merges, never overwrites */
+async function fetchStation(id){return (await fetchStations([id]))[0]||null}
+/* stations this device didn't load, looked up by id in one request per hundred */
+async function fetchStations(ids){const miss=[...new Set(ids)].filter(id=>!byId.get(id));let add=0;
+  if(!sample)for(let i=0;i<miss.length;i+=100){const part=miss.slice(i,i+100);
+    for(const h of [host,...API.filter(x=>x!==host)]){try{const r=await fetch(h+'/json/stations/byuuid?uuids='+part.map(encodeURIComponent).join(','));if(!r.ok)continue;
+      for(const s of await r.json()){const o=fromApi(s,location.protocol==='https:');if(o&&!byId.get(o.id)&&!allStations.some(z=>z.id===o.id)){allStations.push({...o,orig:o.name,rank:allStations.length,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});add++}}break}catch(e){}}}
+  if(add)applyCustom();return ids.map(id=>byId.get(id)).filter(Boolean)}
+/* sync: My stations, saved filters, custom names and hidden items packed into one private link. it rides after the #, so it never reaches a server or analytics. opening it merges, never overwrites.
+   stations travel as ids only, so the link stays short enough for a QR code; the other device looks them up */
 const b64u={enc:b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec:t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
 const pipe=async(b,T)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
-async function packSync(){const b=new TextEncoder().encode(JSON.stringify({v:1,saved,sels:sels.map(z=>z.pick),names,hidden,htags:hiddenTags}));
+async function packSync(){const b=new TextEncoder().encode(JSON.stringify({v:2,s:saved.map(z=>z.id),f:sels.map(z=>z.pick),n:names,h:hidden.map(h=>h.id),t:hiddenTags.map(h=>[h.f,h.v])}));
   try{return 'z'+b64u.enc(await pipe(b,CompressionStream))}catch(e){return 'j'+b64u.enc(b)}} /* no CompressionStream: plain, just longer */
-async function unpackSync(t){const b=b64u.dec(t.slice(1));return JSON.parse(new TextDecoder().decode(t[0]==='z'?await pipe(b,DecompressionStream):b))}
-async function shareSync(){sfx.click();const url=location.origin+location.pathname+'#sync='+await packSync(),p={stations:saved.length,filters:sels.length};track('sync_link',p);
+async function unpackSync(t){const b=b64u.dec(t.slice(1)),d=JSON.parse(new TextDecoder().decode(t[0]==='z'?await pipe(b,DecompressionStream):b));
+  if(d&&d.v===1)return {s:arr(d.saved).map(z=>z&&z.id),old:new Map(arr(d.saved).concat(arr(d.hidden)).filter(z=>z&&z.id).map(z=>[z.id,z])),f:arr(d.sels),n:d.names,h:arr(d.hidden).map(z=>z&&z.id),t:arr(d.htags).map(h=>h&&[h.f,h.v])}; /* the first links carried whole stations */
+  if(d&&d.v===2)return {...d,old:new Map()};throw 0}
+const syncUrlNow=async()=>location.origin+location.pathname+'#sync='+await packSync();
+const syncWhat=()=>[nst(saved.length),sels.length&&`${sels.length} filter${sels.length===1?'':'s'}`].filter(Boolean).join(' · ');
+async function shareSync(){sfx.click();const url=await syncUrlNow(),p={stations:saved.length,filters:sels.length};track('sync_link',p);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync link',text:'Open on your other device to add My stations to Welle there\n'+url});track('sync_link_done',{...p,method:'system'})}catch(e){}return}
   try{await navigator.clipboard.writeText(url);track('sync_link_done',{...p,method:'copy'});toast('Sync link copied · open it on your other device')}catch(e){toast('Couldn’t copy the sync link. Try again')}}
+/* the QR library loads only when this screen opens */
+let qrLib=null;const loadQR=()=>qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLib=null;no()};document.head.append(sc)}));
+function vSync(){if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length){results.append(el('div','empty','Nothing to send yet. Save stations or filters first.'));return}
+  const box=el('div','qr'),code=el('div','code'),cap=el('small',null,'Scan with the camera on your other device');code.setAttribute('role','img');code.setAttribute('aria-label','QR code with your sync link');box.append(code,cap);results.append(box);
+  (async()=>{const url=await syncUrlNow();let q;
+    try{q=(await loadQR())(0,'L');q.addData(url);q.make()}catch(e){if(!box.isConnected)return;const big=!!q;box.classList.add('none');code.remove();cap.textContent=big?'Too many stations for a QR code. Send the link instead':'Couldn’t draw the QR code. Send the link instead';track('sync_qr',{ok:false,reason:big?'too_long':'load'});return}
+    if(!box.isConnected)return;const n=q.getModuleCount(),m=n+8;if(n>137){box.classList.add('none');code.remove();cap.textContent='Too many stations for a QR code. Send the link instead';track('sync_qr',{ok:false,reason:'too_long'});return} /* denser than that, phone cameras struggle */
+    code.classList.toggle('dense',n>61);let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
+    code.innerHTML=`<svg viewBox="0 0 ${m} ${m}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;track('sync_qr',{ok:true,size:n})})();
+  const coarse=matchMedia('(pointer:coarse)').matches,r=icoRow('button','share',coarse?'Send link':'Copy link',syncWhat());r.onclick=shareSync;results.append(r);
+  results.append(el('div','hint','On the other device it adds what’s missing and changes nothing else. The link holds your stations, so keep it to yourself.'))}
 async function openSync(){const m=location.hash.match(/^#sync=([zj][\w-]+)/);if(!m)return;viaShare=true;
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){} /* the link is private: don't leave it in the address bar */
-  let d;try{d=await unpackSync(m[1]);if(!d||d.v!==1)throw 0}catch(e){track('sync_open',{ok:false});toast('That sync link is broken. Copy it again from Settings');return}
+  let d;try{d=await unpackSync(m[1])}catch(e){track('sync_open',{ok:false});toast('That sync link is broken. Copy it again from Settings');return}
   const before={saved:saved.slice(),sels:sels.slice(),names:{...names},hidden:hidden.slice(),htags:hiddenTags.slice()};
-  const ids=new Set(saved.map(z=>z.id)),addS=arr(d.saved).filter(z=>z&&z.id&&!ids.has(z.id)&&ids.add(z.id));
-  const ks=new Set(sels.map(z=>selKey(z.pick))),addF=arr(d.sels).map(normPick).filter(o=>{const k=selKey(o);return Object.keys(o).length&&!ks.has(k)&&ks.add(k)});
-  const hs=new Set(hidden.map(h=>h.id)),addH=arr(d.hidden).filter(h=>h&&h.id&&!hs.has(h.id)&&hs.add(h.id));
-  const ts=new Set(hiddenTags.map(h=>h.f+'|'+h.v)),addT=arr(d.htags).filter(h=>h&&h.f&&!ts.has(h.f+'|'+h.v)&&ts.add(h.f+'|'+h.v));
-  const addN=Object.entries(d.names||{}).filter(([k,v])=>typeof v==='string'&&!(k in names));
+  const ids=new Set(saved.map(z=>z.id)),hs=new Set(hidden.map(h=>h.id)),newS=[...new Set(arr(d.s).filter(id=>typeof id==='string'&&!ids.has(id)))],newH=[...new Set(arr(d.h).filter(id=>typeof id==='string'&&!hs.has(id)))];
+  await fetchStations([...newS,...newH]); /* saved stations outside this device's most-played list still get onto the scale */
+  const addS=newS.map(id=>byId.get(id)?savedOf(byId.get(id)):d.old.get(id)).filter(Boolean),lost=newS.length-addS.length;
+  const addH=newH.map(id=>{const s=byId.get(id),o=d.old.get(id);return s?{id,name:s.orig||s.name,country:s.country}:o}).filter(Boolean);
+  const ks=new Set(sels.map(z=>selKey(z.pick))),addF=arr(d.f).map(normPick).filter(o=>{const k=selKey(o);return Object.keys(o).length&&!ks.has(k)&&ks.add(k)});
+  const ts=new Set(hiddenTags.map(h=>h.f+'|'+h.v)),addT=arr(d.t).filter(h=>Array.isArray(h)&&h[0]&&!ts.has(h[0]+'|'+h[1])&&ts.add(h[0]+'|'+h[1])).map(([f,v])=>({f,v}));
+  const addN=Object.entries(d.n||{}).filter(([k,v])=>typeof v==='string'&&!(k in names));
   const n=addS.length+addF.length+addH.length+addT.length+addN.length;
-  track('sync_open',{ok:true,stations:addS.length,filters:addF.length,hidden:addH.length,tags:addT.length,names:addN.length});
-  if(!n){toast('Already in sync');return}
+  track('sync_open',{ok:true,stations:addS.length,filters:addF.length,hidden:addH.length,tags:addT.length,names:addN.length,not_found:lost});
+  if(!n){toast(lost?`${nst(lost)} couldn’t be found`:'Already in sync');return}
   const commit=()=>{store.set('saved',saved);store.set('sels',sels);store.set('names',names);store.set('hidden',hidden);syncTags();applyCustom();setTuned(tuned);syncSave();renderSaved()};
-  saved.push(...addS);sels.push(...addF.map(pick=>({pick})));hidden.push(...addH);hiddenTags.push(...addT);for(const [k,v] of addN)names[k]=v;commit();
+  for(const [k,v] of addN)names[k]=v;for(const z of addS){const s=byId.get(z.id);if(s)z.name=names[z.id]||s.orig}
+  saved.push(...addS);sels.push(...addF.map(pick=>({pick})));hidden.push(...addH);hiddenTags.push(...addT);commit();
   const what=[addS.length&&nst(addS.length),addF.length&&`${addF.length} filter${addF.length===1?'':'s'}`].filter(Boolean).join(' and ');
-  toast(what?`Added ${what} to My stations`:'Synced your names and hidden items',()=>{saved=before.saved;sels=before.sels;names=before.names;hidden=before.hidden;hiddenTags=before.htags;commit()});
-  if(!sample)for(const z of addS.slice(0,60))if(!byId.get(z.id))await fetchStation(z.id)} /* saved stations outside this device's most-played list still get onto the scale */
+  toast((what?`Added ${what} to My stations`:'Synced your names and hidden items')+(lost?` · ${lost} couldn’t be found`:''),()=>{saved=before.saved;sels=before.sels;names=before.names;hidden=before.hidden;hiddenTags=before.htags;commit()})}
 addEventListener('hashchange',()=>{if(useStations.done)openSync()});
 /* settings: the cog spins and opens the sheet on Settings */
 const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
