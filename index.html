@@ -1664,11 +1664,19 @@ function applyDoc(m){sMute=1;try{saved=m.s;sels=m.f.map(z=>({pick:normPick(z.pic
   store.set('saved',saved);store.set('sels',sels);store.set('names',names);store.set('hidden',hidden);syncTags()}finally{sMute=0}
   applyCustom();setTuned(tuned);syncSave();renderSaved();if(mode==='tags')rebuildBand();if(sheetOpen)renderResults();
   const miss=[...m.s,...m.h].map(z=>z.id).filter(id=>!byId.get(id));if(miss.length)fetchStations(miss)} /* saved somewhere else, outside this device's most-played list */
-function said(before,m){const was=new Set(before.s.map(z=>z.id)),now=new Set(m.s.map(z=>z.id)),add=m.s.filter(z=>!was.has(z.id)),rem=before.s.filter(z=>!now.has(z.id));
-  const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another device',nm=z=>names[z.id]||z.name;
-  if(add.length&&!rem.length)return add.length===1?`${nm(add[0])} added${on}`:`${nst(add.length)} added${on}`;
-  if(rem.length&&!add.length)return rem.length===1?`${nm(rem[0])} removed${on}`:`${nst(rem.length)} removed${on}`;
-  if(add.length)return `My stations changed${on}`;return ''}
+/* every change that arrives gets a quiet line: one change is named, several are summed up */
+function said(b,m){const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another device',J=JSON.stringify,bn=b.n||{},mn=m.n||{};
+  const df=(x,y,key)=>{const X=new Map(arr(x).map(z=>[key(z),z])),Y=new Map(arr(y).map(z=>[key(z),z]));return [[...Y].filter(([k])=>!X.has(k)).map(e=>e[1]),[...X].filter(([k])=>!Y.has(k)).map(e=>e[1])]};
+  const [sa,sr0]=df(b.s,m.s,z=>z.id),[fa,fr]=df(b.f,m.f,z=>selKey(z.pick||{})),[ha,hr]=df(b.h,m.h,z=>z.id),[ta,tr]=df(b.t,m.t,z=>z.f+'|'+z.v);
+  const hid=new Set(ha.map(z=>z.id)),sr=sr0.filter(z=>!hid.has(z.id)); /* hiding a saved station takes it out of My stations too: that's one change, not two */
+  const rn=[...new Set([...Object.keys(bn),...Object.keys(mn)])].filter(k=>J(bn[k])!==J(mn[k]));
+  const sn=z=>mn[z.id]||z.name,orig=k=>(byId.get(k)||{}).orig;
+  const one=[...sa.map(z=>`${sn(z)} added`),...sr.map(z=>`${sn(z)} removed`),...fa.map(z=>`${selLabel(z.pick)} saved`),...fr.map(z=>`${selLabel(z.pick)} removed`),
+    ...ha.map(z=>`Hidden ${sn(z)}`),...hr.map(z=>`${sn(z)} shown again`),...ta.map(z=>`Hidden ${valLabel(z.f,z.v)}`),...tr.map(z=>`${valLabel(z.f,z.v)} shown again`),
+    ...rn.map(k=>mn[k]?`Renamed to ${mn[k]}`:orig(k)?`Renamed to ${orig(k)}`:'Name reset')];
+  if(!one.length)return '';if(one.length===1)return one[0]+on;
+  const nf=fa.length+fr.length,nh=ha.length+hr.length+ta.length+tr.length;
+  return `Synced from your ${by?by.n:'other device'} · `+[sa.length&&`${nst(sa.length)} added`,sr.length&&`${nst(sr.length)} removed`,nf&&`${nf} filter${nf===1?'':'s'}`,nh&&`${nh} hidden`,rn.length&&`${rn.length} name${rn.length===1?'':'s'}`].filter(Boolean).join(' · ')}
 async function syncNow(quiet){if(!SY||!liveSync()||!useStations.done)return;if(sBusy){sAgain=1;return}sBusy=1;let msg='';
   try{const k=sKeys||(sKeys=await skeys(SY.code));
     for(let i=0;i<5;i++){const r=await sreq(k.id),remote=r?await unseal(k.key,r.d):null,local=snap(),base=store.get('syncBase',null);
