@@ -130,7 +130,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
 - **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
-- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
+- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Help (Make it yours; Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
 
 ### Feedback layers
 
@@ -147,7 +147,8 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 1. **Boot:** only the scale is shown, centred, with the needle drifting as if searching for a signal.
 2. When stations arrive the scale fades. The map and header drop in from above and the readout and scale rise from below (staggered by 0.08 s and 0.16 s).
 3. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It has six steps: scale, map/tags, view switch, filters, play and save, handle. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
-4. The first time something plays, the deck peeks up once (`welle.deckSeen`).
+4. **Make it yours:** when the tour ends (done or skipped, first run only), the sheet opens on one screen (`openTaste()`, view `taste`) with chips for genres and languages. The chips come from short lists of real genres (`TGENRE`) and language names (`TLANG` through `Intl.DisplayNames`), because station tags are free text; the browser's languages come first. It edits the ordinary filter (`pick`), so the dock is the usual Clear · Save · Tune. Tuning stores the taste (`welle.taste`), and later visits open on it (`restoreTaste()`) unless a shared link came first. It's skipped in sample mode and from shared links, and Settings → Help (and More in the filter) opens it again.
+5. The first time something plays, the deck peeks up once (`welle.deckSeen`).
 
 ---
 
@@ -199,7 +200,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 ### Components (class → role)
 
-`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `#q`, `.pills`/`.pill`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.dock` (`.clr`, `.keep`, `.tune`) · `.menu`/`.mitem` bottom action menu · `.toast` · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
+`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `#q`, `.pills`/`.pill`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.dock` (`.clr`, `.keep`, `.tune`) · `.chips` wrapping chips on Make it yours (`.pill` with `aria-pressed`; chosen ones are orange, like a set filter value) · `.menu`/`.mitem` bottom action menu · `.toast` · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
 
 **Reuse these before adding new ones.** Everything in the sheet is a `.row`. A new list should be built from rows, not new markup.
 
@@ -243,6 +244,7 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `mode`, `view` | Map or Tags, and the last view |
 | `deck`, `deckSeen` | Deck state and whether it has peeked once |
 | `toured` | Whether the tour has been shown |
+| `taste` | Make it yours: a filter (`{genre:[…],lang:[…]}`) the app opens on. `null`/missing = never asked, `{}` = asked, no taste |
 
 When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
 

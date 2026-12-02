@@ -233,6 +233,12 @@ a.row{text-decoration:none;box-sizing:border-box}
 .pill:hover,.pill:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
 .pill[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pill em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.6;margin-left:6px}
+/* make it yours: chips that wrap, one tap each. chosen ones are orange, like a set filter value */
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 8px}
+.chips .pill{height:44px;padding:0 16px;border-radius:22px;font-size:15px;-webkit-user-select:none;user-select:none}
+.chips .pill[aria-pressed=true]{background:light-dark(#fdf1ea,#2a201b);border-color:var(--or);color:var(--or)}
+.chips .pill:disabled{opacity:.4;cursor:default}
+.hint.lead{font-size:15px;line-height:1.5;padding-top:12px}
 .sec{font-size:13px;color:var(--mute);padding:20px 12px 6px}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1104,7 +1110,7 @@ const view=()=>nav[nav.length-1];
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
-const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts'}; // settings and the screens it opens: no search box
+const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',taste:'Make it yours'}; // settings and the screens it opens: no search box
 const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Find stations';
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
@@ -1152,7 +1158,7 @@ function vHome(term){
   sec('Filter','fsec');
   for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
   if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
-  sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise))}
+  sec('More');results.append(navRow('Make it yours','Pick the genres and languages you like',()=>openTaste('filter')),navRow('Surprise me','Jump to a random station',surprise))}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||has(f,v))continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
@@ -1221,6 +1227,7 @@ function vSettings(){
   if(tuned&&!sample){const o=tunedPick(),r=icoRow('button','share','Share this station',[tuned.orig||tuned.name,o&&selLabel(o)].filter(Boolean).join(' · '));r.onclick=()=>share(tuned,o);results.append(r)}
   const sw=icoRow('button','share','Share Welle','Send someone the whole radio');sw.onclick=()=>share();results.append(sw);
   sec('Help');
+  const ty=icoRow('button','tune','Make it yours','Pick the genres and languages you like',chev());ty.onclick=()=>openTaste('settings');results.append(ty);
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
@@ -1245,10 +1252,41 @@ function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Mat
 function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});let s; // tuned to a filter: pick from it, else from the most played
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();flyTo(s,Math.max(T.k,6),true)}
+/* make it yours: the first-run question, and a row in Settings. a few chips per facet build the filter; tuning it remembers it as your taste,
+   and every later visit opens on it. it's the same filter as the sheet's, so Clear, Save and the scope pill's × all work as usual */
+const TASTE=[['genre','Genres',18],['lang','Languages',12]];
+/* station tags are free text ("music", "fm", a city), so the chips come from a short list of real genres and plain language names */
+const TGENRE=['pop','rock','dance','jazz','electronic','house','alternative','country','classical','ambient','folk','indie','funk','blues','lounge','disco','reggae','soul','hip hop','metal','techno','latin','schlager','r&b','world music','gospel'];
+const TLANG='en es de fr nl pt ar it ru pl ro tr el id no hu hi sv hr uk bg sr ca zh cs ja fi da he ko fa ur ta sk et lt lv sl'.split(' ');
+const langName=(()=>{let d=null;try{d=new Intl.DisplayNames(['en'],{type:'language'})}catch(e){}return c=>{try{return d?(d.of(c)||'').toLowerCase():''}catch(e){return''}}})();
+const myLangs=()=>[...new Set((navigator.languages||[navigator.language||'']).map(l=>langName(l.split('-')[0])).filter(Boolean))];
+let tasteOrder=null; // fixed per opening, so chips don't jump around as counts change
+function openTaste(from){track('taste_open',{source:from});tasteOrder=null;
+  if(store.get('taste',null)==null)store.set('taste',{}); // asked once: the first run doesn't ask again
+  const o=clonePick(store.get('taste',{}));if(from==='settings'||from==='filter'){pick=o;push({v:'taste'})}else{openSheet('taste');pick=o;renderResults()}}
+function keepTaste(){const o=clonePick(pick);store.set('taste',o);track('taste_tune',{filter:selLabel(o)||'All stations',count:selCount(o)})}
+function vTaste(){
+  if(!tasteOrder){const ml=myLangs();tasteOrder={};for(const [f,,n] of TASTE){const m=new Map();for(const s of stations)for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1);
+    const ok=new Set(f==='genre'?TGENRE:TLANG.map(langName).filter(Boolean));let o=[...m].sort((a,b)=>b[1]-a[1]).map(([v])=>v);if(ok.size>4)o=o.filter(v=>ok.has(v)); // no Intl: the most common, as they come
+    if(f==='lang')o=[...ml.filter(v=>m.has(v)),...o.filter(v=>!ml.includes(v))]; // your own languages first
+    tasteOrder[f]=o.slice(0,n)}}
+  results.append(el('div','hint lead','What do you like to hear? Pick a few. The scale keeps just those stations, and Welle opens on them next time. Change it here any time.'));
+  for(const [f,label] of TASTE){const c=new Map(facetCounts(f)),cur=arr(pick[f]),order=[...tasteOrder[f],...cur.filter(v=>!tasteOrder[f].includes(v))];if(!order.length)continue;
+    sec(label);const box=el('div','chips');box.setAttribute('role','group');box.setAttribute('aria-label',label);
+    for(const v of order){const on=cur.includes(v),n=c.get(v)||0,b=el('button','pill',valLabel(f,v));b.append(el('em',null,n.toLocaleString()));
+      b.setAttribute('aria-pressed',on?'true':'false');b.disabled=!on&&!n;b.dataset.k=f+'|'+v;
+      b.onclick=()=>{const k=b.dataset.k;choose(f,v);const n=results.querySelector(`[data-k="${CSS.escape(k)}"]`);if(n)n.focus({preventScroll:true})};box.append(b)}
+    results.append(box)}}
+function maybeTaste(){if(store.get('taste',null)!=null||viaShare||sample)return;setTimeout(()=>{if(!sheetOpen&&!tourOpen()&&store.get('taste',null)==null)openTaste('auto')},450)}
+/* a later visit: tune the scale to your taste before anything plays, on the station closest to where the map is */
+function restoreTaste(){const o=normPick(store.get('taste',null)||{});if(!Object.keys(o).length||viaShare)return;const st=stations.filter(s=>matchSel(s,o));if(!st.length)return;
+  let b=tuned;if(!b||!matchSel(b,o)){const c=viewCenter();let bd=Infinity;for(const s of st){const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;b=s}}}
+  haltMotion();sel.interrupt();flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-b.x*T.k,H/2-b.y*T.k).scale(T.k));flying=false;setTuned(b) // centred: the map shows what's tuned
+  track('taste_restore',{filter:selLabel(o)});setScope('pick',JSON.stringify(o),selLabel(o))}
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
-  const show=((v.v==='home'&&seg==='all')||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
+  const show=v.v==='taste'||((v.v==='home'&&seg==='all')||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
   dock.hidden=!show;if(!show)return;
   const go=$('go'),keep=$('keep'),clr=$('clr');clr.hidden=keep.hidden=!keys.length;go.classList.remove('tuned');go.disabled=false;
   clr.onclick=()=>{sfx.click();track('filter_clear',{facet:'all'});pick={};renderResults()};
@@ -1259,8 +1297,9 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
-  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else vHome(term);
-  renderDock();results.scrollTop=st}
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='taste')vTaste();else vHome(term);
+  renderDock();if(v.v==='taste'){const go=$('go'),f=go.onclick;go.onclick=()=>{keepTaste();f&&f()}} // on Make it yours, tuning also remembers the taste
+  results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
 let recent=store.get('recent',[]),qFresh=false; // fresh: just focused, nothing typed yet
@@ -1536,7 +1575,7 @@ function useStations(arr,label){
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
-  if(!useStations.done){useStations.done=1;openShared()}
+  if(!useStations.done){useStations.done=1;openShared().then(restoreTaste)}
 }
 /* one Radio Browser station as Welle keeps it, or null when it can't be on the map or won't play here */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
@@ -1582,6 +1621,7 @@ function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMen
   tourEl.hidden=false;showTourStep(0)}
 function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;sfx.click();
   if(done&&!on){powerUp();hintDeck()} // the last tap is a real gesture, so it can start the sound
+  if(tourFrom==='auto')maybeTaste(); // then the one question: what do you like
   band.focus({preventScroll:true})}
 $('tnext').onclick=()=>{if(tourI>=TOUR.length-1)endTour(true);else{sfx.click();showTourStep(tourI+1)}};
 $('tback').onclick=()=>{if(tourI>0){sfx.click();showTourStep(tourI-1)}};
