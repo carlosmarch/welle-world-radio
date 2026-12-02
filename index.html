@@ -855,6 +855,7 @@ function posAtCentre(){const n=list.length;if(!n)return 0;const c=scope?viewCent
 function followMap(){if(mode!=='map'||anim||drag||!stations.length)return;if(!scope)rebuildBand(true);if(!list.length){paintBand();return}pos=posAtCentre();
   const s=list[idxAt(pos)];if(s!==fm.s){if(fm.s&&fm.k===T.k)sfx.tick(1-(s.rank||0)/(stations.length||1));fm.s=s}paintBand()} // ticks only for a pan: a pinch reshuffles the bars
 function settleMap(){fm.s=null;if(mode!=='map'||anim||drag||Math.abs(T.k-fm.k)>1e-6)return;const a=anchor(),i=a?list.indexOf(a):-1;if(i<0)return;pos=posAtCentre();lastIdx=idxAt(pos);vel=0;target=i;kick()} // a pan lets go onto its station; a zoom stays where it was put
+let reband=false;
 function kick(){if(!anim&&list.length){win.classList.add('sliding');lastT=performance.now();anim=requestAnimationFrame(loop)}}
 function haltMotion(){win.classList.remove('sliding');staticOff();if(anim)cancelAnimationFrame(anim);anim=0;vel=0;target=null;cam=null}
 function loop(now){
@@ -874,6 +875,7 @@ function loop(now){
     flying=true;sel.call(zoom.translateTo,cam.x,cam.y);flying=false}
   paintBand();
   const settled=!drag&&!wheeling&&target!=null&&pos===target&&(!map||Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k<.4);
+  if(settled&&reband){reband=false;if(mode==='map'&&!scope)rebuildBand()} // after a random spin the scale holds what's on screen again
   if(settled){win.classList.remove('sliding');staticOff();if(map){flying=true;sel.call(zoom.translateTo,tp.x,tp.y);flying=false}target=null;vel=0;cam=null;syncBand();if(map)store.set('view',viewCenter())}
   else anim=requestAnimationFrame(loop);
 }
@@ -1244,7 +1246,11 @@ function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Mat
   return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
 function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});let s; // tuned to a filter: pick from it, else from the most played
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
-  closeSheet();haltMotion();powerUp();flyTo(s,Math.max(T.k,6),true)}
+  closeSheet();haltMotion();powerUp();
+  /* the dial spins to it: the station gets a bar where it falls west to east, the needle sweeps there with ticks and the chord, and the map travels along. locked, random still changes station, so it flies as before */
+  if(mode==='map'&&!locked&&list.length){if(!list.includes(s)){const c=viewCenter().x,rel=x=>x-c+nearOff(x,c);let k=list.findIndex(x=>(scope?x.x-s.x:rel(x.x)-rel(s.x))>0);if(k<0)k=list.length;list.splice(k,0,s);if(k<=pos)pos++}
+    sel.interrupt();lastIdx=idxAt(pos);vel=0;target=list.indexOf(s);reband=true;kick();return}
+  flyTo(s,Math.max(T.k,6),true)}
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
