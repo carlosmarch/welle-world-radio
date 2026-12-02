@@ -1206,6 +1206,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   play:'<path class="pf" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/>',
   minus:'<path d="M5 12h14"/>',
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  sync:'<rect x="2.5" y="3" width="11" height="8" rx="1.5"/><rect x="15" y="12" width="6.5" height="9" rx="1.5"/><path d="M5.5 14v1.5a3 3 0 0 0 3 3H12M10 16.5l2 2-2 2M18.5 9.5V8a3 3 0 0 0-3-3M17.5 3l-2 2 2 2"/>',
   data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
 function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
   r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
