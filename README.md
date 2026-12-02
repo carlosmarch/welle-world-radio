@@ -67,7 +67,8 @@ Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the in
 
 Google Analytics 4 (`G-7MLNNQN18K`, set in `window.GA_ID` near the top of `index.html`). Events sent besides page views:
 
-- **Listening:** `power_on`, `station_play`, `station_listen` (seconds listened, sent when a station stops or changes and after 5 s or more), `pause`, `resume`, `skip`, `needle_tune`, `stream_error`, `media_key`
+- **Listening:** `power_on`, `station_play` (sent once sound actually starts; source: `scale`, `map`, `map_tap`, `skip`, `random`, `list`, `tags`, `media_key`, `lock_tune`, `shared_link`, `resume` or `start`; load_ms, locked), `station_listen` (seconds of sound actually heard, so buffering and stalls don't count; listen_end: `change`, `pause`, `stop`, `error`, `background`, `close` or `ongoing`. Time heard so far is sent whenever the page is hidden and every 15 min, so add up listen_seconds for the total), `pause`, `resume`, `skip`, `needle_tune`, `stream_error` (reason, including `timeout` for a stream that hangs for 15 s), `media_key`
+- **Station params:** station_id, station_name (always the station's own name, never a custom one), country, station_tag (its first tag). In sample mode every event also carries station_source: `sample`.
 - **Map:** `globe_open` (zooming out until the map becomes a globe; zoom), `map_station_tap` (a station dot tapped on the map; station, locked)
 - **Player:** `deck_open` / `deck_close`, `scale_lock` / `scale_unlock`, `surprise_me`, `view_mode`
 - **Saving & hiding:** `station_save` / `station_unsave`, `station_rename`, `station_rename_reset`, `station_hide` / `station_show`, `tag_hide` / `tag_show`, `undo`
