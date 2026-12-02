@@ -967,7 +967,7 @@ function stepTune(d){ // prev/next always change station, locked or not
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
-function hintDeck(){if(deckOpen||store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
+function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
@@ -1843,7 +1843,7 @@ function showTourStep(i){tourI=i;const st=TOUR[i];$('ttitle').textContent=st.t;$
 function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
 function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;tourNudge(null);sfx.click();
-  if(done&&!on){powerUp();hintDeck()} // the last tap is a real gesture, so it can start the sound
+  if(done){if(!on)powerUp();hintDeck(true)} // the last tap is a real gesture, so it can start the sound; the deck peeks every time the tour ends on its handle step
   band.focus({preventScroll:true})}
 $('tnext').onclick=()=>{if(tourI>=TOUR.length-1)endTour(true);else{sfx.click();showTourStep(tourI+1)}};
 $('tback').onclick=()=>{if(tourI>0){sfx.click();showTourStep(tourI-1)}};
