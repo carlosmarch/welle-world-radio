@@ -778,7 +778,7 @@ function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(
   const tapMap=(cx,cy)=>{const r=cv.getBoundingClientRect(),s=dotAt(cx-r.left,cy-r.top);if(!s||s===(locked?peek:tuned))return;
     track('map_station_tap',{...stP(s),locked});sfx.click();haltMotion();powerUp();
     /* the needle sweeps along the scale to the dot, ticking past each bar with the chord between stations, as if you'd tapped its bar. locked, it browses and what plays stays put */
-    sel.interrupt();if(!list.includes(s))rebuildBand();const i=list.indexOf(s);if(i<0){if(scope)setScope(null);flyTo(s,0,true);return}
+    sel.interrupt();if(!list.includes(s))rebuildBand(false,s);const i=list.indexOf(s);if(i<0){if(scope)setScope(null);flyTo(s,0,true);return}
     lastIdx=idxAt(pos);vel=0;target=i;kick()};
   cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;const r=cv.getBoundingClientRect();cv.style.cursor=mode==='map'&&dotAt(e.clientX-r.left,e.clientY-r.top)?'pointer':''})}
 
@@ -787,12 +787,13 @@ const band=$('band'),bc=band.querySelector('canvas'),bx=bc.getContext('2d');
 let list=[],pos=0,SP=14,drag=null,snapT=0;
 let locked=false,peek=null,lockFlashT=0; // locked: the needle browses (peek) while the tuned station keeps playing
 const anchor=()=>locked&&peek&&list.includes(peek)?peek:tuned;
-function rebuildBand(quiet){
+function rebuildBand(quiet,also){
   if(!stations.length||!W)return;
   if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderGraph();paintBand();return}
   const P=proj(),cx=P.c.x,rel=x=>x-cx+nearOff(x,cx); // west to east from the centre of the view, across the date line too
   let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
+  if(!scope)for(const x of [tuned,peek,also])if(x&&!v.includes(x)&&stations.includes(x)){const p=spot(x,P);if(p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H)v.push(x)} // zoomed out the scale holds only the 400 most played, but what's tuned or tapped always gets its bar
   list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;if(quiet)return;
   const a=anchor(),i=a?list.indexOf(a):-1;
   if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi;if(locked&&tuned&&list.length){peek=list[bi];syncBand();refreshMeta()}} // locked: the needle and the line under the name agree on where it is
