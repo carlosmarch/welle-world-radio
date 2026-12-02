@@ -1162,6 +1162,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
   sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
+  share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
 function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
   r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
@@ -1190,6 +1191,9 @@ function vSettings(){
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
   else{if(hidden.length){const r=icoRow('button','hide','Hidden stations',null,el('span','cnt',String(hidden.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'hidden'});push({v:'hidden'})};results.append(r)}
     if(hiddenTags.length){const r=icoRow('button','tag','Hidden tags',null,el('span','cnt',String(hiddenTags.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'htags'});push({v:'htags'})};results.append(r)}}
+  sec('Share');
+  if(tuned&&!sample){const o=tunedPick(),r=icoRow('button','share','Share this station',[tuned.orig||tuned.name,o&&selLabel(o)].filter(Boolean).join(' · '));r.onclick=()=>share(tuned,o);results.append(r)}
+  const sw=icoRow('button','share','Share Welle','Send someone the whole radio');sw.onclick=()=>share();results.append(sw);
   sec('Help');
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
@@ -1459,9 +1463,9 @@ menuBg.addEventListener('click',closeMenu);
 const tunedPick=()=>{if(!scope||scope.kind!=='pick')return null;try{return normPick(JSON.parse(scope.key))}catch(e){return null}};
 function shareUrl(s,o){const u=new URL(location.pathname,location.origin);if(s&&!sample)u.searchParams.set('station',s.id);
   for(const [f] of FACETS)for(const v of arr(o&&o[f]))u.searchParams.append(f,v);return u.href}
-async function share(s,o){o=o&&Object.keys(o).length?o:null;if(!s&&!o)return;const url=shareUrl(s,o),lab=o?selLabel(o):'',what=s?(s.orig||s.name)+(lab?' · '+lab:''):lab;
-  track('share',{content_type:s?'station':'filter',...(s?stP(s):{}),filter:lab||undefined});sfx.click();
-  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle — world radio',text:s?`${what} on Welle`:`${lab} on Welle`,url});track('share_done',{method:'system'})}catch(e){}return} // touch: the system sheet; desktop: copy, quieter than a dialog
+async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s,o),lab=o?selLabel(o):'',what=s?(s.orig||s.name)+(lab?' · '+lab:''):lab||'Welle'; /* neither: the radio itself */
+  track('share',{content_type:s?'station':o?'filter':'app',...(s?stP(s):{}),filter:lab||undefined});sfx.click();
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle — world radio',text:s||o?`${what} on Welle`:'Thousands of live radio stations from around the world on one dial',url});track('share_done',{method:'system'})}catch(e){}return} // touch: the system sheet; desktop: copy, quieter than a dialog
   try{await navigator.clipboard.writeText(url);track('share_done',{method:'copy'});toast(`Link copied · ${what}`)}catch(e){toast('Couldn’t copy the link. Try again from the menu')}}
 /* a shared link: tune its filter, fly to its station, then tidy the address bar. Sound still waits for a tap */
 function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};

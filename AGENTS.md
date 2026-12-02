@@ -117,7 +117,7 @@ Other keys: `H` hides the station, `C` shares it and `T` cycles light and dark.
 
 ### Share
 
-Share (station menu, saved-filter menu, `C`) builds a link: `?station=<id>` plus one parameter per filter value (`genre`, `mood`, `era`, `topic`, `lang`, `country`, `region`, repeatable). On touch screens it opens the system share sheet; elsewhere it copies the link and says so in a toast. Opening such a link tunes the filter and places the map on the station without flying (`openShared()`), then strips the query from the address bar. Sound still waits for a gesture. Only public data goes in a link: never My stations, custom names or hidden items.
+Share (station menu, saved-filter menu, `C`, and Settings → Share, which also offers *Share Welle*: the bare app link) builds a link: `?station=<id>` plus one parameter per filter value (`genre`, `mood`, `era`, `topic`, `lang`, `country`, `region`, repeatable). On touch screens it opens the system share sheet; elsewhere it copies the link and says so in a toast. Opening such a link tunes the filter and places the map on the station without flying (`openShared()`), then strips the query from the address bar. Sound still waits for a gesture. Only public data goes in a link: never My stations, custom names or hidden items.
 
 ### Lock
 
@@ -130,7 +130,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
 - **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
-- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`.
+- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`.
 
 ### Feedback layers
 
