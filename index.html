@@ -1493,7 +1493,7 @@ function shareUrl(s,o){const u=new URL(location.pathname,location.origin);if(s&&
   for(const [f] of FACETS)for(const v of arr(o&&o[f]))u.searchParams.append(f,v);return u.href}
 async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s,o),lab=o?selLabel(o):'',what=s?(s.orig||s.name)+(lab?' · '+lab:''):lab||'Welle'; /* neither: the radio itself */
   track('share',{content_type:s?'station':o?'filter':'app',...(s?stP(s):{}),filter:lab||undefined});sfx.click();
-  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:s||o?`${what} · Welle`:'Welle — world radio',text:s||o?`${what} on Welle`:'Thousands of live radio stations from around the world on one dial',url});track('share_done',{method:'system'})}catch(e){}return} // touch: the system sheet; desktop: copy, quieter than a dialog
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:s||o?`${what} · Welle`:'Welle — world radio',text:(s||o?`${what} on Welle`:'Thousands of live radio stations from around the world on one dial')+'\n'+url});track('share_done',{method:'system'})}catch(e){}return} /* touch: the system sheet; desktop: copy, quieter than a dialog. the link rides inside the text: given text and url apart, iOS Copy keeps only the text */
   try{await navigator.clipboard.writeText(url);track('share_done',{method:'copy'});toast(`Link copied · ${what}`)}catch(e){toast('Couldn’t copy the link. Try again from the menu')}}
 /* a shared link: tune its filter, fly to its station, then tidy the address bar. Sound still waits for a tap */
 /* the address bar follows the station and the tuned filter, so the browser's own share button and copy link send it too */
