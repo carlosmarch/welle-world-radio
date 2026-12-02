@@ -12,7 +12,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 - **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
 - **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead; it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
 - **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
-- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins and no backend. All personal state lives in the browser.
+- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins. All personal state lives in the browser; the one server it can use is an optional, blind sync mailbox that only ever holds encrypted data (§4 *Live sync*).
 
 ### Stack and shape
 
@@ -28,6 +28,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | PWA | `manifest.webmanifest` plus icons. It installs as a standalone app, and iOS safe areas are handled. |
 | Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
 | Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
+| Sync service | Optional. `sync/` is a Cloudflare Worker with one Durable Object per sync group (`npx wrangler deploy`). The app finds it through `window.SYNC_API` in `<head>`; empty hides live sync. |
 
 ### Files
 
@@ -41,13 +42,14 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
+| `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). The only code outside `index.html`; keep it as small and as blind as it is |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
 
 ### Map of `index.html`
 
 The script is split into sections marked with `/* ---------- name ---------- */` comments. Search for them rather than relying on line numbers:
 
-`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (graph) → `data` → `customize` (rename and hide) → `the tour`.
+`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (graph) → `data` → `customize` (rename and hide, share links, the one-time sync copy) → `live sync` (pairing, encryption, merge, the Sync screen) → `the tour`.
 
 The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 
@@ -121,7 +123,11 @@ Share (station menu, saved-filter menu, `C`, and Settings → Share, which also 
 
 ### Sync
 
-The one exception is the **sync link** (Settings → Sync → *Send to another device*, a screen in `SETV` drawn by `vSync()`: a QR code, an orange Copy/Send link button through `shareSync()` and a checklist of what goes), which moves personal state between a person's own devices without a backend. The QR code comes from [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), loaded from cdnjs only when that screen opens (`loadQR()`), and is drawn dark on white in both themes because not every camera reads an inverted code. The payload (`v:2`) holds saved and hidden stations as ids only, to keep the code scannable; the receiving device looks them up with `fetchStations()` (Radio Browser `byuuid`, a hundred per request). It packs saved ids, `sels` (picks only), `names`, hidden ids and `htags` as JSON, deflates it (`CompressionStream`, plain JSON where missing) and puts it base64url-encoded after `#sync=`, so it never reaches a server or GA. Opening it (`openSync()`, also on `hashchange`) clears the hash at once, merges by id or key without overwriting local values, offers **Undo**, skips the automatic tour, and fetches saved stations missing from this device's list. Bump `v` in the payload if its shape changes, and keep reading older versions (`unpackSync()` still reads `v:1`, which carried whole stations).
+Two ways to move personal state between a person's own devices, both on Settings → Sync.
+
+**Live sync** (*Keep devices in sync*, the `sync` screen drawn by `vSync()`, the `live sync` section of the script) needs `window.SYNC_API` and `crypto.subtle`; without them Settings shows only the one-time copy. Turning it on makes a random 16-byte code (`welle.sync`, with a random device id). From the code come the group id the server sees (SHA-256 of `welle.sync.id:` + code) and an AES-GCM key it never sees (SHA-256 of `welle.sync.key:` + code); `seal()`/`unseal()` deflate and encrypt the whole doc. The code travels only in the pairing link, after `#pair=` (QR code and an orange *Send/Copy pairing link* button through `sharePair()`). The doc is `{v:1, s: saved, f: sels (picks), h: hidden, t: htags, n: names, d: devices, by: last writer}`; whole saved and hidden entries travel, so no lookups are needed except for stations outside this device's list (`fetchStations()`). `syncNow()` is a three-way merge: what changed here since `welle.syncBase` (the last doc this device saw) is replayed onto the server's doc (`merge()`, `mlist()`, `mmap()`), so removals propagate; then a compare-and-swap POST with the version it read, retrying on 409. Local changes reach it through `store.hook` (any `store.set` of `saved`, `sels`, `hidden`, `htags` or `names`, debounced 1.5 s); it also runs on load, on becoming visible, on `online` and every minute while visible. Incoming changes go through `applyDoc()` and a quiet toast from `said()` (*Radio X added on your iPhone*). Opening a pairing link (`openPair()`, also on `hashchange`) clears the hash, checks the group exists, merges, and holds the first write for 5 s so **Undo** can leave before anything is sent. *Stop syncing on this device* removes it from the device list and offers Undo; *Start over* moves to a new code and DELETEs the old group, which then answers `{gone:true}`, so every other device turns sync off with a toast (`syncGone()`). The worker (`sync/worker.js`) only stores `{v, d}` per id and never sees anything readable: keep it that way. Bump the doc's `v` if its shape changes, and keep reading the old one.
+
+**The one-time copy** (*Send a one-time copy*, or *Send to another device* when live sync is off; the `copy` screen drawn by `vCopy()`: a QR code, an orange Copy/Send link button through `shareSync()` and a checklist of what goes), which moves personal state between a person's own devices without a backend. The QR code comes from [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), loaded from cdnjs only when that screen opens (`loadQR()`), and is drawn dark on white in both themes because not every camera reads an inverted code. The payload (`v:2`) holds saved and hidden stations as ids only, to keep the code scannable; the receiving device looks them up with `fetchStations()` (Radio Browser `byuuid`, a hundred per request). It packs saved ids, `sels` (picks only), `names`, hidden ids and `htags` as JSON, deflates it (`CompressionStream`, plain JSON where missing) and puts it base64url-encoded after `#sync=`, so it never reaches a server or GA. Opening it (`openSync()`, also on `hashchange`) clears the hash at once, merges by id or key without overwriting local values, offers **Undo**, skips the automatic tour, and fetches saved stations missing from this device's list. Bump `v` in the payload if its shape changes, and keep reading older versions (`unpackSync()` still reads `v:1`, which carried whole stations).
 
 ### Lock
 
@@ -134,7 +140,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
 - **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`).
-- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Sync (*Send to another device*), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
+- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Sync (*Keep devices in sync* when live sync is available, otherwise *Send to another device*), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
 
 ### Feedback layers
 
@@ -247,6 +253,8 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `mode`, `view` | Map or Tags, and the last view |
 | `deck`, `deckSeen` | Deck state and whether it has peeked once |
 | `toured` | Whether the tour has been shown |
+| `sync` | Live sync: `{code, dev}`, or `null` when off. The code is the key to the group: it never goes to GA or a server |
+| `syncBase`, `syncVer` | Live sync: the last doc this device saw (the base of the three-way merge) and its server version |
 
 When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
 
@@ -263,7 +271,7 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 
 ## 9. Engineering rules for agents
 
-1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
+1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. The one exception is the optional sync worker in `sync/`, which stays a single dependency-free file. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
 2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
 3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
 4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.

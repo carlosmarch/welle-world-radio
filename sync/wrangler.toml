@@ -1,0 +1,16 @@
+# welle sync: a blind mailbox for encrypted sync data. deploy with `npx wrangler deploy` from this folder
+name = "welle-sync"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# the sites allowed to call it, comma-separated; "*" allows any (the data is encrypted either way)
+ALLOW_ORIGIN = "*"
+
+[[durable_objects.bindings]]
+name = "BOX"
+class_name = "Box"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Box"]

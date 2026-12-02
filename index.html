@@ -29,6 +29,8 @@
 <!-- Google Analytics 4: set GA_ID to your Measurement ID (Admin → Data streams → Web) -->
 <script>
 window.GA_ID='G-7MLNNQN18K';
+/* automatic sync: the address of the sync worker (sync/ in the repo). empty turns live sync off and keeps the one-time copy */
+window.SYNC_API=window.SYNC_API||'';
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
 // the station's own name, never a custom one: renames are personal and would split one station into many rows
@@ -258,6 +260,7 @@ a.row{text-decoration:none;box-sizing:border-box}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .row:hover,.row:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.row.drow:hover{background:none}.row.drow:hover .ic{stroke:var(--mute)} /* a device in the sync list is information, not a button */
 .row b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .t{flex:1;min-width:0}
@@ -491,7 +494,7 @@ const BW=1024,BH=512,MW=2048,MH=1024,GRILLE=7,TUNE_R=24;
 const DEMO=location.hash==='#demo';
 const $=id=>document.getElementById(id);
 const cv=$('map'),ctx=cv.getContext('2d'),win=cv.parentElement;
-const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('welle.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('welle.'+k,JSON.stringify(v))}catch(e){}if(store.hook)store.hook(k)},hook:null};
 let W=0,H=0,dpr=1,T=d3.zoomIdentity,mask=null,stations=[],byId=new Map(),qt=null,host=API[0],sample=false;
 let tuned=null,on=false,paused=false,flying=false,userMoved=false,playTimer=0,C={};
 let saved=store.get('saved',[]),mode=store.get('mode','map')==='tags'?'tags':'map';
@@ -1135,7 +1138,7 @@ const view=()=>nav[nav.length-1];
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',mine:'My stations',match:'Matching stations'};
-const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Send to another device'}; // settings and the screens it opens: no search box
+const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device'}; // settings and the screens it opens: no search box
 const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Find stations';
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
@@ -1222,6 +1225,10 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
   sync:'<path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  laptop:'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  off:'<path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/>',
   data:'<circle cx="12" cy="10" r="2"/><path d="M12 12v9M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.6 3.6a9 9 0 0 0 0 12.8M18.4 3.6a9 9 0 0 1 0 12.8"/>'};
 function icoRow(tag,ico,label,sub,end){const r=el(tag,'row');const i=ico==='gh'?'<svg class="ic gh" viewBox="0 0 16 16" aria-hidden="true"><path d="'+GH+'"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICO[ico]+'</svg>';
   r.innerHTML=i;const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));r.append(t);if(end)r.append(end);return r}
@@ -1240,7 +1247,7 @@ addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='welle:cl
 document.addEventListener('keydown',e=>{if(dsys&&e.key==='Escape'){e.stopImmediatePropagation();closeSys()}},true);
 function linkRow(ico,label,sub,href,key){const a=icoRow('a',ico,label,sub,chev('out'));a.href=href;a.target='_blank';a.rel='noopener';
   a.onclick=()=>track('settings_link',{link:key});return a}
-function vSettings(){
+function vSettings(){sPair=0; // the pairing code shows again only when asked
   const ab=el('div','about');const n=allStations.length;
   ab.innerHTML='<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="var(--ink)"><rect x="8" y="30" width="2.4" height="9" rx="1.2" opacity=".25"/><rect x="15" y="30" width="2.4" height="9" rx="1.2" opacity=".5"/><rect x="34.6" y="30" width="2.4" height="9" rx="1.2" opacity=".5"/><rect x="41.6" y="30" width="2.4" height="9" rx="1.2" opacity=".25"/></g><rect x="23.8" y="11" width="4.4" height="29" rx="2.2" fill="var(--or)"/></svg>';
   const at=el('span','t');at.append(el('b',null,'Welle'));const s1=el('small');s1.innerHTML='Say <i>VEL-uh</i>, German for <i>wave</i>';
@@ -1254,8 +1261,9 @@ function vSettings(){
   if(tuned&&!sample){const o=tunedPick(),r=icoRow('button','share','Share this station',[tuned.orig||tuned.name,o&&selLabel(o)].filter(Boolean).join(' · '));r.onclick=()=>share(tuned,o);results.append(r)}
   const sw=icoRow('button','share','Share Welle','Send someone the whole radio');sw.onclick=()=>share();results.append(sw);
   sec('Sync');
-  if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
-  else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'sync'});push({v:'sync'})};results.append(sy)}
+  if(liveSync()){const sy=icoRow('button','sync','Keep devices in sync',syncLine(),chev());sy.onclick=()=>{track('settings_view',{view:'sync'});push({v:'sync'})};results.append(sy)}
+  else if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
+  else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(sy)}
   sec('Help');
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
@@ -1304,7 +1312,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());results.textContent='';renderHead();
-  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else vHome(term);
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
@@ -1579,7 +1587,7 @@ async function shareSync(){sfx.click();const url=await syncUrlNow(),p={stations:
 /* the QR library loads only when this screen opens */
 let qrLib=null;const loadQR=()=>qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
   sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLib=null;no()};document.head.append(sc)}));
-function vSync(){if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length){results.append(el('div','empty','Nothing to send yet. Save stations or filters first.'));return}
+function vCopy(){if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length){results.append(el('div','empty','Nothing to send yet. Save stations or filters first.'));return}
   const box=el('div','qr'),code=el('div','code'),cap=el('small',null,'Scan with the camera on your other device');code.setAttribute('role','img');code.setAttribute('aria-label','QR code with your sync link');box.append(code,cap);results.append(box);
   (async()=>{const url=await syncUrlNow();let q;
     try{q=(await loadQR())(0,'L');q.addData(url);q.make()}catch(e){if(!box.isConnected)return;const big=!!q;box.classList.add('none');code.remove();cap.textContent=big?'Too many stations for a QR code. Send the link instead':'Couldn’t draw the QR code. Send the link instead';track('sync_qr',{ok:false,reason:big?'too_long':'load'});return}
@@ -1611,7 +1619,120 @@ async function openSync(){const m=location.hash.match(/^#sync=([zj][\w-]+)/);if(
   saved.push(...addS);sels.push(...addF.map(pick=>({pick})));hidden.push(...addH);hiddenTags.push(...addT);commit();
   const what=[addS.length&&nst(addS.length),addF.length&&`${addF.length} filter${addF.length===1?'':'s'}`].filter(Boolean).join(' and ');
   toast((what?`Added ${what} to My stations`:'Synced your names and hidden items')+(lost?` · ${lost} couldn’t be found`:''),()=>{saved=before.saved;sels=before.sels;names=before.names;hidden=before.hidden;hiddenTags=before.htags;commit()})}
-addEventListener('hashchange',()=>{if(useStations.done)openSync()});
+addEventListener('hashchange',()=>{if(useStations.done){openSync();openPair()}});
+/* ---------- live sync ---------- */
+/* keep devices in sync: a random code instead of an account. the code never leaves the browser except inside a pairing link (after the #);
+   the server gets a hash of it as the group id and data encrypted with a key made from it, so it can't read a single station.
+   each sync is a three-way merge: what changed here since the last sync (against welle.syncBase) is replayed on top of what the server has,
+   so a removal on one device removes it everywhere, and writes are compare-and-swap, so two devices never overwrite each other */
+const SAPI=String(window.SYNC_API||'').replace(/\/+$/,''),SYNCK=new Set(['saved','sels','hidden','htags','names']);
+const liveSync=()=>!!(SAPI&&window.crypto&&crypto.subtle);
+let SY=store.get('sync',null),sKeys=null,sBusy=0,sAgain=0,sT=0,sErr=0,sAt=0,sDoc=null,sHold=0,sMute=0,sPair=0,sFailed=0;
+const rid=n=>b64u.enc(crypto.getRandomValues(new Uint8Array(n)));
+function devInfo(){const u=navigator.userAgent,ipad=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+  const n=/iPhone/.test(u)?'iPhone':ipad?'iPad':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):/CrOS/.test(u)?'Chromebook':/Mac/.test(u)?'Mac':/Win/.test(u)?'Windows PC':/Linux/.test(u)?'Linux PC':'Browser';
+  const b=/Edg\//.test(u)?'Edge':/Firefox|FxiOS/.test(u)?'Firefox':/OPR\//.test(u)?'Opera':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'';
+  return {n,b,k:/iPhone|Android phone/.test(n)?'phone':'laptop'}}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+function syncLine(){if(!SY)return 'Off · keep My stations on all your devices';if(sErr)return 'On · can’t reach sync, will try again';
+  const n=sDoc?Object.keys(sDoc.d||{}).length:0;return sAt?`On · ${n===1?'1 device':n+' devices'} · synced ${ago(sAt)}`:'On · syncing…'}
+/* the code makes two things: the group id the server sees, and the key it never sees */
+async function skeys(code){const h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+  const id=[...await h('welle.sync.id:'+code)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return {id,key:await crypto.subtle.importKey('raw',await h('welle.sync.key:'+code),'AES-GCM',false,['encrypt','decrypt'])}}
+async function seal(key,doc){const iv=crypto.getRandomValues(new Uint8Array(12));let b=new TextEncoder().encode(JSON.stringify(doc)),z='j';try{b=await pipe(b,CompressionStream);z='z'}catch(e){}
+  return z+b64u.enc(iv)+'.'+b64u.enc(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,b)))}
+async function unseal(key,t){const [iv,c]=t.slice(1).split('.').map(b64u.dec);let b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,c));
+  if(t[0]==='z')b=await pipe(b,DecompressionStream);return JSON.parse(new TextDecoder().decode(b))}
+async function sreq(id,method,body){const r=await fetch(SAPI+'/v1/'+id,{method:method||'GET',cache:'no-store',...(body?{body:JSON.stringify(body),headers:{'content-type':'application/json'}}:{})});
+  if(r.status===410)throw {gone:1};if(r.status===409)return {conflict:1};if(!r.ok)throw {status:r.status};const j=await r.json();if(j.gone)throw {gone:1};return method||j.v?j:null}
+/* the merge */
+const snap=()=>JSON.parse(JSON.stringify({s:saved,f:sels.map(z=>({pick:z.pick})),h:hidden,t:hiddenTags,n:names}));
+const ent=o=>Object.entries(o||{}).sort(([a],[b])=>a<b?-1:1);
+const canon=(m,d)=>JSON.stringify([m.s,m.f,m.h,m.t,ent(m.n)].concat(d?[ent(m.d)]:[]));
+function mlist(b,l,r,key){const K=a=>new Map(arr(a).map(x=>[key(x),x])),B=K(b),L=K(l),R=K(r),J=JSON.stringify,out=[];
+  for(const [k,x] of L)if(!B.has(k)&&!R.has(k))out.push(x); /* new here: newest first, like a save */
+  for(const [k,x] of R){if(B.has(k)&&!L.has(k))continue; /* removed here */const lx=L.get(k);out.push(lx&&J(lx)!==J(B.get(k))?lx:x)}
+  return out}
+function mmap(b,l,r){b=b||{};l=l||{};r=r||{};const o={},J=JSON.stringify;for(const k of new Set([...Object.keys(l),...Object.keys(r),...Object.keys(b)])){const v=J(l[k])!==J(b[k])?l[k]:r[k];if(v!=null)o[k]=v}return o}
+function merge(b,l,r){b=b||{};const d={...(r.d||{})};
+  return {v:1,s:mlist(b.s,l.s,r.s,z=>z.id),f:mlist(b.f,l.f,r.f,z=>selKey(z.pick||{})),h:mlist(b.h,l.h,r.h,z=>z.id),t:mlist(b.t,l.t,r.t,z=>z.f+'|'+z.v),n:mmap(b.n,l.n,r.n),d}}
+function touchDev(m){const me=m.d[SY.dev],i=devInfo();if(!me||me.n!==i.n||me.b!==i.b||Date.now()-me.t>18e5)m.d[SY.dev]={...i,t:Date.now()}}
+const devOf=(m,id)=>m&&m.d&&m.d[id];
+/* what came from elsewhere goes straight into this device's lists */
+function applyDoc(m){sMute=1;try{saved=m.s;sels=m.f.map(z=>({pick:normPick(z.pick)}));hidden=m.h;hiddenTags=m.t;names=m.n;
+  store.set('saved',saved);store.set('sels',sels);store.set('names',names);store.set('hidden',hidden);syncTags()}finally{sMute=0}
+  applyCustom();setTuned(tuned);syncSave();renderSaved();if(mode==='tags')rebuildBand();if(sheetOpen)renderResults();
+  const miss=[...m.s,...m.h].map(z=>z.id).filter(id=>!byId.get(id));if(miss.length)fetchStations(miss)} /* saved somewhere else, outside this device's most-played list */
+function said(before,m){const was=new Set(before.s.map(z=>z.id)),now=new Set(m.s.map(z=>z.id)),add=m.s.filter(z=>!was.has(z.id)),rem=before.s.filter(z=>!now.has(z.id));
+  const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another device',nm=z=>names[z.id]||z.name;
+  if(add.length&&!rem.length)return add.length===1?`${nm(add[0])} added${on}`:`${nst(add.length)} added${on}`;
+  if(rem.length&&!add.length)return rem.length===1?`${nm(rem[0])} removed${on}`:`${nst(rem.length)} removed${on}`;
+  if(add.length)return `My stations changed${on}`;return ''}
+async function syncNow(quiet){if(!SY||!liveSync()||!useStations.done)return;if(sBusy){sAgain=1;return}sBusy=1;let msg='';
+  try{const k=sKeys||(sKeys=await skeys(SY.code));
+    for(let i=0;i<5;i++){const r=await sreq(k.id),remote=r?await unseal(k.key,r.d):null,local=snap(),base=store.get('syncBase',null);
+      const m=remote?merge(base,local,remote):{v:1,...local,d:{}};m.by=remote&&remote.by;touchDev(m);
+      if(remote&&canon(m)!==canon(local)){msg=said(local,m);applyDoc(m)}
+      if(sPair&&sDoc&&Object.keys(m.d).length>Object.keys(sDoc.d).length)sPair=0; /* the new device is in: the code can go */
+      sDoc=m;if(remote&&canon(m,1)===canon(remote,1)){store.set('syncBase',m);store.set('syncVer',r.v);break}
+      if(Date.now()<sHold){clearTimeout(sT);sT=setTimeout(syncNow,sHold-Date.now()+50);break} /* just joined: nothing leaves this device until Undo has had its chance */
+      m.by=SY.dev;const w=await sreq(k.id,'POST',{v:r?r.v:0,d:await seal(k.key,m)});if(w.conflict)continue;
+      store.set('syncBase',m);store.set('syncVer',w.v);break}
+    sErr=0;sAt=Date.now();if(msg&&!quiet)toast(msg)}
+  catch(e){if(e&&e.gone)return syncGone();sErr=1;if(!sFailed){sFailed=1;track('sync_fail',{reason:e&&e.status?'http_'+e.status:e&&e.name||'network'})}}
+  finally{sBusy=0;if(sheetOpen&&nav.length&&['settings','sync'].includes(view().v))renderResults();if(sAgain){sAgain=0;syncSoon(300)}}}
+function syncSoon(ms){if(!SY)return;clearTimeout(sT);sT=setTimeout(syncNow,ms)}
+store.hook=k=>{if(SY&&!sMute&&SYNCK.has(k))syncSoon(1500)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSoon(200)});addEventListener('online',()=>syncSoon(200));
+setInterval(()=>{if(SY&&!document.hidden)syncNow()},6e4); /* while it's open, changes from other devices arrive within a minute */
+function syncReset(on){SY=on;store.set('sync',SY);store.set('syncBase',null);sKeys=null;sDoc=null;sAt=0;sErr=0}
+function syncGone(){syncReset(null);track('sync_gone');toast('Sync started over on another device · pair again in Settings');if(sheetOpen)renderResults()}
+function syncOn(){sfx.click();syncReset({code:rid(16),dev:rid(9)});sPair=1;track('sync_on',{stations:saved.length});renderResults();syncNow()}
+async function syncOff(){const was=SY;if(!was)return;sfx.click();track('sync_off');
+  if(sDoc&&sKeys){const m={...sDoc,d:{...sDoc.d}};delete m.d[was.dev];m.by=was.dev;const k=sKeys,v=store.get('syncVer',0);seal(k.key,m).then(d=>sreq(k.id,'POST',{v,d})).catch(()=>{})} /* leave the device list tidy, if we can */
+  syncReset(null);renderResults();toast('Sync off on this device',()=>{syncReset(was);syncNow();renderResults()})}
+async function syncStartOver(){if(!SY)return;sfx.click();track('sync_reset');const old=sKeys||await skeys(SY.code).catch(()=>null);
+  syncReset({code:rid(16),dev:SY.dev});sPair=1;await syncNow(true);if(!sErr&&old)sreq(old.id,'DELETE').catch(()=>{});
+  toast(sErr?'Couldn’t start over. Try again':'New sync code · pair your other devices again');renderResults()}
+const pairUrl=()=>location.origin+location.pathname+'#pair='+SY.code;
+async function sharePair(){sfx.click();const url=pairUrl();track('sync_pair_link');
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync',text:'Open on your other device to keep Welle in sync\n'+url})}catch(e){}return}
+  try{await navigator.clipboard.writeText(url);toast('Pairing link copied · open it on your other device')}catch(e){toast('Couldn’t copy the pairing link. Try again')}}
+/* opening a pairing link joins the group: everything merges both ways, Undo leaves again before anything is sent */
+async function openPair(){const m=location.hash.match(/^#pair=([\w-]{22})$/);if(!m)return;viaShare=true;
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
+  if(!liveSync()){toast('Sync isn’t available here');return}
+  if(SY&&SY.code===m[1]){toast('Already in sync');return}
+  const prev=SY,before=snap();let k,r;
+  try{k=await skeys(m[1]);r=await sreq(k.id)}catch(e){r=e&&e.gone?'gone':undefined}
+  if(!r||r==='gone'){track('sync_join',{ok:false,reason:r==='gone'?'gone':r===null?'empty':'network'});toast(r===undefined?'Couldn’t reach sync. Open the link again':'That pairing link no longer works. Show the code again on your other device');return}
+  syncReset({code:m[1],dev:prev?prev.dev:rid(9)});sKeys=k;sHold=Date.now()+5e3;await syncNow(true);
+  if(sErr){syncReset(prev);toast('Couldn’t reach sync. Open the link again');return}
+  const was=new Set(before.s.map(z=>z.id)),add=saved.filter(z=>!was.has(z.id)).length,other=Object.entries(sDoc.d).filter(([id])=>id!==SY.dev).sort((a,b)=>b[1].t-a[1].t)[0];
+  track('sync_join',{ok:true,stations:add});
+  toast(`Synced with your ${other?other[1].n:'other device'}`+(add?` · ${nst(add)} added`:''),()=>{sHold=0;clearTimeout(sT);syncReset(prev);applyDoc(before);if(prev)syncNow()})}
+/* the screen */
+function vSync(){
+  if(!SY){const ab=el('div','about');ab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">'+ICO.sync+'</svg>';
+    const t=el('span','t');t.append(el('b',null,'Save on one, find it on all'),el('small',null,'My stations, saved filters, names and hidden items follow you between your phone and computer. No account.'));ab.append(t);results.append(ab);
+    const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.sync+'</svg>';b.append('Turn on sync');b.onclick=syncOn;results.append(b);
+    results.append(el('div','hint','Locked on this device before it leaves: the sync service keeps only scrambled data it can’t read. Light or dark and the view stay per device.'))}
+  else{const devs=Object.entries((sDoc&&sDoc.d)||{}).sort((a,b)=>(b[0]===SY.dev)-(a[0]===SY.dev)||b[1].t-a[1].t);
+    if(sPair||devs.length<2){const box=el('div','qr'),code=el('div','code'),cap=el('small',null,'Scan with the camera on your other device to add it');code.setAttribute('role','img');code.setAttribute('aria-label','QR code with your pairing link');box.append(code,cap);results.append(box);
+      (async()=>{let q;try{q=(await loadQR())(0,'M');q.addData(pairUrl());q.make()}catch(e){if(!box.isConnected)return;box.classList.add('none');code.remove();cap.textContent='Couldn’t draw the QR code. Send the link instead';return}
+        if(!box.isConnected)return;const n=q.getModuleCount(),mm=n+8;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
+        code.innerHTML=`<svg viewBox="0 0 ${mm} ${mm}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`})();
+      const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.share+'</svg>';b.append(matchMedia('(pointer:coarse)').matches?'Send pairing link':'Copy pairing link');b.onclick=sharePair;results.append(b)}
+    sec(devs.length?`Devices · ${devs.length}`:'Devices');
+    if(!devs.length)results.append(el('div','hint',sErr?'Can’t reach sync right now. It tries again on its own.':'Syncing…'));
+    for(const [id,d] of devs){const me=id===SY.dev;const r=icoRow('div',d.k==='phone'?'phone':'laptop',d.n+(me?' · this device':''),[d.b,me?(sErr?'can’t reach sync':sAt?'synced '+ago(sAt):'syncing…'):'seen '+ago(d.t)].filter(Boolean).join(' · '));r.classList.add('drow');results.append(r)}
+    if(devs.length>1&&!sPair){const a=icoRow('button','plus','Add a device','Show the pairing code again',chev());a.onclick=()=>{sfx.click();sPair=1;renderResults();results.scrollTop=0};results.append(a)}
+    sec('This device');
+    const st=icoRow('button','off','Stop syncing on this device','Your stations stay here. Other devices keep syncing.');st.onclick=syncOff;results.append(st);
+    const so=icoRow('button','sync','Start over','A new code · every device pairs again');so.onclick=syncStartOver;results.append(so);
+    results.append(el('div','hint','Lost a device? Start over from one you still have, and the lost one stops syncing.'))}
+  sec('Just once');const o=icoRow('button','share','Send a one-time copy','A QR code or link, nothing kept in sync',chev());o.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(o)}
 /* settings: the cog spins and opens the sheet on Settings */
 const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
 cog.addEventListener('click',()=>{cog.classList.remove('spin');void cog.offsetWidth;cog.classList.add('spin');
@@ -1633,7 +1754,7 @@ function useStations(arr,label){
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
-  if(!useStations.done){useStations.done=1;openShared();openSync()}
+  if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0))}
 }
 /* one Radio Browser station as Welle keeps it, or null when it can't be on the map or won't play here */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
