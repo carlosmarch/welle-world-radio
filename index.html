@@ -615,7 +615,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors)
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- map ---------- */
-const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}if(!flying)requestTune()})
+const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}else if(!flying&&mapNudge)followMap();if(!flying)requestTune()})
   .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
@@ -712,17 +712,17 @@ function paint(){
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
 const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
 function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
-  const c=viewCenter(),s=findQt().find(c.x,c.y,TUNE_R/T.k)||null;
+  const c=viewCenter(),s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/T.k)||null; // the tour's sway never lands between stations, so nothing stops playing
   if(locked&&tuned){if(s!==peek){peek=s;if(s&&!list.includes(s))rebuildBand();syncBand();clearTimeout(lockFlashT);refreshMeta()}return} // locked: the map moves the needle like the scale does, and what plays only changes on Tune, next/previous or random
   if(mapDragging&&on){const n=findQt().find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
-let mapDragging=false;
+let mapDragging=false,demoHome=null,mapNudge=false,nudgeTok=0,nudgeT=0; // demoHome, mapNudge: the tour's sway (tourNudge)
 function setTuned(s){syncUrl();
   const same=s===tuned;if(!same)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
   if(!same)riseName(s.name);else $('name').textContent=s.name;markTag();refreshMeta();
-  if(on&&!paused&&!(same&&live===s.id))playTimer=setTimeout(()=>play(s),300); // re-syncing the same station (saving it, renaming it) must not reload its stream
+  if(on&&!paused&&live!==s.id&&!(demoHome&&s!==demoHome))playTimer=setTimeout(()=>play(s),300); // re-syncing the same station (saving it, renaming it) must not reload its stream, and the tour's sway only passes through
   try{nowPlaying(s)}catch(e){}
 }
 /* the name of a newly tuned station rises in letter by letter; once settled it goes back to plain text so a long name still ends in an ellipsis */
@@ -1810,12 +1810,23 @@ async function loadStations(){
 }
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
-  {el:()=>band,t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
-  {el:()=>win,t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
+  {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
+  {el:()=>win,nudge:'map',t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
   {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for a graph of <b>tags</b>: genres, moods and places, joined where they share stations.'},
   {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
   {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
+/* steps 1 and 2 show the move: the scale, then the map, sways a little one way and the other and settles back on the station it started from */
+function tourNudge(kind){const tok=++nudgeTok;clearTimeout(nudgeT);if(mapNudge){mapNudge=false;sel.interrupt('nudge')}
+  const wait=(f,ms)=>{nudgeT=setTimeout(()=>{if(tok===nudgeTok)f()},ms)};
+  const home=()=>{mapNudge=false;const h=demoHome;if(!h)return;let i=list.indexOf(h);if(i<0&&mode==='map'){rebuildBand(false,h);i=list.indexOf(h)}
+    if(i>=0){vel=0;target=i;kick()}wait(()=>{demoHome=null},900)};
+  if(!kind||RM.matches||!list.length||kind==='map'&&mode!=='map'){home();return}
+  if(!demoHome)demoHome=anchor();if(!demoHome||!list.includes(demoHome)){demoHome=null;return}
+  if(kind==='band'){const i=list.indexOf(demoHome),go=d=>{vel=0;target=idxAt(i+d);kick()};
+    wait(()=>{go(2);wait(()=>{go(-2);wait(home,800)},700)},500);return}
+  const d=Math.min(W*.08,70)/T.k,pan=(dx,next)=>{mapNudge=true;fm.k=T.k;fm.s=null;sel.transition('nudge').duration(650).ease(d3.easeCubicInOut).call(zoom.translateBy,dx,0).on('end',()=>{if(tok===nudgeTok)next()})};
+  wait(()=>pan(-d,()=>wait(()=>pan(2*d,()=>wait(home,150)),150)),500)}
 const tourEl=$('tour'),tspot=$('tspot'),tcard=$('tcard');let tourI=-1,tourFrom='auto';
 function tourOpen(){return tourI>=0}
 function placeTour(){if(!tourOpen())return;const st=TOUR[tourI],e=st.el();if(!e)return;const r=e.getBoundingClientRect(),pd=st.pad==null?8:st.pad;
@@ -1828,10 +1839,10 @@ function placeTour(){if(!tourOpen())return;const st=TOUR[tourI],e=st.el();if(!e)
 function showTourStep(i){tourI=i;const st=TOUR[i];$('ttitle').textContent=st.t;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
   const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
   const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
-  tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${st.t}`);placeTour();track('tour_step',{step:i+1,step_name:st.t});$('tnext').focus({preventScroll:true})}
+  tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${st.t}`);placeTour();tourNudge(st.nudge);track('tour_step',{step:i+1,step_name:st.t});$('tnext').focus({preventScroll:true})}
 function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
-function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;sfx.click();
+function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;tourNudge(null);sfx.click();
   if(done&&!on){powerUp();hintDeck()} // the last tap is a real gesture, so it can start the sound
   band.focus({preventScroll:true})}
 $('tnext').onclick=()=>{if(tourI>=TOUR.length-1)endTour(true);else{sfx.click();showTourStep(tourI+1)}};
