@@ -9,14 +9,15 @@
 <meta property="og:site_name" content="Welle">
 <meta property="og:title" content="Welle — world radio">
 <meta property="og:description" content="Thousands of live radio stations from around the world on one dial. Tune west to east across a map.">
-<meta property="og:image" content="og-image.png">
+<meta property="og:url" content="https://welle-radio.netlify.app/">
+<meta property="og:image" content="https://welle-radio.netlify.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A dotted world map of radio stations above a tuning scale with an orange needle, and the name Welle">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Welle — world radio">
 <meta name="twitter:description" content="Thousands of live radio stations from around the world on one dial.">
-<meta name="twitter:image" content="og-image.png">
+<meta name="twitter:image" content="https://welle-radio.netlify.app/og-image.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -686,7 +687,7 @@ function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
   if(mapDragging&&on){const n=qt.find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
 let mapDragging=false;
-function setTuned(s){
+function setTuned(s){syncUrl();
   const same=s===tuned;if(!same)peek=s;tuned=s;syncDeck();syncSave();draw();syncBand();const isSaved=!!s&&saved.some(x=>x.id===s.id);
   clearTimeout(playTimer);
   if(!s){markTag();$('name').textContent='—';$('meta').textContent='Between stations';stopAll();return}
@@ -1026,7 +1027,7 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
 function setScope(kind,key,label){
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st}}
   $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
-  haltMotion();rebuildBand();draw();
+  haltMotion();rebuildBand();draw();syncUrl();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
   else if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
 }
@@ -1492,16 +1493,28 @@ function shareUrl(s,o){const u=new URL(location.pathname,location.origin);if(s&&
   for(const [f] of FACETS)for(const v of arr(o&&o[f]))u.searchParams.append(f,v);return u.href}
 async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s,o),lab=o?selLabel(o):'',what=s?(s.orig||s.name)+(lab?' · '+lab:''):lab||'Welle'; /* neither: the radio itself */
   track('share',{content_type:s?'station':o?'filter':'app',...(s?stP(s):{}),filter:lab||undefined});sfx.click();
-  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle — world radio',text:s||o?`${what} on Welle`:'Thousands of live radio stations from around the world on one dial',url});track('share_done',{method:'system'})}catch(e){}return} // touch: the system sheet; desktop: copy, quieter than a dialog
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:s||o?`${what} · Welle`:'Welle — world radio',text:s||o?`${what} on Welle`:'Thousands of live radio stations from around the world on one dial',url});track('share_done',{method:'system'})}catch(e){}return} // touch: the system sheet; desktop: copy, quieter than a dialog
   try{await navigator.clipboard.writeText(url);track('share_done',{method:'copy'});toast(`Link copied · ${what}`)}catch(e){toast('Couldn’t copy the link. Try again from the menu')}}
 /* a shared link: tune its filter, fly to its station, then tidy the address bar. Sound still waits for a tap */
-function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
+/* the address bar follows the station and the tuned filter, so the browser's own share button and copy link send it too */
+let urlT=0;function syncUrl(){clearTimeout(urlT);urlT=setTimeout(()=>{if(sample||!stations.length)return;const u=tuned?shareUrl(tuned,tunedPick()):location.origin+location.pathname;
+  try{if(u!==location.href.split('#')[0])history.replaceState(history.state,'',u.replace(location.origin,'')+location.hash)}catch(e){}},600)}
+let viaShare=false; /* opened from a shared link: the station comes first, the tour can wait for the next visit */
+async function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
   for(const [f] of FACETS){const a=ps.getAll(f).filter(Boolean);if(a.length)o[f]=a}
-  const id=ps.get('station'),st=id&&byId.get(id),shown=st&&stations.includes(st)?st:null;
-  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
-  if(!id&&!Object.keys(o).length)return;track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined});
-  if(shown)setTuned(shown);if(Object.keys(o).length)setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
-  if(shown){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()} /* no flight: the entrance would cut it short mid-way */else if(id)toast('That station isn’t on the scale right now')}
+  const id=ps.get('station');let st=id&&byId.get(id);
+  if(!id&&!Object.keys(o).length)return;viaShare=true;
+  if(id&&!st&&!sample)st=await fetchStation(id); /* each visitor loads their own most-played list, so a shared station can be missing from it: fetch it on its own */
+  const shown=st&&stations.includes(st)?st:null;
+  track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined});
+  if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
+  if(shown){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()} /* no flight: the entrance would cut it short mid-way */
+  else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
+async function fetchStation(id){
+  for(const h of [host,...API.filter(x=>x!==host)]){try{const r=await fetch(h+'/json/stations/byuuid/'+encodeURIComponent(id));if(!r.ok)continue;
+    const s=(await r.json())[0];if(!s)return null;const o=fromApi(s,location.protocol==='https:');if(!o)return null;
+    if(byId.get(o.id))return byId.get(o.id);allStations.push({...o,orig:o.name,rank:allStations.length,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});applyCustom();return byId.get(o.id)}catch(e){}}
+  return null}
 /* settings: the cog spins and opens the sheet on Settings */
 const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
 cog.addEventListener('click',()=>{cog.classList.remove('spin');void cog.offsetWidth;cog.classList.add('spin');
@@ -1525,17 +1538,19 @@ function useStations(arr,label){
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
   if(!useStations.done){useStations.done=1;openShared()}
 }
+/* one Radio Browser station as Welle keeps it, or null when it can't be on the map or won't play here */
+function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
+  if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))return null;if(https&&!url.startsWith('https:'))return null;
+  const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
+  return {id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
 async function loadStations(){
   if(!DEMO){
     const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
     for(const h of d3.shuffle(API.slice())){
       try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
         const seen=new Set(),out=[];
-        for(const s of j){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
-          if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))continue;if(https&&!url.startsWith('https:'))continue;
-          const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)continue;
-          const key=name.toLowerCase()+'|'+lat.toFixed(1)+lon.toFixed(1);if(seen.has(key))continue;seen.add(key);
-          out.push({id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)})}
+        for(const s of j){const o=fromApi(s,https);if(!o)continue;
+          const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
         if(out.length){track('stations_loaded',{count:out.length,api_host:h.replace(/^https?:\/\//,'')});useStations(out,out.length.toLocaleString()+' stations');return}}
       catch(e){}
     }
@@ -1580,8 +1595,8 @@ document.addEventListener('keydown',e=>{if(!tourOpen())return;
   else if(e.key!=='Enter'&&e.key!==' ')e.preventDefault();
   e.stopImmediatePropagation()},true);
 addEventListener('resize',()=>requestAnimationFrame(placeTour));
-function maybeTour(){if(store.get('toured',false))return;
-  const go=()=>{if(store.get('toured',false))return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);startTour('auto')};
+function maybeTour(){if(store.get('toured',false)||viaShare)return;
+  const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);startTour('auto')};
   setTimeout(go,1500)}
 readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
