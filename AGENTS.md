@@ -101,7 +101,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | --- | --- | --- | --- | --- |
 | **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
 | **Map** (`#map`) | — | The station nearest the centre tunes in; pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
-| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, rename, hide | `space` |
+| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, share, rename, hide | `space` |
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
 | **Handle** (`#dgrip`) | Open / close the deck | Slide up or down | — | — |
@@ -113,7 +113,11 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
-Other keys: `H` hides the station and `T` cycles light and dark.
+Other keys: `H` hides the station, `C` shares it and `T` cycles light and dark.
+
+### Share
+
+Share (station menu, saved-filter menu, `C`) builds a link: `?station=<id>` plus one parameter per filter value (`genre`, `mood`, `era`, `topic`, `lang`, `country`, `region`, repeatable). On touch screens it opens the system share sheet; elsewhere it copies the link and says so in a toast. Opening such a link tunes the filter and places the map on the station without flying (`openShared()`), then strips the query from the address bar. Sound still waits for a gesture. Only public data goes in a link: never My stations, custom names or hidden items.
 
 ### Lock
 
