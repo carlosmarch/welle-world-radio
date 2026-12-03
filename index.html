@@ -208,19 +208,21 @@ a.row{text-decoration:none;box-sizing:border-box}
 .about small i{font-style:normal;color:var(--ink)}
 /* the sync intro: a laptop sends a wave across the grille to a phone, whose scale lights up as it lands */
 .sxfer{display:flex;flex-direction:column;align-items:center;gap:14px;margin:8px 4px 4px;padding:22px 20px 20px;border-radius:20px;background:var(--sunk);text-align:center}
-.sxfer svg{width:min(260px,100%);height:auto;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sxfer .sb{stroke:var(--mute);stroke-width:2.4}.sxfer .sn{stroke:var(--or);stroke-width:2.4}
-.sxfer .gd{fill:var(--land);stroke:none;transform-box:fill-box;transform-origin:center;animation:sxp 2.4s cubic-bezier(.2,.8,.2,1) infinite}
-.sxfer .rx{animation:sxr 2.4s ease-in-out infinite}
-@keyframes sxp{0%{transform:scale(1);fill:var(--land)}12%{transform:scale(1.9);fill:var(--or)}34%,100%{transform:scale(1);fill:var(--land)}}
-@keyframes sxr{0%,52%{opacity:.25}60%,90%{opacity:1}100%{opacity:.25}}
+.sxfer svg,.qr>svg{width:min(260px,100%);height:auto;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:is(.sxfer,.qr) .sb{stroke:var(--mute);stroke-width:2.4}:is(.sxfer,.qr) .sn{stroke:var(--or);stroke-width:2.4}
+:is(.sxfer,.qr) .gd{fill:var(--land);stroke:none}
+:is(.sxfer,.qr) .go{fill:var(--or);stroke:none;opacity:0;transform-box:fill-box;transform-origin:center;animation:sxp 4.8s cubic-bezier(.2,.8,.2,1) infinite}
+:is(.sxfer,.qr) .rx{animation:sxr 4.8s ease-in-out infinite}:is(.sxfer,.qr) .lx{animation:sxl 4.8s ease-in-out infinite}
+@keyframes sxp{0%{opacity:0;transform:scale(1)}5%{opacity:1;transform:scale(1.9)}14%,100%{opacity:0;transform:scale(1)}}
+@keyframes sxr{0%,19%{opacity:.25}24%,58%{opacity:1}68%,100%{opacity:.25}} /* the phone lights up as the wave lands, sends it back, then rests */
+@keyframes sxl{0%,8%{opacity:1}18%,69%{opacity:.25}74%,100%{opacity:1}}
 .sxfer b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .sxfer small{display:block;max-width:34ch;margin-top:4px;font-size:13px;color:var(--mute);line-height:1.4}
-@media(prefers-reduced-motion:reduce){.sxfer .gd,.sxfer .rx{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(.sxfer,.qr) :is(.go,.rx,.lx){animation:none}}
 .qr{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 4px 4px;padding:20px;border-radius:20px;background:var(--sunk)}
 .qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
 .qr .code.dense{width:min(360px,100%)}
-.qr svg{display:block;width:100%;height:100%;fill:currentColor}
+.qr .code svg{display:block;width:100%;height:100%;fill:currentColor}
 .tune.sbig{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 8px);margin:12px 4px 4px}.tune.sbig:hover{background:#e0501a}
 .tune.sbig svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .slist{margin:4px 4px 0;padding:0 4px;border-radius:16px;background:var(--sunk)}
@@ -257,7 +259,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbtn{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;display:grid;place-items:center}
 .hbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
-.hbtn.ic{width:40px;padding:0;margin-left:-4px}
+.hbtn.ic{width:40px;padding:0;margin-left:-4px}.hbtn.more{margin:0}
 .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #q{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
 #q[hidden]{display:none}
@@ -1184,6 +1186,7 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
   if(nav.length>1){const b=el('button','hbtn ic');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
   h.append(el('h2','htitle',titleOf(v)));
+  if(v.v==='sync'&&SY){const m=el('button','hbtn ic more');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.more+'</svg>';m.setAttribute('aria-label','More: stop syncing or start over');m.setAttribute('aria-haspopup','menu');m.onclick=syncMenu;h.append(m)}
   const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
   q.hidden=!!SETV[v.v];
   q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'Search stations, genres, countries':`Search ${LISTS[seg].toLowerCase()}`;
@@ -1265,6 +1268,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
   sync:'<path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>',
   phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  more:'<circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/>',
   laptop:'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   off:'<path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/>',
@@ -1757,6 +1761,9 @@ async function syncOff(){const was=SY;if(!was)return;sfx.click();track('sync_off
 async function syncStartOver(){if(!SY)return;sfx.click();track('sync_reset');const old=sKeys||await skeys(SY.code).catch(()=>null);
   syncReset({code:rid(16),dev:SY.dev});sPair=1;await syncNow(true);if(!sErr&&old)sreq(old.id,'DELETE').catch(()=>{});
   toast(sErr?'Couldn’t start over. Try again':'New sync code · pair your other devices again');renderResults()}
+/* the rarer actions wait behind ⋯, so the screen is about your devices */
+function syncMenu(){track('menu_open',{menu:'sync'});showMenu('This device','Your stations stay here either way',[
+  ['Stop syncing on this device',()=>{closeMenu();syncOff()},'','off'],['Start over',()=>{closeMenu();syncStartOver()},'','sync']])}
 const pairUrl=()=>location.origin+location.pathname+'#pair='+SY.code;
 async function sharePair(){sfx.click();const url=pairUrl();track('sync_pair_link');
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync',text:'Open on your other device to keep Welle in sync\n'+url})}catch(e){}return}
@@ -1774,28 +1781,32 @@ async function openPair(){const m=location.hash.match(/^#pair=([\w-]{22})$/);if(
   const was=new Set(before.s.map(z=>z.id)),add=saved.filter(z=>!was.has(z.id)).length,other=Object.entries(sDoc.d).filter(([id])=>id!==SY.dev).sort((a,b)=>b[1].t-a[1].t)[0];
   track('sync_join',{ok:true,stations:add});
   toast(`Synced with your ${other?other[1].n:'other device'}`+(add?` · ${nst(add)} added`:''),()=>{sHold=0;clearTimeout(sT);syncReset(prev);applyDoc(before);if(prev)syncNow()})}
-/* the screen. the wave's dots go one after another, like the grille under a playing station */
-const sxferArt=()=>{const bars=(x,y,c)=>[0,1,2,3,4].map(i=>`<path class="${i===2?'sn':'sb'}${c}" d="M${x+i*6} ${y-(i===2?9:[4,6,0,7,3][i])}V${y}"/>`).join('');let g='';for(let i=0;i<11;i++)g+=`<circle class="gd" cx="${96+i*7}" cy="42" r="1.8" style="animation-delay:${(i*.08).toFixed(2)}s"/>`;
-  return `<svg viewBox="0 0 240 80" aria-hidden="true"><rect x="16" y="18" width="62" height="40" rx="4"/><path d="M6 64h82"/>${bars(35,46,'')}${g}<rect x="184" y="10" width="34" height="60" rx="7"/><path d="M197 63h8"/>${bars(189,46,' rx')}</svg>`};
+/* the screen. the wave runs out and back, dot after dot, like the grille under a playing station */
+const sxferArt=(a='laptop',b='phone')=>{const bars=(x,y,c)=>[0,1,2,3,4].map(i=>`<path class="${i===2?'sn':'sb'}${c}" d="M${x+i*6} ${y-(i===2?9:[4,6,0,7,3][i])}V${y}"/>`).join(''),
+    w=k=>k==='phone'?34:82,dev=(k,x,c)=>k==='phone'?`<rect x="${x}" y="10" width="34" height="60" rx="7"/><path d="M${x+13} 63h8"/>${bars(x+5,46,c)}`:`<rect x="${x+10}" y="18" width="62" height="40" rx="4"/><path d="M${x} 64h82"/>${bars(x+29,46,c)}`;
+  const x=6+w(a)+10,W=x+80+w(b)+6;let g='';for(let i=0;i<11;i++){const c=`cx="${x+i*7}" cy="42" r="1.8"`;g+=`<circle class="gd" ${c}/><circle class="go" ${c} style="animation-delay:${(i*.08).toFixed(2)}s"/><circle class="go" ${c} style="animation-delay:${(2.4+(10-i)*.08).toFixed(2)}s"/>`}
+  return `<svg viewBox="0 0 ${W} 80" style="width:min(${Math.round(W*1.08)}px,100%)" aria-hidden="true">${dev(a,6,' lx')}${g}${dev(b,x+80,' rx')}</svg>`};
+/* once on, the picture shows this device sending to the one it last synced with */
+const sxferPair=devs=>{const me=devs.find(([id])=>id===SY.dev),o=devs.find(([id])=>id!==SY.dev),k=me?me[1].k:matchMedia('(pointer:coarse)').matches?'phone':'laptop';
+  return sxferArt(k==='phone'?'phone':'laptop',o?(o[1].k==='phone'?'phone':'laptop'):k==='phone'?'laptop':'phone')};
 function vSync(){
   if(!SY){const ab=el('div','sxfer');ab.innerHTML=sxferArt();
     const t=el('span','t');t.append(el('b',null,'Save on one, find it on all'),el('small',null,'My stations, saved filters, names and hidden items follow you between your phone and computer. No account.'));ab.append(t);results.append(ab);
     const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.sync+'</svg>';b.append('Turn on sync');b.onclick=syncOn;results.append(b);
     results.append(el('div','hint','Locked on this device before it leaves: the sync service keeps only scrambled data it can’t read. Light or dark and the view stay per device.'))}
   else{const devs=Object.entries((sDoc&&sDoc.d)||{}).sort((a,b)=>(b[0]===SY.dev)-(a[0]===SY.dev)||b[1].t-a[1].t);
-    if(sPair||devs.length<2){const box=el('div','qr'),code=el('div','code'),cap=el('small',null,'Scan with the camera on your other device to add it');code.setAttribute('role','img');code.setAttribute('aria-label','QR code with your pairing link');box.append(code,cap);results.append(box);
+    const art=el('div','sxfer');art.innerHTML=sxferPair(devs);
+    if(sPair||devs.length<2){const box=el('div','qr'),code=el('div','code'),cap=el('small',null,'Scan with the camera on your other device to add it');code.setAttribute('role','img');code.setAttribute('aria-label','QR code with your pairing link');box.append(art.firstChild,code,cap);results.append(box);
       (async()=>{let q;try{q=(await loadQR())(0,'M');q.addData(pairUrl());q.make()}catch(e){if(!box.isConnected)return;box.classList.add('none');code.remove();cap.textContent='Couldn’t draw the QR code. Send the link instead';return}
         if(!box.isConnected)return;const n=q.getModuleCount(),mm=n+8;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
         code.innerHTML=`<svg viewBox="0 0 ${mm} ${mm}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`})();
       const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.share+'</svg>';b.append(matchMedia('(pointer:coarse)').matches?'Send pairing link':'Copy pairing link');b.onclick=sharePair;results.append(b)}
+    else results.append(art);
     sec(devs.length?`Devices · ${devs.length}`:'Devices');
     if(!devs.length)results.append(el('div','hint',sErr?'Can’t reach sync right now. It tries again on its own.':'Syncing…'));
     for(const [id,d] of devs){const me=id===SY.dev;const r=icoRow('div',d.k==='phone'?'phone':'laptop',d.n+(me?' · this device':''),[d.b,me?(sErr?'can’t reach sync':sAt?'synced '+ago(sAt):'syncing…'):'seen '+ago(d.t)].filter(Boolean).join(' · '));r.classList.add('drow');results.append(r)}
     if(devs.length>1&&!sPair){const a=icoRow('button','plus','Add a device','Show the pairing code again',chev());a.onclick=()=>{sfx.click();sPair=1;renderResults();results.scrollTop=0};results.append(a)}
-    sec('This device');
-    const st=icoRow('button','off','Stop syncing on this device','Your stations stay here. Other devices keep syncing.');st.onclick=syncOff;results.append(st);
-    const so=icoRow('button','sync','Start over','A new code · every device pairs again');so.onclick=syncStartOver;results.append(so);
-    results.append(el('div','hint','Lost a device? Start over from one you still have, and the lost one stops syncing.'))}
+    results.append(el('div','hint','Lost a device? Start over from ⋯ on one you still have, and the lost one stops syncing.'))}
   sec('Just once');const o=icoRow('button','share','Send a one-time copy','A QR code or link, nothing kept in sync',chev());o.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(o)}
 /* settings: the cog spins and opens the sheet on Settings */
 const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
