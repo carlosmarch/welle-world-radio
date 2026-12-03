@@ -1094,6 +1094,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTh
 /* lists: Saved, a genre or a country. Tapping one turns the scale into that list, worldwide. */
 let scope=null;
 function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z.id)).filter(Boolean);
+  if(kind==='list'){const on=new Set(stations);return key.split(':')[1].split(',').map(id=>byId.get(id)).filter(s=>s&&on.has(s))} // popular, trending or nearby as they were when tuned: nearby doesn't drift as you move
   if(kind==='pick'){let o={};try{o=JSON.parse(key)}catch(e){}return stations.filter(s=>matchSel(s,o))}
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label){
@@ -1139,6 +1140,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t));
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
+function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k])}
 function tunePick(o){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
@@ -1182,7 +1184,7 @@ const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Fi
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
 function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
-function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=normPick(JSON.parse(scope.key))}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine'} // the filter you're tuned to is the filter you see
+function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=normPick(JSON.parse(scope.key))}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine';else if(scope&&scope.kind==='list')seg=scope.key.split(':')[0]} // the filter you're tuned to is the filter you see
 function renderHead(){const v=view(),h=$('shead');h.textContent='';
   if(nav.length>1){const b=el('button','hbtn ic');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
@@ -1250,7 +1252,7 @@ function vList(k,term){
     if(sf.length){sec(`Saved filters · ${sf.length}`);sf.forEach(z=>results.append(selRow(z)))}
     if(st.length){sec(`Stations · ${n}`);st.forEach(s=>results.append(srow(s)))}
     if(!sf.length&&!st.length)results.append(el('div','empty',term?'No matches.':'Nothing here yet. Long-press a station’s name (or press S) to add it, or save a filter.'));return}
-  const pool=k==='popular'?stations:k==='trending'?stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend):k==='near'?nearPool():stations.filter(s=>matchSel(s,pick));
+  const pool=k==='popular'?stations:k==='trending'?trendPool():k==='near'?nearPool():stations.filter(s=>matchSel(s,pick));
   const out=[];for(const s of pool){if(hit(s)){out.push(s);if(out.length>=100)break}}
   const head={popular:'Most played first',trending:'Rising now',near:'Closest first',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
@@ -1342,6 +1344,8 @@ document.addEventListener('keyup',e=>{const k=kcap(e),b=k&&kdown(k);if(b)b.class
 addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'))b.classList.remove('down')});
 function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
+const trendPool=()=>stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend);
+const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():nearPool()).slice(0,100); // what the list shows is what tunes
 function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
   return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
 function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});via='random';let s; // tuned to a filter: pick from it, else from the most played
@@ -1362,6 +1366,9 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   if(v.v==='home'&&seg==='mine'){const n=listStations('saved').length;dock.hidden=!n;if(!n)return; // My stations is a bucket too: tune the scale to just them
     const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='saved';go.classList.toggle('tuned',on);
     if(on){go.textContent=`Tuned · ${nst(n)}`;go.onclick=()=>closeSheet()}else{go.textContent=`Tune ${nst(n)}`;go.onclick=()=>{sfx.click();tuneSaved()}}return}
+  if(v.v==='home'&&LISTS[seg]&&seg!=='match'){const n=listPool(seg).length;dock.hidden=!n;if(!n)return; // so are Popular, Trending and Nearby
+    const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='list'&&scope.key.split(':')[0]===seg;go.classList.toggle('tuned',on);
+    if(on){go.textContent=`Tuned · ${nst(scope.list.length)}`;go.onclick=()=>closeSheet()}else{go.textContent=`Tune ${nst(n)}`;go.onclick=()=>{sfx.click();tuneList(seg)}}return}
   const show=((v.v==='home'&&seg==='all')||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
   dock.hidden=!show;if(!show)return;
   const go=$('go'),keep=$('keep'),clr=$('clr');clr.hidden=keep.hidden=!keys.length;go.classList.remove('tuned');go.disabled=false;
