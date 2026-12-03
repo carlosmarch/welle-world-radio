@@ -1097,12 +1097,12 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   if(kind==='list'){const on=new Set(stations);return key.split(':')[1].split(',').map(id=>byId.get(id)).filter(s=>s&&on.has(s))} // popular, trending or nearby as they were when tuned: nearby doesn't drift as you move
   if(kind==='pick'){let o={};try{o=JSON.parse(key)}catch(e){}return stations.filter(s=>matchSel(s,o))}
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
-function setScope(kind,key,label){
+function setScope(kind,key,label,at){ // at: where to look for the first station, when not the map centre
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st,qt:d3.quadtree(st,s=>s.x,s=>s.y)}}
   $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
   haltMotion();rebuildBand();draw();syncUrl();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
-  else if(scope&&!(tuned&&scope.ids.has(tuned.id))){const c=viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
+  else if(scope&&(at||!(tuned&&scope.ids.has(tuned.id)))){const c=at||viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
 }
 $('scope').onclick=()=>{sfx.click();track('scope_clear');setScope(null)};
 /* ---------- discovery ----------
@@ -1140,7 +1140,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t));
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
-function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k])}
+function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k],k==='near'&&here||null)} // nearby you: start on the closest
 function tunePick(o){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
@@ -1252,9 +1252,11 @@ function vList(k,term){
     if(sf.length){sec(`Saved filters · ${sf.length}`);sf.forEach(z=>results.append(selRow(z)))}
     if(st.length){sec(`Stations · ${n}`);st.forEach(s=>results.append(srow(s)))}
     if(!sf.length&&!st.length)results.append(el('div','empty',term?'No matches.':'Nothing here yet. Long-press a station’s name (or press S) to add it, or save a filter.'));return}
+  if(k==='near'&&!here&&geoSt!=='off'){if(geoOk&&geoSt==='ask')locate(true); // allowed before: find you without asking again
+    else if(!term){const r=icoRow('button','pin','Use my location',geoSt==='asking'?'Finding you…':geoSt==='denied'?'Location is off for Welle in this browser':'Stations closest to you. Your location stays on this device');r.disabled=geoSt==='asking';r.onclick=()=>{sfx.click();locate()};results.append(r)}}
   const pool=k==='popular'?stations:k==='trending'?trendPool():k==='near'?nearPool():stations.filter(s=>matchSel(s,pick));
   const out=[];for(const s of pool){if(hit(s)){out.push(s);if(out.length>=100)break}}
-  const head={popular:'Most played first',trending:'Rising now',near:'Closest first',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
+  const head={popular:'Most played first',trending:'Rising now',near:here?'Closest to you':tuned?'Closest to this station':'Closest to the map centre',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)}:null))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
@@ -1267,6 +1269,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   tune:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4M12 4v16"/>',
   play:'<path class="pf" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/>',
   minus:'<path d="M5 12h14"/>',
+  pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
   sync:'<path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>',
@@ -1346,7 +1349,13 @@ function renderSaved(){if(sheetOpen)renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 const trendPool=()=>stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend);
 const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():nearPool()).slice(0,100); // what the list shows is what tunes
-function nearPool(){const c=tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
+/* nearby: near you once you allow it, else near the station or the map centre. the location stays in memory: never stored, synced, shared or sent */
+let here=null,geoSt=navigator.geolocation&&window.isSecureContext?'ask':'off',geoOk=false; // ask · asking · on · denied · off
+try{navigator.permissions.query({name:'geolocation'}).then(r=>{geoOk=r.state==='granted';if(r.state==='denied')geoSt='denied'}).catch(()=>{})}catch(e){}
+function locate(quiet){if(geoSt==='off'||geoSt==='asking')return;geoSt='asking';if(!quiet)renderResults();
+  navigator.geolocation.getCurrentPosition(p=>{const{latitude:la,longitude:lo}=p.coords;here={x:(lo+180)/360*BW,y:(90-la)/180*BH};geoSt='on';if(!quiet)track('location_use',{granted:true});renderResults()},
+    e=>{geoSt=e.code===1?'denied':'ask';if(!quiet){track('location_use',{granted:false});toast(e.code===1?'Location is off for Welle · showing stations near the map centre':'Couldn’t find your location · try again')}renderResults()},{maximumAge:6e5,timeout:12e3})}
+function nearPool(){const c=here||tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
   return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
 function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});via='random';let s; // tuned to a filter: pick from it, else from the most played
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
