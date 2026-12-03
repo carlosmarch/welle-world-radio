@@ -1008,7 +1008,7 @@ if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDe
 /* ---------- saved ---------- */
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
 /* tuned to My stations: the scale follows the list as it changes */
-function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;if(saved.length){const st=listStations('saved');scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`My stations · ${st.length}`;rebuildBand()}else setScope(null);tuned=keep}}
+function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;const st=listStations('saved');if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));scope.qt=d3.quadtree(st,s=>s.x,s=>s.y);$('scopeN').textContent='· '+st.length.toLocaleString();rebuildBand()}else setScope(null);tuned=keep}}
 function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
   if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(tuned))}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
@@ -1138,6 +1138,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>8)clearTimeout(t)});
   for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t));
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
+function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
 function tunePick(o){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
@@ -1358,6 +1359,9 @@ function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCent
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
+  if(v.v==='home'&&seg==='mine'){const n=listStations('saved').length;dock.hidden=!n;if(!n)return; // My stations is a bucket too: tune the scale to just them
+    const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='saved';go.classList.toggle('tuned',on);
+    if(on){go.textContent=`Tuned · ${nst(n)}`;go.onclick=()=>closeSheet()}else{go.textContent=`Tune ${nst(n)}`;go.onclick=()=>{sfx.click();tuneSaved()}}return}
   const show=((v.v==='home'&&seg==='all')||v.v==='facet'||(v.v==='list'&&v.k==='match'))&&(keys.length>0||tk!=null);
   dock.hidden=!show;if(!show)return;
   const go=$('go'),keep=$('keep'),clr=$('clr');clr.hidden=keep.hidden=!keys.length;go.classList.remove('tuned');go.disabled=false;
@@ -1560,7 +1564,7 @@ function applyCustom(){
   stations=allStations.filter(s=>!hid.has(s.id));
   byId=new Map(allStations.map(s=>[s.id,s]));qt=d3.quadtree(stations,s=>s.x,s=>s.y);
   if(tuned&&hid.has(tuned.id)){tuned=null}
-  if(scope){const st=listStations(scope.kind,scope.key);if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));$('scopeName').textContent=`${scope.label} · ${st.length}`}else setScope(null)}
+  if(scope){const st=listStations(scope.kind,scope.key);if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));scope.qt=d3.quadtree(st,s=>s.x,s=>s.y);$('scopeN').textContent='· '+st.length.toLocaleString()}else setScope(null)}
   rebuildBand();draw();
 }
 let toastT=0;
