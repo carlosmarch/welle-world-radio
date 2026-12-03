@@ -206,6 +206,17 @@ a.row{text-decoration:none;box-sizing:border-box}
 .about b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .about small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
 .about small i{font-style:normal;color:var(--ink)}
+/* the sync intro: a laptop sends a wave across the grille to a phone, whose scale lights up as it lands */
+.sxfer{display:flex;flex-direction:column;align-items:center;gap:14px;margin:8px 4px 4px;padding:22px 20px 20px;border-radius:20px;background:var(--sunk);text-align:center}
+.sxfer svg{width:min(260px,100%);height:auto;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sxfer .sb{stroke:var(--mute);stroke-width:2.4}.sxfer .sn{stroke:var(--or);stroke-width:2.4}
+.sxfer .gd{fill:var(--land);stroke:none;transform-box:fill-box;transform-origin:center;animation:sxp 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+.sxfer .rx{animation:sxr 2.4s ease-in-out infinite}
+@keyframes sxp{0%{transform:scale(1);fill:var(--land)}12%{transform:scale(1.9);fill:var(--or)}34%,100%{transform:scale(1);fill:var(--land)}}
+@keyframes sxr{0%,52%{opacity:.25}60%,90%{opacity:1}100%{opacity:.25}}
+.sxfer b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.sxfer small{display:block;max-width:34ch;margin-top:4px;font-size:13px;color:var(--mute);line-height:1.4}
+@media(prefers-reduced-motion:reduce){.sxfer .gd,.sxfer .rx{animation:none}}
 .qr{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 4px 4px;padding:20px;border-radius:20px;background:var(--sunk)}
 .qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
 .qr .code.dense{width:min(360px,100%)}
@@ -1763,9 +1774,11 @@ async function openPair(){const m=location.hash.match(/^#pair=([\w-]{22})$/);if(
   const was=new Set(before.s.map(z=>z.id)),add=saved.filter(z=>!was.has(z.id)).length,other=Object.entries(sDoc.d).filter(([id])=>id!==SY.dev).sort((a,b)=>b[1].t-a[1].t)[0];
   track('sync_join',{ok:true,stations:add});
   toast(`Synced with your ${other?other[1].n:'other device'}`+(add?` · ${nst(add)} added`:''),()=>{sHold=0;clearTimeout(sT);syncReset(prev);applyDoc(before);if(prev)syncNow()})}
-/* the screen */
+/* the screen. the wave's dots go one after another, like the grille under a playing station */
+const sxferArt=()=>{const bars=(x,y,c)=>[0,1,2,3,4].map(i=>`<path class="${i===2?'sn':'sb'}${c}" d="M${x+i*6} ${y-(i===2?9:[4,6,0,7,3][i])}V${y}"/>`).join('');let g='';for(let i=0;i<11;i++)g+=`<circle class="gd" cx="${96+i*7}" cy="42" r="1.8" style="animation-delay:${(i*.08).toFixed(2)}s"/>`;
+  return `<svg viewBox="0 0 240 80" aria-hidden="true"><rect x="16" y="18" width="62" height="40" rx="4"/><path d="M6 64h82"/>${bars(35,46,'')}${g}<rect x="184" y="10" width="34" height="60" rx="7"/><path d="M197 63h8"/>${bars(189,46,' rx')}</svg>`};
 function vSync(){
-  if(!SY){const ab=el('div','about');ab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">'+ICO.sync+'</svg>';
+  if(!SY){const ab=el('div','sxfer');ab.innerHTML=sxferArt();
     const t=el('span','t');t.append(el('b',null,'Save on one, find it on all'),el('small',null,'My stations, saved filters, names and hidden items follow you between your phone and computer. No account.'));ab.append(t);results.append(ab);
     const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.sync+'</svg>';b.append('Turn on sync');b.onclick=syncOn;results.append(b);
     results.append(el('div','hint','Locked on this device before it leaves: the sync service keeps only scrambled data it can’t read. Light or dark and the view stay per device.'))}
