@@ -31,7 +31,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 - **Hide tags.** Long-press (or right-click) any value in a filter list and choose **Hide this tag**. Hidden tags and stations can be brought back in **Settings**, which also holds Appearance.
 - **Trending** sits next to Popular in the quick picks: stations whose plays are rising.
 
-Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` tune to the needle while locked · `R` random station · `S` add to My stations · `C` share · `H` hide · `V` map/tags · `/` search · `T` light/dark · `Esc` close.
+Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` tune to the needle while locked · `R` random station · `S` add to My stations · `C` share · `H` hide · `+` `−` zoom the map or tags · `V` map/tags · `/` search · `T` light/dark · `Esc` close.
 
 **Settings** (the cog) opens with who Welle is (*VEL-uh*, German for *wave*), then **Appearance** (Auto, Light or Dark; it follows your device by default), **Hidden** stations and tags (each opens its own screen with Show and Show all), **Share** (this station, or Welle itself), **Sync** (keep your devices in sync, or send a one-time copy by QR code or link), **Help** (Take the tour, and Keyboard shortcuts on desktop, where each key on screen does what it says and presses down as you type it) and **About**: the [design system](system.html), the code on GitHub and the station data from Radio Browser.
 

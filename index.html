@@ -47,7 +47,7 @@ window.listenStop=end=>{if(!listen.s)return;listenHold();listenFlush(end||'stop'
 addEventListener('pagehide',()=>listenFlush('close',1));
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')listenFlush('background',1)});
 setInterval(()=>{if(lsNow()>=9e5)listenFlush('ongoing')},6e4);
-const KEYS={' ':'pause','ArrowLeft':'tune','ArrowRight':'tune','l':'lock','r':'random','s':'save','c':'share','h':'hide','v':'view','/':'search','t':'theme','Escape':'close'};
+const KEYS={' ':'pause','ArrowLeft':'tune','ArrowRight':'tune','l':'lock','r':'random','s':'save','c':'share','h':'hide','v':'view','/':'search','t':'theme','+':'zoom','=':'zoom','-':'zoom','_':'zoom','Escape':'close'};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||(e.target.closest&&e.target.closest('input,textarea'))||(typeof sheetOpen!=='undefined'&&sheetOpen&&e.key!=='Escape'))return;const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k)track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:k})},{capture:true});
 addEventListener('beforeinstallprompt',()=>track('install_prompt'));
 addEventListener('appinstalled',()=>track('app_install'));
@@ -455,7 +455,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 <body class="booting">
 <div class="edge" aria-hidden="true"></div>
 <div class="window">
-  <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
+  <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch, scroll or press + and − to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count"></span></div>
   <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg></div>
   <div class="beam" aria-hidden="true"></div>
@@ -635,6 +635,10 @@ new MutationObserver(readColors).observe(document.documentElement,{attributes:tr
 const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}else if(!flying&&mapNudge)followMap();if(!flying)requestTune()})
   .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
+/* + and − zoom about the centre, so the station under the ring stays put; in Tags they zoom the graph */
+function zoomStep(d){const f=d>0?1.6:1/1.6,t=RM.matches?0:250;
+  if(mode==='tags'){gFit=false;gsvg.interrupt().transition().duration(t).ease(d3.easeCubicOut).call(gzoom.scaleBy,f);return}
+  if(flying)return;sel.interrupt().transition().duration(t).ease(d3.easeCubicOut).call(zoom.scaleBy,f).on('end',()=>{if(mode==='map')rebuildBand()})} // the scale holds what's in view, as after a scroll
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
 /* the world wraps west to east: the map repeats, the globe spins without an edge */
 const wrapX=x=>x-BW*Math.floor(x/BW),nearOff=(x,ref)=>BW*Math.round((ref-x)/BW),rawX=()=>(W/2-T.x)/T.k,D2R=Math.PI/180;
@@ -1051,7 +1055,8 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
-  else if(e.key==='t'&&!e.target.closest('input'))flipTheme('keyboard')});
+  else if(e.key==='t'&&!e.target.closest('input'))flipTheme('keyboard')
+  else if((e.key==='+'||e.key==='='||e.key==='-'||e.key==='_')&&!sheetOpen&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input')){e.preventDefault();zoomStep(e.key==='+'||e.key==='='?1:-1)}});
 function flipTheme(src){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';track('theme_change',{theme:k,source:src});store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
@@ -1330,12 +1335,12 @@ function vHiddenTags(){if(!hiddenTags.length){results.append(el('div','empty','N
   hiddenTagsSection();const n=hiddenTags.length;
   if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hiddenTags.slice())showTag(h.f,h.v);toast(`${n} tags are back`);renderResults()}))}
 const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],['Lock the station',['L']],['Tune to the needle while locked',['Enter']],['Random station',['R']],
-  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
+  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Zoom in · out',['+','−']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
 /* each keycap is a button that does what its key does, and the real key presses it down, so the list teaches by doing */
 const KACT={'←':()=>bandStep(-1),'→':()=>bandStep(1),'Space':togglePause,'L':()=>setLock(!locked),'Enter':()=>{if(locked&&list.length)commitPeek(list[idxAt(pos)])},
-  'R':()=>{sfx.click();surprise()},'S':toggleSave,'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
+  'R':()=>{sfx.click();surprise()},'S':toggleSave,'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},'+':()=>zoomStep(1),'−':()=>zoomStep(-1),
   '/':()=>{resetSheet();sfx.click();renderResults();syncExpanded();q.focus()},'T':()=>flipTheme('shortcuts'),'Esc':back};
-const kcap=e=>({' ':'Space','ArrowLeft':'←','ArrowRight':'→','Escape':'Esc','Enter':'Enter','/':'/'})[e.key]||(e.key.length===1?e.key.toUpperCase():null);
+const kcap=e=>({'=':'+','-':'−','_':'−',' ':'Space','ArrowLeft':'←','ArrowRight':'→','Escape':'Esc','Enter':'Enter','/':'/'})[e.key]||(e.key.length===1?e.key.toUpperCase():null);
 function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));
   for(const k of ks){const b=el('button','kbd',k);b.type='button';b.dataset.k=k;b.setAttribute('aria-label',l+' ('+k+')');
     b.onclick=()=>{track('shortcut_tap',{key:k,action:l});KACT[k]()};r.append(b)}results.append(r)}}
@@ -1343,7 +1348,7 @@ const kdown=k=>[...results.querySelectorAll('.kbd')].find(b=>b.dataset.k===k);
 document.addEventListener('keydown',e=>{if(!sheetOpen||view().v!=='keys'||e.metaKey||e.ctrlKey||e.altKey)return;const k=kcap(e),b=k&&kdown(k);if(!b)return;
   if((k==='Space'||k==='Enter')&&e.target.closest('.kbd'))return; /* a focused keycap: Space or Enter presses that one */
   b.classList.add('down');if(k==='Esc'||k==='T')return; /* those two already work with the sheet open */
-  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||k==='←'||k==='→'){track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:KEYS[e.key.length===1?e.key.toLowerCase():e.key]||'tune'});KACT[k]()}},true);
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||k==='←'||k==='→'||k==='+'||k==='−'){track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:KEYS[e.key.length===1?e.key.toLowerCase():e.key]||'tune'});KACT[k]()}},true);
 document.addEventListener('keyup',e=>{const k=kcap(e),b=k&&kdown(k);if(b)b.classList.remove('down')});
 addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'))b.classList.remove('down')});
 function renderSaved(){if(sheetOpen)renderResults()}
