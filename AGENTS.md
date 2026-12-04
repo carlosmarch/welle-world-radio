@@ -107,7 +107,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
 | **Handle** (`#dgrip`) | Open the deck one stop more (controls · list · full height with a filter tuned, `deckStops()`); from the top, close it | Slide up or down a stop at a time | — | — |
-| **Deck list** (`#dlist`, with a filter tuned) | Tune that station; the deck and the filter stay | Scroll | — | `Tab` then `Enter` |
+| **Deck list** (`#dlist`, with a filter tuned) | Tune that station; the deck and the filter stay | Scroll | Tune it and open the station menu: save, share, rename, hide (`stationHold()`) | `Tab` then `Enter` |
 | **Deck** | Random · previous · play/pause · next · Lock | — | — | `R`, `←`/`→`, `L`, `Enter` |
 | **Map / Tags** | Switch view (remembered) | — | — | `V` |
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
