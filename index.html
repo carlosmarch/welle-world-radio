@@ -998,7 +998,7 @@ addEventListener('resize',()=>{if(deckL)placeDeck(deckStops()[Math.min(deckL,dec
 let dlKey='',dlNow=null;
 function deckList(){const show=!!scope,k=show?[scope.key,mode,list.length,list[0]&&list[0].id,list[list.length-1]&&list[list.length-1].id,saved.length,Object.keys(names).length].join('|'):'';
   dlist.hidden=!show;if(!show&&deckL>1)setLevel(1,true);if(k===dlKey)return;dlKey=k;dlNow=null;
-  dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>deckPick(s));b._s=s;return b}):[]));dlist.scrollTop=0;markDeckList(true)}
+  dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>{if(b._held){b._held=false;return}deckPick(s)});b._s=s;hold(b,()=>{track('deck_list_hold',stP(s));stationHold(s)});return b}):[]));dlist.scrollTop=0;markDeckList(true)}
 function markDeckList(reveal){if(!dlist||dlist.hidden)return;const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
   if(cur&&(reveal||moved)&&deckOpen&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
