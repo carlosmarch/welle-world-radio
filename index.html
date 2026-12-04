@@ -94,18 +94,19 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* --foot: room under the scale; on phones it's deeper so a swipe on the band never brushes the system's home gesture */
 :root{--foot:16px}
 .device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(var(--foot) + env(safe-area-inset-bottom))}
-/* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock */
-.device{--p:0;--dh:106px}
+/* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock. --dy is how far it's open, --dc the controls' height */
+.device{--dy:0px;--dc:106px}
 .dgrip{position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;border:0;padding:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;z-index:2;
-  transform:translateY(calc(var(--p) * -1 * var(--dh)))}
+  transform:translateY(calc(var(--dy) * -1))}
 .dgrip:active{cursor:grabbing}
 .dgrip span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.6;transition:background .2s,opacity .2s}
 .dgrip.locked span{background:var(--or);opacity:1}
-.deckWrap{position:absolute;left:0;right:0;bottom:100%;height:var(--dh);overflow:hidden;pointer-events:none}
-.deck{position:absolute;inset:0;background:var(--body);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.06);padding:24px max(4vw,16px) 0;
-  transform:translateY(calc((1 - var(--p)) * 100%));pointer-events:auto}
-.device.anim .deck,.device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.dbtns{position:relative;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
+.deckWrap{position:absolute;left:0;right:0;bottom:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none}
+.deck{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;background:var(--body);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.06);padding:24px max(4vw,16px) 22px;
+  height:max(var(--dy),var(--dc));transform:translateY(calc(var(--dc) - min(var(--dy),var(--dc))));pointer-events:auto} /* below the controls' height it slides down; above it, it grows and the list takes the room */
+.device.anim .deck{transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
+.device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
 .pbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--sunk);color:var(--ink)}
 .pbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .pbtn:active{transform:scale(.95)}
@@ -125,11 +126,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* captions under the two buttons whose icons don't say it all */
 .pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
 .pbtn.lock[aria-pressed=true] .cap{color:var(--or)}
-/* tuned to a filter, the deck grows a list of its stations in scale order, above the controls: tap one and the list stays, so the next is a tap away */
-.device.listy{--dh:min(380px,48vh)}
-.dlist{max-width:960px;margin:0 auto 8px;height:calc(100% - 114px);overflow-y:auto;overscroll-behavior:contain;padding:6px 0 10px;box-sizing:border-box;
+/* tuned to a filter, the deck has two more stops: its stations in scale order above the controls, then the same list at full height. tap one and the list stays */
+.dlist{flex:1 1 0;min-height:0;width:100%;max-width:960px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
   -webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent)}
 .dlist[hidden]{display:none}
+.dlist::before,.dlist::after{content:'';display:block;height:6px}.dlist::after{height:14px}
 .inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
 .readout{transition:opacity .15s;display:grid;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
 .top{display:flex;align-items:center;gap:10px}
@@ -968,23 +969,35 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
-let deckP=0,deckOpen=false;
+let deckH=0,deckL=0,deckOpen=false;const DC=106;
 function syncDeck(){markDeckList();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
-function placeDeck(p,animate){deckP=Math.max(0,Math.min(1,p));device.classList.toggle('anim',!!animate);device.style.setProperty('--p',deckP)}
-function setDeck(open){if(open!==deckOpen){sfx.click();track(open?'deck_open':'deck_close')}deckOpen=open;placeDeck(open?1:0,true);device.classList.toggle('deckon',open);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)markDeckList(true);
-  dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',open?'Hide player controls':'Show player controls');store.set('deck',open)}
-{let g=null;const DH=()=>deck.parentElement.clientHeight||92;
-  dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);g={y:e.clientY,p:deckP,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
+function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
+/* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
+function deckStops(){if(!scope||dlist.hidden)return [0,DC];const c=document.querySelector('.ctl'),full=Math.max(DC,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.min(380,innerHeight*.48);
+  return mid<full-80?[0,DC,mid,full]:[0,DC,full]}
+const DSIZE=(l,n)=>l===1?'controls':l===n-1?'full':'list';
+function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
+  if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?DSIZE(l,S.length):'closed'})}
+  deckL=l;deckOpen=open;placeDeck(S[l],true);device.classList.toggle('deckon',open);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
+  dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
+function openList(){setLevel(Math.max(deckL,Math.min(2,deckStops().length-1)))} // a station picked from a list: show the rest of it
+{let g=null;
+  dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);g={y:e.clientY,h:deckH,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
   dgrip.addEventListener('pointermove',e=>{if(!g)return;const t=performance.now(),dy=e.clientY-g.y;if(Math.abs(dy)>4)g.moved=true;
-    g.v=(e.clientY-g.ly)/Math.max(1,t-g.lt);g.ly=e.clientY;g.lt=t;if(g.moved)placeDeck(g.p-dy/DH(),false)});
-  const up=e=>{if(!g)return;const d=g;g=null;if(!d.moved){if(e.type==='pointerup')setDeck(!deckOpen);return}
-    setDeck(d.v<-.3?true:d.v>.3?false:deckP>.5)}; // a flick decides, otherwise wherever it was let go
+    g.v=(e.clientY-g.ly)/Math.max(1,t-g.lt);g.ly=e.clientY;g.lt=t;if(g.moved){const S=deckStops();placeDeck(Math.min(S[S.length-1],g.h-dy),false)}});
+  const up=e=>{if(!g)return;const d=g;g=null;if(!d.moved){if(e.type==='pointerup')tapGrip();return}
+    const S=deckStops();let l; // a flick goes to the next stop that way, otherwise to the nearest
+    if(d.v<-.3){l=S.findIndex(x=>x>deckH+4);if(l<0)l=S.length-1}else if(d.v>.3){l=0;S.forEach((x,k)=>{if(x<deckH-4)l=k})}
+    else{l=0;S.forEach((x,k)=>{if(Math.abs(x-deckH)<Math.abs(S[l]-deckH))l=k})}
+    setLevel(l)};
   dgrip.addEventListener('pointerup',up);dgrip.addEventListener('pointercancel',up);
-  dgrip.addEventListener('click',e=>{if(e.detail===0)setDeck(!deckOpen)})} // keyboard
+  dgrip.addEventListener('click',e=>{if(e.detail===0)tapGrip()})} // keyboard
+function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
+addEventListener('resize',()=>{if(deckL)placeDeck(deckStops()[Math.min(deckL,deckStops().length-1)],false)});
 /* tuned to a filter, the deck lists what's in it, in scale order. a tap tunes like next/previous do, and the deck and the filter stay put */
 let dlKey='',dlNow=null;
 function deckList(){const show=!!scope,k=show?[scope.key,mode,list.length,list[0]&&list[0].id,list[list.length-1]&&list[list.length-1].id,saved.length,Object.keys(names).length].join('|'):'';
-  device.classList.toggle('listy',show);dlist.hidden=!show;if(k===dlKey)return;dlKey=k;dlNow=null;
+  dlist.hidden=!show;if(!show&&deckL>1)setLevel(1,true);if(k===dlKey)return;dlKey=k;dlNow=null;
   dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>deckPick(s));b._s=s;return b}):[]));dlist.scrollTop=0;markDeckList(true)}
 function markDeckList(reveal){if(!dlist||dlist.hidden)return;const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
@@ -992,9 +1005,9 @@ function markDeckList(reveal){if(!dlist||dlist.hidden)return;const t=tuned;if(t=
     if(top<dlist.scrollTop||top+cur.offsetHeight>dlist.scrollTop+h)dlist.scrollTop=top-(h-cur.offsetHeight)/2}}
 function deckPick(s){const i=list.indexOf(s);track('deck_list_tap',stP(s));via='deck_list';sfx.click();powerUp();
   if(i<0){setTuned(s);return}if(locked&&s!==tuned)setTuned(s);vel=0;target=i;kick()}
-/* swipe up on the readout opens the deck too, swipe down closes it */
+/* swipe up on the readout opens the deck one stop more, swipe down one less */
 {let sy=null;ro.addEventListener('pointerdown',e=>{sy=e.clientY});ro.addEventListener('pointerup',e=>{if(sy==null)return;const dy=e.clientY-sy;sy=null;
-  if(Math.abs(dy)>36){clearTimeout(lpT);lpFired=true;setDeck(dy<0)}})}
+  if(Math.abs(dy)>36){clearTimeout(lpT);lpFired=true;setLevel(deckL+(dy<0?1:-1))}})}
 function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
@@ -1002,7 +1015,7 @@ $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
-  setTimeout(()=>{if(deckOpen)return;placeDeck(.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
+  setTimeout(()=>{if(deckOpen)return;placeDeck(DC*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
 $('saveBtn').onclick=()=>{powerUp();toggleSave()};
@@ -1020,7 +1033,7 @@ function setLock(v){if(v===locked)return;
   if(tuned){$('meta').textContent=lm;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
 function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
   dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
-if(store.get('deck',false)){deckOpen=true;device.classList.add('deckon');placeDeck(1,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
+if(store.get('deck',false)){deckOpen=true;deckL=1;device.classList.add('deckon');placeDeck(DC,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
 /* ---------- saved ---------- */
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
@@ -1085,7 +1098,7 @@ function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''))
 /* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
 function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
   if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
-  haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);if(scope)setDeck(true)}
+  haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);if(scope)openList()}
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
 function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
@@ -1281,7 +1294,7 @@ function vList(k,term){
   if(k==='me'&&!here)return; // nothing to list until we know where you are
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   const lp=k==='match'?null:listPool(k),lk=lp&&k+':'+lp.map(s=>s.id).join(','),ok=lk&&k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
-  for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);setDeck(true)}:()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
+  for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);openList()}:()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
