@@ -107,11 +107,12 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
 | **Handle** (`#dgrip`) | Open / close the deck | Slide up or down | — | — |
+| **Deck list** (`#dlist`, with a filter tuned) | Tune that station; the deck and the filter stay | Scroll | — | `Tab` then `Enter` |
 | **Deck** | Random · previous · play/pause · next · Lock | — | — | `R`, `←`/`→`, `L`, `Enter` |
 | **Map / Tags** | Switch view (remembered) | — | — | `V` |
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
 | **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
-| **List rows** | Open or choose | Scroll | Hide this tag / station options | — |
+| **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`) | Scroll | Hide this tag / station options | — |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
 | **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
@@ -211,7 +212,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 ### Components (class → role)
 
-`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `#q`, `.pills`/`.pill`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.dock` (`.clr`, `.keep`, `.tune`) · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
+`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`), and `.dlist`: with a filter tuned (`.device.listy`) the deck grows taller and lists the filter's stations as `.row`s in scale order, above the controls (`deckList()`, `markDeckList()`, `deckPick()`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `#q`, `.pills`/`.pill`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.dock` (`.clr`, `.keep`, `.tune`) · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
 
 **Reuse these before adding new ones.** Everything in the sheet is a `.row`. A new list should be built from rows, not new markup.
 
