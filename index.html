@@ -1081,9 +1081,13 @@ function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24"
 function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
-  b.onclick=go||(()=>{closeSheet();const st=byId.get(s.id)||s;via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});if(scope&&!scope.ids.has(st.id))setScope(null);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)});return b}
+  b.onclick=go||(()=>playFrom(s));return b}
+/* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
+function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
+  if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
+  haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);if(scope)setDeck(true)}
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
-function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s),old=b.querySelector('.sv');if(old)old.remove();
+function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
   c.onclick=()=>z?unsaveRow(s):resaveRow(s);w.append(b,c);return w}
 function savedNow(id){const kb=document.activeElement&&document.activeElement.classList.contains('sck');store.set('saved',saved);savedScope();setTuned(tuned);syncSave();draw();paintBand();renderResults();
@@ -1201,7 +1205,7 @@ const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Fi
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
 function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
-function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=normPick(JSON.parse(scope.key))}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine';else if(scope&&scope.kind==='list')seg=scope.key.split(':')[0]} // the filter you're tuned to is the filter you see
+function resetSheet(){nav=[{v:'home'}];q.value='';const k=tunedKey();if(k){seg='all';try{pick=normPick(JSON.parse(scope.key))}catch(e){}}else if(scope&&scope.kind==='saved')seg='mine';else if(scope&&scope.kind==='list'&&LISTS[scope.key.split(':')[0]])seg=scope.key.split(':')[0]} // the filter you're tuned to is the filter you see
 function renderHead(){const v=view(),h=$('shead');h.textContent='';
   if(nav.length>1){const b=el('button','hbtn ic');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
@@ -1252,7 +1256,7 @@ function vSearch(term){ // one search box finds filter values and stations
   fm.sort((a,b)=>a.p-b.p||b.c-a.c);
   if(fm.length){sec('Use in filter');for(const m of fm.slice(0,5))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,false,FNAME[m.f]))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
-  sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match');for(const s of out)results.append(row(s))}
+  sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match');const sk='search:'+out.map(s=>s.id).join(','),sl=`“${q.value.trim()}”`;for(const s of out)results.append(row(s,()=>playFrom(s,'list',sk,sl)))}
 function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.filter(([v])=>norm(valLabel(f,v)).includes(term)):vs;
   if(!term){const o={...pick};delete o[f];if(f==='country')delete o.region;results.append(valRow(f,null,`Any ${FNAME[f].toLowerCase()}`,selCount(o),!cur.length))}
   sec(term?(list.length?`${list.length.toLocaleString()} ${list.length===1?'match':'matches'}`:'No matches'):`${vs.length.toLocaleString()} ${FPLURAL[f]} · ${cur.length?cur.length+' selected · ':''}pick any`);
@@ -1276,7 +1280,8 @@ function vList(k,term){
   const head={popular:'Most played first',trending:'Rising now',me:'Closest to you',near:tuned?'Closest to this station':'Closest to the map centre',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
   if(k==='me'&&!here)return; // nothing to list until we know where you are
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
-  for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true)}:null))}
+  const lp=k==='match'?null:listPool(k),lk=lp&&k+':'+lp.map(s=>s.id).join(','),ok=lk&&k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
+  for(const s of out)results.append(row(s,k==='match'?()=>{const st=byId.get(s.id)||s;tunePick(pick);haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);setDeck(true)}:()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
