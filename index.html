@@ -106,6 +106,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   height:max(var(--dy),var(--dc));transform:translateY(calc(var(--dc) - min(var(--dy),var(--dc))));pointer-events:auto} /* below the controls' height it slides down; above it, it grows and the list takes the room */
 .device.anim .deck{transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.device.over{z-index:4}.device.over .deck{border-radius:0} /* opened past the header, the deck covers it too: same layer as the header buttons, and later in the page */
 .dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
 .pbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--sunk);color:var(--ink)}
 .pbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -971,9 +972,12 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
 function syncDeck(){markDeckList();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
-function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
-/* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
-function deckStops(){if(!scope||dlist.hidden)return [0,DC];const c=document.querySelector('.ctl'),full=Math.max(DC,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.min(380,innerHeight*.48);
+function placeDeck(h,animate){deckH=Math.max(0,h);const ov=deckH>device.getBoundingClientRect().top-hdrBottom();clearTimeout(placeDeck.t);if(ov||!animate)device.classList.toggle('over',ov);else placeDeck.t=setTimeout(()=>device.classList.remove('over'),300); // closing: the header comes back once the deck is below it
+  device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
+/* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, over the header too */
+const hdrBottom=()=>{const c=document.querySelector('.ctl');return c?c.getBoundingClientRect().bottom+8:8};
+const safeTop=()=>{const e=el('div');e.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);visibility:hidden';document.body.append(e);const v=e.offsetTop;e.remove();return v};
+function deckStops(){if(!scope||dlist.hidden)return [0,DC];const full=Math.max(DC,device.getBoundingClientRect().top-safeTop()),mid=Math.min(380,innerHeight*.48);
   return mid<full-80?[0,DC,mid,full]:[0,DC,full]}
 const DSIZE=(l,n)=>l===1?'controls':l===n-1?'full':'list';
 function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
