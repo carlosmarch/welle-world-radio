@@ -112,7 +112,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Map / Tags** | Switch view (remembered) | — | — | `V` |
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
 | **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
-| **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`) | Scroll | Hide this tag / station options | — |
+| **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`) | Scroll | Hide this tag; on a station, the station menu: save, share, rename, hide (`row()`, `openMenu(s)`) | — |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
 | **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
