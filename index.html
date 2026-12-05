@@ -998,7 +998,7 @@ addEventListener('resize',()=>{if(deckL)placeDeck(deckStops()[Math.min(deckL,dec
 let dlKey='',dlNow=null;
 function deckList(){const show=!!scope,k=show?[scope.key,mode,list.length,list[0]&&list[0].id,list[list.length-1]&&list[list.length-1].id,saved.length,Object.keys(names).length].join('|'):'';
   dlist.hidden=!show;if(!show&&deckL>1)setLevel(1,true);if(k===dlKey)return;dlKey=k;dlNow=null;
-  dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>{if(b._held){b._held=false;return}deckPick(s)});b._s=s;hold(b,()=>{track('deck_list_hold',stP(s));stationHold(s)});return b}):[]));dlist.scrollTop=0;markDeckList(true)}
+  dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>deckPick(s),()=>{track('deck_list_hold',stP(s));stationHold(s)});b._s=s;return b}):[]));dlist.scrollTop=0;markDeckList(true)}
 function markDeckList(reveal){if(!dlist||dlist.hidden)return;const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
   if(cur&&(reveal||moved)&&deckOpen&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
@@ -1039,12 +1039,12 @@ if(store.get('deck',false)){deckOpen=true;deckL=1;device.classList.add('deckon')
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
 /* tuned to My stations: the scale follows the list as it changes */
 function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;const st=listStations('saved');if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));scope.qt=d3.quadtree(st,s=>s.x,s=>s.y);$('scopeN').textContent='· '+st.length.toLocaleString();rebuildBand()}else setScope(null);tuned=keep}}
-function toggleSave(){if(!tuned)return;const i=saved.findIndex(x=>x.id===tuned.id),was=i>=0;
-  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(tuned))}
+function toggleSave(s=tuned){if(!s)return;const i=saved.findIndex(x=>x.id===s.id),was=i>=0;
+  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(s))}
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   savedScope();setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
-  track(was?'station_unsave':'station_save',stP(tuned));
-  const id=tuned.id;toast(was?'Removed from My stations':'Added to My stations',()=>{if(tuned&&tuned.id===id)toggleSave()})}
+  track(was?'station_unsave':'station_save',stP(s));
+  toast(was?'Removed from My stations':'Added to My stations',()=>{if(saved.some(x=>x.id===s.id)===!was)toggleSave(s)})}
 
 /* ---------- the sheet: search, filters + My stations. Slides in from the right: full screen on phones, a panel on desktop ---------- */
 const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('results');
@@ -1091,10 +1091,11 @@ function saveIco(on){const sp=document.createElement('span');sp.className='sv'+(
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 /* a row's trailing arrow, drawn like every other icon (a text arrow turns into an emoji on some phones): go deeper, open outside, or fill the search */
 function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+({out:'M7 17L17 7M8 7h9v9',fill:'M17 17L7 7M7 16V7h9'}[k]||'M9 6l6 6-6 6')+'"/></svg>';return e}
-function row(s,go){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
+/* a station row: tap plays it, long-press (or right-click) opens its menu */
+function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
-  b.onclick=go||(()=>playFrom(s));return b}
+  b.onclick=()=>{if(b._held){b._held=false;return}(go||(()=>playFrom(s)))()};hold(b,held||(()=>{track('list_station_hold',{...stP(byId.get(s.id)||s),tab:seg});openMenu(byId.get(s.id)||s)}));return b}
 /* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
 function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
   if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
@@ -1368,7 +1369,7 @@ const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],
   ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
 /* each keycap is a button that does what its key does, and the real key presses it down, so the list teaches by doing */
 const KACT={'←':()=>bandStep(-1),'→':()=>bandStep(1),'Space':togglePause,'L':()=>setLock(!locked),'Enter':()=>{if(locked&&list.length)commitPeek(list[idxAt(pos)])},
-  'R':()=>{sfx.click();surprise()},'S':toggleSave,'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
+  'R':()=>{sfx.click();surprise()},'S':()=>toggleSave(),'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
   '/':()=>{resetSheet();sfx.click();renderResults();syncExpanded();q.focus()},'T':()=>flipTheme('shortcuts'),'Esc':back};
 const kcap=e=>({' ':'Space','ArrowLeft':'←','ArrowRight':'→','Escape':'Esc','Enter':'Enter','/':'/'})[e.key]||(e.key.length===1?e.key.toUpperCase():null);
 function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));
@@ -1642,11 +1643,11 @@ function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
   for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
-function openMenu(){if(!tuned)return;track('menu_open',{menu:'station',...stP(tuned)});try{getSelection().removeAllRanges()}catch(e){}const s=tuned,mine=saved.some(z=>z.id===s.id);
+function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP(s)});try{getSelection().removeAllRanges()}catch(e){}const mine=saved.some(z=>z.id===s.id);
   showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country].filter(Boolean).join(' · '));
   const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
-  item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave()},'',mine);
-  item('Share',()=>{closeMenu();share(s,tunedPick())},'','share');
+  item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave(s)},'',mine);
+  item('Share',()=>{closeMenu();share(s,s===tuned?tunedPick():null)},'','share');
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
     const row=el('div','mrow'),reset=el('button','mitem small','Reset'),ok=el('button','mitem small primary','Save');reset.type='button';
     reset.onclick=()=>{closeMenu();track('station_rename_reset',stP(s));renameStation(s,'');toast(`Name reset to ${s.orig}`)};row.append(reset,ok);f.append(el('small',null,'Rename station'),inp,row);menu.append(f);
