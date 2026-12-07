@@ -1,0 +1,77 @@
+{
+  "url": "http://localhost:8123/",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "colorScheme": "light",
+  "storage": {
+    "welle.toured": true,
+    "welle.deckSeen": true,
+    "welle.theme": "light"
+  },
+  "steps": [
+    {
+      "eval": "1",
+      "wait": 6000
+    },
+    {
+      "eval": "document.head.insertAdjacentHTML('beforeend','<style id=lifthide>body *{visibility:hidden!important} #map,#tags,#tags *{visibility:visible!important}</style>')",
+      "wait": 600
+    },
+    {
+      "lift": {
+        "name": "map",
+        "selector": "#map",
+        "as": "png"
+      }
+    },
+    {
+      "eval": "document.getElementById('lifthide').remove()",
+      "wait": 300
+    },
+    {
+      "press": "v",
+      "wait": 4500
+    },
+    {
+      "eval": "(()=>{const t=[...document.querySelectorAll('#graph text')].find(e=>e.textContent.trim()==='Jazz');const n=t.closest('g')||t;const r=n.getBoundingClientRect();['pointerdown','mousedown','pointerup','mouseup','click'].forEach(ty=>n.dispatchEvent(new (ty.startsWith('pointer')?PointerEvent:MouseEvent)(ty,{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2,pointerId:1,isPrimary:true})))})()",
+      "wait": 5000
+    },
+    {
+      "eval": "document.head.insertAdjacentHTML('beforeend','<style id=lifthide>body *{visibility:hidden!important} #map,#tags,#tags *{visibility:visible!important}</style>')",
+      "wait": 600
+    },
+    {
+      "lift": {
+        "name": "tags",
+        "selector": "#tags",
+        "as": "png"
+      }
+    },
+    {
+      "eval": "document.getElementById('lifthide').remove()",
+      "wait": 300
+    },
+    {
+      "press": "v",
+      "wait": 1500
+    },
+    {
+      "eval": "document.head.insertAdjacentHTML('beforeend','<style id=lifthide>body *{visibility:hidden!important} #map,#tags,#tags *{visibility:visible!important}</style>')",
+      "wait": 600
+    },
+    {
+      "eval": "(async()=>{const c=document.getElementById('map');const r=c.getBoundingClientRect();for(let i=0;i<14;i++){c.dispatchEvent(new WheelEvent('wheel',{deltaY:300,clientX:r.width/2,clientY:r.height/2,bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,120))}})()",
+      "wait": 3000
+    },
+    {
+      "lift": {
+        "name": "globe",
+        "selector": "#map",
+        "as": "png"
+      }
+    }
+  ],
+  "dsf": 2
+}

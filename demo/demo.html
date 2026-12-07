@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welle · marketing UI demos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stage.css">
+<style>
+/* Welle tokens, from lifted/tokens.json (light theme), pushed to marketing scale */
+:root {
+  --demo-font: "Inter Tight", Helvetica, Arial, sans-serif;
+  --demo-stage: #f2f1ed;            /* --sunk: the recessed off-white */
+  --demo-surface: #ffffff;          /* --bg */
+  --demo-surface-2: #f2f1ed;        /* --sunk */
+  --demo-surface-inv: #1d1d1b;      /* --ink: toasts are ink on paper */
+  --demo-ink: #1d1d1b;
+  --demo-ink-inv: #ffffff;
+  --demo-mute: #7c7a74;
+  --demo-line: #e6e4de;
+  --demo-skel: #e3e1db;
+  --demo-accent: #ef5a1f;           /* --or: the one live or chosen thing */
+  --demo-accent-soft: #fdf1ea;      /* the selected-row tint */
+  --demo-radius: 28px;
+  --demo-radius-sm: 18px;
+  /* the product is almost flat: soft, warm, short shadows */
+  --demo-shadow: 0 1px 2px rgba(40, 36, 28, 0.05), 0 24px 60px -20px rgba(40, 36, 28, 0.22);
+  --demo-shadow-top: 0 2px 6px rgba(40, 36, 28, 0.07), 0 44px 90px -26px rgba(40, 36, 28, 0.38);
+  --demo-fs: 20px;
+  --land: #cfcdc7; --dot: #262624; --or: #ef5a1f;
+}
+body { font-feature-settings: normal; font-variant-numeric: tabular-nums; }
+/* the stage is the speaker grille: the same dot field the map is drawn through */
+.stage-grille {
+  background:
+    radial-gradient(circle, #dfddd6 1.6px, transparent 1.9px) 0 0 / 14px 14px,
+    #f2f1ed;
+}
+.card, .window { padding: 0; }
+.pad { padding: 34px 38px; }
+.map { position: absolute; display: block; max-width: none; }
+.ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid var(--or); }
+.ring.sm { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-width: 2.5px; }
+
+/* readout */
+.readout { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 18px; }
+.led { width: 13px; height: 13px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 5px rgba(239, 90, 31, 0.18); }
+.led.idle { background: var(--land); box-shadow: none; }
+.name { font-size: 39px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; white-space: nowrap; }
+.meta { grid-column: 2 / 3; color: var(--demo-mute); font-size: 21px; white-space: nowrap; }
+.save { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
+.save svg { width: 46px; height: 46px; fill: none; stroke: var(--demo-mute); stroke-width: 1.6; }
+.save.on { background: var(--or); width: 40px; height: 40px; }
+.save.on svg { width: 26px; height: 26px; stroke: #fff; stroke-width: 2.6; }
+.qplay { width: 66px; height: 66px; border-radius: 50%; background: var(--demo-ink); display: grid; place-items: center; }
+.qplay svg { width: 26px; height: 26px; fill: #fff; }
+
+/* the scale, drawn by script into .scale */
+.scale { position: relative; height: 96px; }
+.scale svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* header bits */
+.word { font-weight: 600; font-size: 30px; letter-spacing: -0.01em; }
+.views { display: inline-flex; background: var(--demo-surface-2); border-radius: 999px; padding: 4px; font-size: 20px; font-weight: 500; }
+.views span { padding: 8px 18px; border-radius: 999px; color: var(--demo-mute); }
+.views span.on { background: #fff; color: var(--demo-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+/* sheet */
+.shead { display: flex; align-items: center; justify-content: space-between; padding: 30px 30px 10px 34px; }
+.htitle { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.hbtn { background: var(--demo-surface-2); border-radius: 999px; padding: 10px 22px; font-weight: 500; font-size: 20px; }
+.sec { color: var(--demo-mute); font-size: 18px; padding: 16px 34px 4px; }
+.frow { display: flex; align-items: center; gap: 12px; padding: 0 30px 0 34px; height: 76px; }
+.frow b { font-weight: 500; font-size: 22px; }
+.frow .v { margin-left: auto; color: var(--demo-mute); font-size: 21px; }
+.frow .v.set { color: var(--or); font-weight: 500; }
+.x { width: 34px; height: 34px; border-radius: 50%; background: var(--demo-surface-2); display: grid; place-items: center; }
+.x svg, .chev svg { width: 18px; height: 18px; fill: none; stroke: var(--demo-mute); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.chev { width: 22px; display: grid; place-items: center; }
+.dock { display: flex; gap: 10px; align-items: center; padding: 18px 22px 22px; border-top: 1px solid var(--demo-line); }
+.btn { height: 60px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 22px; font-weight: 500; font-size: 20px; background: var(--demo-surface-2); white-space: nowrap; }
+.btn.go { background: var(--or); color: #fff; font-weight: 600; flex: 1; }
+.btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* deck */
+.pbtn { width: 84px; height: 84px; border-radius: 50%; background: var(--demo-surface-2); display: grid; place-items: center; position: relative; }
+.pbtn svg { width: 34px; height: 34px; fill: var(--demo-ink); stroke: var(--demo-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pbtn.main { width: 104px; height: 104px; background: var(--demo-ink); }
+.pbtn.main svg { fill: #fff; stroke: none; width: 36px; height: 36px; }
+.pbtn.lock { background: var(--or); }
+.pbtn.lock svg { fill: none; stroke: #fff; }
+.pbtn .tn { position: absolute; right: -4px; top: -4px; width: 36px; height: 36px; border-radius: 50%; background: var(--demo-ink); display: grid; place-items: center; box-shadow: 0 0 0 4px #fff; }
+.pbtn .tn svg { width: 17px; height: 17px; fill: #fff; stroke: none; margin-left: 2px; }
+.cap { font-size: 20px; font-weight: 500; color: var(--demo-mute); text-align: center; margin-top: 10px; }
+.cap.or { color: var(--or); }
+.grip { width: 64px; height: 7px; border-radius: 9px; background: var(--or); margin: 0 auto; }
+
+/* menu and rows */
+.mitem { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 18px; border-radius: 18px; font-weight: 500; font-size: 20px; white-space: nowrap; }
+.mitem.on { background: #f4f3ef; }
+.ic { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--demo-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic .pf { fill: var(--demo-ink); stroke: none; }
+.srow { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.srow + .srow { border-top: 1px solid var(--demo-line); }
+.srow .t { display: grid; gap: 2px; }
+.srow b { font-weight: 500; font-size: 22px; }
+.srow small { color: var(--demo-mute); font-size: 18px; }
+.ck { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; background: var(--or); display: grid; place-items: center; flex: none; }
+.ck svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.toast { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 12px 0 28px; border-radius: 999px; background: var(--demo-ink); color: #fff; font-weight: 500; font-size: 21px; white-space: nowrap; box-shadow: var(--demo-shadow-top); }
+.toast b { color: var(--or); font-weight: 600; padding: 0 14px; }
+.pill { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 20px; border-radius: 999px; background: #fff; box-shadow: var(--demo-shadow); font-size: 19px; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- 1. Hero: thousands of live stations on one dial. The map bleeds right and bottom; the readout and the scale ride on top. -->
+<section data-shot="welle-hero" class="s-hero stage-grille">
+  <div class="layer window edge" style="--x:150px; --y:60px; --w:1150px; --h:760px; display:block;">
+    <img class="map" src="lifted/map.png" alt="" style="width:2080px; left:-570px; top:-189px;">
+    <span class="ring" style="left:470px; top:330px"></span>
+    <div class="layer hstack" style="--x:36px; --y:28px; --w:auto; --h:auto; gap:16px; background:#fff; padding:6px 16px 6px 0; border-radius:0 0 18px 0"><span class="word">Welle</span><span class="mute" style="font-size:19px">7,331 stations</span></div>
+  </div>
+  <div class="layer card top pad" style="--x:56px; --y:438px; --w:800px; padding:34px 40px 26px;" data-keep="readout and scale">
+    <div class="readout">
+      <i class="led"></i><span class="name">Jazz Radio</span>
+      <span class="save on"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+      <span class="qplay"><svg viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></span>
+      <span></span><span class="meta">Auvergne-Rhône-Alpes · France · MP3 128 kbps</span>
+    </div>
+    <div class="scale" data-scale="hero" style="margin-top:26px"></div>
+  </div>
+</section>
+
+<!-- 2. Narrow the scale by genre, mood or country: the filter sheet over the map, one value set, Tune is the call. -->
+<section data-shot="welle-filter" class="s-tile stage-grille">
+  <div class="layer window edge" style="--x:-60px; --y:56px; --w:520px; --h:600px; display:block;">
+    <img class="map" src="lifted/map.png" alt="" style="width:1600px; left:-420px; top:-120px; opacity:.55">
+    <span class="ring sm" style="left:380px; top:280px; opacity:.55"></span>
+  </div>
+  <div class="layer card top" style="--x:296px; --y:46px; --w:450px;" data-keep="sheet">
+    <div class="shead"><span class="htitle">Find stations</span><span class="hbtn">Done</span></div>
+    <div class="sec">Filter</div>
+    <div class="frow" style="background:var(--demo-accent-soft)"><b>Genre</b><span class="v set">Jazz</span><span class="x"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></span></div>
+    <div class="frow"><b>Mood</b><span class="v">Any</span><span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="frow"><b>Era</b><span class="v">Any</span><span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="frow"><b>Country</b><span class="v">Any</span><span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="dock" style="margin-top:8px">
+      <span class="btn">Clear</span>
+      <span class="btn go" data-keep="tune">Tune 167 stations</span>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Zoom out for the globe: the lifted globe alone, the scale under it turning it west to east. -->
+<section data-shot="welle-globe" class="s-square stage-grille">
+  <div class="layer" style="--x:0; --y:0; --w:720px; --h:720px; overflow:hidden">
+    <span style="position:absolute; left:115px; top:85px; width:490px; height:490px; border-radius:50%; background:#fff; box-shadow:var(--demo-shadow)"></span>
+    <img class="map" src="lifted/globe.png" alt="" style="width:1150px; left:-215px; top:43px;">
+    <span class="ring" style="left:360px; top:330px"></span>
+  </div>
+  <div class="layer card top" style="--x:110px; --y:574px; --w:500px; padding:16px 30px 8px;">
+    <div class="scale" data-scale="globe" style="height:80px"></div>
+  </div>
+</section>
+
+<!-- 4. Lock the station, browse the scale: a zoomed corner of the open deck, bleeding left and bottom. -->
+<section data-shot="welle-lock" class="s-wide stage-grille">
+  <div class="layer window edge" style="--x:-60px; --y:118px; --w:1160px; --h:680px; display:block; padding:22px 0 0 160px;">
+    <div class="grip" style="margin-left:430px"></div>
+    <div style="display:flex; align-items:flex-start; margin-top:34px; width:940px">
+      <div style="display:flex; gap:26px; align-items:center; margin-left:250px">
+        <span class="pbtn"><svg viewBox="0 0 24 24"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></span>
+        <span class="pbtn main"><svg viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></span>
+        <span class="pbtn"><svg viewBox="0 0 24 24"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></span>
+      </div>
+      <div style="margin-left:auto; display:grid; justify-items:center" data-keep="lock button">
+        <span class="pbtn lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></span>
+        <div class="cap or">Tune</div>
+      </div>
+    </div>
+    <div class="readout" style="margin-top:34px; width:940px; grid-template-columns:auto 1fr">
+      <i class="led"></i><span class="name" style="font-size:46px">Jazz Radio</span>
+      <span></span><span class="meta" style="font-size:24px">Needle on <b style="color:var(--demo-ink); font-weight:500">Radio Swiss Jazz</b></span>
+    </div>
+    <div class="scale" data-scale="lock" style="margin:22px 0 0 -100px; width:1100px; height:150px" data-keep="needle"></div>
+  </div>
+</section>
+
+<!-- 5. Wander by tag: the lifted tag graph around Jazz, with a tag's long-press menu on top. -->
+<section data-shot="welle-tags" class="s-tile stage-grille">
+  <div class="layer card" style="--x:40px; --y:44px; --w:760px; --h:600px; overflow:hidden; border-radius:var(--demo-radius) 0 0 0; -webkit-mask-image:linear-gradient(to right,transparent,#000 170px); mask-image:linear-gradient(to right,transparent,#000 170px)">
+    <img class="map" src="lifted/tags.png" alt="" style="width:2400px; left:-1070px; top:-110px;">
+  </div>
+  <div class="layer card top" style="--x:384px; --y:236px; --w:392px; padding:22px 12px 12px;" data-keep="menu">
+    <div style="padding:0 20px 12px"><div class="title">Jazz</div><div class="small mute">Genre · 167 stations here</div></div>
+    <div class="mitem on"><svg class="ic" viewBox="0 0 24 24"><path class="pf" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg>Play Jazz</div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><path d="M4 15v4M8 13v6M16 12v7M20 15v4M12 4v16"/></svg>Tune only Jazz · 167 stations</div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Save Jazz to My stations</div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide this tag</div>
+  </div>
+</section>
+
+<!-- 6. My stations on every device, no account: saved list, the devices it syncs with, and the toast when one arrives. -->
+<section data-shot="welle-sync" class="s-tile stage-grille">
+  <div class="layer card pad" style="--x:40px; --y:50px; --w:410px; padding:30px 32px 18px;">
+    <div class="htitle" style="margin-bottom:8px">My stations</div>
+    <div class="srow"><div class="t"><b>Jazz Radio</b><small>France</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+    <div class="srow"><div class="t"><b>Radio Swiss Jazz</b><small>Switzerland</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+    <div class="srow"><div class="t"><b>FIP</b><small>France</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+    <div class="srow"><div class="t"><b>TSF Jazz</b><small>France</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+  </div>
+  <div class="layer card" style="--x:430px; --y:110px; --w:330px; padding:24px 26px 12px;">
+    <div class="label" style="font-size:18px; margin-bottom:6px">Sync</div>
+    <div class="srow"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><div class="t"><b>Mac · this device</b><small>Safari · synced just now</small></div></div>
+    <div class="srow"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><div class="t"><b>iPhone</b><small>Safari · seen 1 min ago</small></div></div>
+  </div>
+  <div class="layer" style="--x:300px; --y:486px;" data-keep="toast">
+    <div class="toast"><span>FIP added on your iPhone</span><b>Undo</b></div>
+  </div>
+</section>
+
+<script>
+// the scale is drawn here from a fixed pattern, not lifted: thin graphite bars west to east, fading at the ends, one orange needle
+const NS = 'http://www.w3.org/2000/svg';
+function scale(el, { gap = 21, bw = 3, h = 54, needle = 92, lock = false, mute = [] } = {}) {
+  const W = el.clientWidth, H = el.clientHeight, mid = W / 2, n = Math.floor(mid / gap);
+  let out = '';
+  for (let k = -n; k <= n; k++) {
+    const x = mid + k * gap, d = Math.abs(k) / n;
+    const op = d < 0.62 ? 1 : Math.max(0.12, 1 - (d - 0.62) / 0.42);    // fade toward the ends, like the band
+    const tone = mute.includes(k) ? '#bdbab3' : '#262624';
+    const bh = h * (k === 0 ? 1 : [1, 1, 0.94, 1, 0.97][(k + 50) % 5]);
+    if (k !== 0) out += `<rect x="${x - bw / 2}" y="${H - bh - 8}" width="${bw}" height="${bh}" rx="${bw / 2}" fill="${tone}" opacity="${op.toFixed(2)}"/>`;
+  }
+  const nw = bw * 1.6;
+  out += `<rect x="${mid - nw / 2}" y="${H - needle}" width="${nw}" height="${needle}" rx="${nw / 2}" fill="#ef5a1f"/>`;
+  if (lock) {   // the padlock that tops the needle while locked
+    const s = needle * 0.22, y = H - needle - s * 1.25;
+    out += `<path d="M${mid - s * 0.32} ${y + s * 0.5}v-${s * 0.22}a${s * 0.32} ${s * 0.32} 0 0 1 ${s * 0.64} 0v${s * 0.22}" fill="none" stroke="#ef5a1f" stroke-width="${s * 0.15}"/>`;
+    out += `<rect x="${mid - s * 0.5}" y="${y + s * 0.48}" width="${s}" height="${s * 0.78}" rx="${s * 0.14}" fill="#ef5a1f"/>`;
+  }
+  el.innerHTML = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+scale(document.querySelector('[data-scale=hero]'), { gap: 22, h: 52, needle: 90 });
+scale(document.querySelector('[data-scale=globe]'), { gap: 18, bw: 2.6, h: 44, needle: 72 });
+scale(document.querySelector('[data-scale=lock]'), { gap: 34, bw: 5, h: 86, needle: 128, lock: true });
+</script>
+</body>
+</html>
