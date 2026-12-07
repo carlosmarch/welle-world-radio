@@ -43,6 +43,8 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
 | `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). The only code outside `index.html`; keep it as small and as blind as it is |
+| `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
+| `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
 
 ### Map of `index.html`
