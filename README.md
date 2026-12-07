@@ -4,7 +4,54 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 
 *Welle* (German for "wave", pronounced **VEL-uh**) is a Braun radio reduced to its tuning scale. You see the world through its speaker grille: a dotted map of stations, one long scale of bars and a single orange needle. It has no accounts or ads. It's one static page, and what you save stays in your browser, unless you turn on sync, which keeps it encrypted so only your devices can read it.
 
+**[Listen at welle-radio.netlify.app](https://welle-radio.netlify.app/)** · [Case study](https://carlosmarch.es/playground/welle) · [Design system](https://welle-radio.netlify.app/system.html)
+
+![The Welle brand: the app icon, a short orange needle over a row of ticks that fade towards the edges; the favicon on a light and a dark tab; five colours (Body #FFFFFF, Land #CFCDC7, Ink #1D1D1B, Night #161616 and Signal #EF5A1F); Inter Tight in four sizes; and the readout and scale in light and dark](media/brand.webp)
+
 > **Working on Welle, or an AI agent?** Read [`AGENTS.md`](AGENTS.md) first. It covers the product, brand, language, interaction model, design system and engineering rules.
+
+## A look around
+
+<table>
+<tr>
+<td width="50%"><img src="media/welle-hero.webp" alt="Jazz Radio in Lyon on the map of Europe, with its name, a saved check, pause and the tuning scale with its orange needle"><br><b>One dial.</b> Every station is a bar on the scale, west to east, and the map moves with it.</td>
+<td width="50%"><img src="media/welle-filter.webp" alt="The filter panel over the map: Genre set to Jazz in orange, Mood, Era and Country at Any, and the dock reading Clear and Tune 167 stations"><br><b>Filter, then tune.</b> Narrow the scale to any genre, mood, era, language or country.</td>
+</tr>
+<tr>
+<td><img src="media/welle-globe.webp" alt="The map zoomed out into a globe of grille dots facing the Americas, with an orange ring on a station in Mexico and the scale below"><br><b>A globe.</b> Zoom out and the map curves into a globe that spins with the dial.</td>
+<td><img src="media/welle-lock.webp" alt="The open deck while locked: a padlock on the needle, Needle on Radio Swiss Jazz under Jazz Radio, and the orange lock button reading Tune with a play badge"><br><b>Lock.</b> Keep what's playing while the needle browses; Tune switches.</td>
+</tr>
+<tr>
+<td><img src="media/welle-tags.webp" alt="The tag graph tuned to Jazz, its stations circling it in orange, with the tag menu: Play Jazz, Tune only Jazz · 167 stations, Save Jazz to My stations and Hide this tag"><br><b>Tags.</b> The same stations as a graph of what they play.</td>
+<td><img src="media/welle-sync.webp" alt="My stations with four saved jazz stations, the Sync device list with a Mac and an iPhone, and the toast FIP added on your iPhone with Undo"><br><b>Sync.</b> Your stations on every device, encrypted, with no account.</td>
+</tr>
+</table>
+
+On a phone:
+
+<table>
+<tr>
+<td width="33%"><img src="media/phone-tour.webp" alt="The first-visit tour on a phone: the scale cut out of a dark veil and the card Tune with the scale, with Skip and Next"></td>
+<td width="33%"><img src="media/phone-deck.webp" alt="The player deck on a phone: Random, previous, pause, next and Lock above Radio Transdutor in São Paulo, saved, with the toast Added to My stations · Undo"></td>
+<td width="33%"><img src="media/phone-filter.webp" alt="The filter on a phone: Genre reads Electronic, Idm, Indie in orange, the other rows Any, and the dock Clear, Save, Tune 218 stations"></td>
+</tr>
+<tr>
+<td><img src="media/phone-tags.webp" alt="The Tags view at night, zoomed into Electronic: an orange field of stations, with Ambient, Jazz and Classical around it and Retro-Ko Radio playing"></td>
+<td><img src="media/phone-share.webp" alt="The station menu for SOUND UP STATION NFRS in Osaka: Add to My stations, Share, Rename and Hide this station"></td>
+<td><img src="media/phone-sync-devices.webp" alt="The Sync screen on an iPhone: Devices · 2, iPhone (this device) and Mac, then Add a device, Stop syncing on this device and Start over"></td>
+</tr>
+</table>
+
+On a laptop, and on the lock screen:
+
+<table>
+<tr>
+<td width="72%"><img src="media/desktop-globe.webp" alt="Welle on a laptop zoomed out to the globe, Europe in the middle, Studio Uno Abruzzo in Italy playing and the long tuning scale below"></td>
+<td width="28%"><img src="media/phone-lockscreen.webp" alt="An iPhone lock screen with Welle's player: the icon, KEXP in Washington, pause, previous and next"></td>
+</tr>
+</table>
+
+The six shots at the top are rebuilt from the interface for the site (`demo/demo.html`), with the map, globe and tag graph taken from the running app; the rest are screenshots from the [case study](https://carlosmarch.es/playground/welle), which also has the videos, with sound.
 
 ## How it works
 
@@ -66,6 +113,8 @@ It's a single static page with no build step.
 | `og-image.png` | Link preview image (1200×630) for social sharing |
 | `sync/worker.js`, `sync/wrangler.toml` | The optional sync service: a Cloudflare Worker that keeps one encrypted blob per sync group |
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
+| `media/` | Images for this README: the brand sheet, rebuilt feature shots and screenshots |
+| `demo/` | The page that builds the feature shots (`demo.html`, `stage.css`) and what it lifts from the app (`lift.json`, `lifted/`); `welle-demo.html` is a self-contained copy |
 
 Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the interface sounds.
 
