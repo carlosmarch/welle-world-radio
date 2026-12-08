@@ -982,7 +982,9 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
-function syncMini(){const s=tuned;$('mini').hidden=!s;$('sheet').classList.toggle('hasmini',!!s);if(s){$('mtitle').textContent=s.name;$('mmeta').textContent=sub(s)}} // the sheet's mini player follows what's tuned
+/* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
+let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
+  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=sub(s)}}
 function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
@@ -1070,9 +1072,9 @@ function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);s
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(where){ // the filter by default; the cog opens it on Settings
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
-  sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
+  sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(via){endGhosts();if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
+function closeSheet(via){endGhosts();if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser */
