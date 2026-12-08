@@ -331,7 +331,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 /* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
 .mini{flex:none;height:0;position:relative;z-index:1}
 .mini[hidden],.sheet:has(#q:focus) .mini{display:none}
-.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:56px;display:flex;align-items:center;gap:8px;padding:0 6px 0 4px;border-radius:28px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.14);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
+.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:56px;display:flex;align-items:center;gap:8px;padding:0 6px 0 4px;border-radius:28px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
 .mname{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0;border-radius:22px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
 .mname #mtitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
