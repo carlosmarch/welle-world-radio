@@ -117,7 +117,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`) | Scroll | Hide this tag; on a station, the station menu: save, share, rename, hide (`row()`, `openMenu(s)`) | — |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
-| **Sheet** (phones) | — | Swipe right to close; it follows the finger | — | `Esc` |
+| **Sheet** (phones) | — | Swipe down from the header, or from the list at its top, to close; it follows the finger | — | `Esc` |
 | **Mini player** (`#mini`, sheet on phones) | The name closes the sheet back to the radio; the button plays or pauses | — | — | `space` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
@@ -141,7 +141,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 
 ### The sheet (search, filters, My stations, Settings)
 
-- It slides in from the right: a full-height sheet on phones, and a 420px panel on the right at **≥ 900px**.
+- On phones it rises from below as a full-height sheet; at **≥ 900px** it slides in from the right as a 420px panel.
 - There is one search box and one row of chips: **All · My stations · Popular · Trending · Nearby · Near you** (Near you only where the browser has geolocation). The search box searches whatever chip is selected.
 - The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
 - **The filter is a list of rows:** Genre, Mood, Era, Topic, Language, Country, plus Region once a country is set. Each row shows *Any* or a value in orange, with × to clear. A row opens a searchable list sorted by how many stations each value would leave.
