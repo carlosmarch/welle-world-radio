@@ -328,6 +328,15 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .keep.on{color:var(--or)}
 .clr{flex:none;height:48px;padding:0 8px;border:0;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
 .clr:hover{color:var(--ink)}
+/* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
+.mini{flex:none;height:0;position:relative;z-index:1}
+.mini[hidden],.sheet:has(#q:focus) .mini{display:none}
+.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:56px;display:flex;align-items:center;gap:8px;padding:0 6px 0 4px;border-radius:28px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.14);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
+.mname{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0;border-radius:22px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
+.mname #mtitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.mpill{animation:miniFade .15s}}@keyframes miniFade{from{opacity:0}}
+@media(max-width:899.98px){.sheet.hasmini .results{padding-bottom:88px}}
 .grip{height:12px;flex:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box} /* no handle: just room above the home gesture */
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
@@ -415,6 +424,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
   .results{padding:4px 8px 24px}
   .grip{display:none}
+  .mini{display:none}
   .dock{padding-bottom:14px}
   .scrim{background:rgba(0,0,0,.08)}
 }
@@ -480,6 +490,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
   <input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations">
   <div class="pills" id="tabs" role="tablist" aria-label="Show" hidden></div>
   <div class="results" id="results"></div>
+  <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="led" id="mled"></span><span id="mtitle"></span></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
   <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"></div>
 </div>
@@ -807,13 +818,13 @@ function play(s){
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
 function stopAll(){live=null;pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
-function led(st){$('led').className='led'+(st?' '+st:'')}
+function led(st){$('led').className=$('mled').className='led'+(st?' '+st:'')}
 audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#tour'))powerUp()},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#mplay,#tour'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
@@ -970,7 +981,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
-function syncDeck(){markDeckList();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
+function syncMini(){const s=tuned;$('mini').hidden=!s;$('sheet').classList.toggle('hasmini',!!s);if(s)$('mtitle').textContent=s.name} // the sheet's mini player follows what's tuned
+function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
 function deckStops(){if(!scope||dlist.hidden)return [0,DC];const c=document.querySelector('.ctl'),full=Math.max(DC,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.min(380,innerHeight*.48);
@@ -1012,7 +1024,8 @@ function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
-playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
+$('mname').onclick=()=>closeSheet('mini');
+playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(DC*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
