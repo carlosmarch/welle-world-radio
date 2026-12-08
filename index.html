@@ -248,9 +248,9 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .krow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px}.krow .t{flex:1;font-size:15px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
 /* the sheet: full height, one column, a header that says where you are and how to get back.
-   It slides in from the right, like a step deeper; closed, it parks 80px past the edge so its shadow (50px blur) never hazes the map. */
+   on phones it rises from below, on desktop it slides in from the right; closed, it parks 80px past the edge so its shadow (50px blur) never hazes the map. */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
-  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateX(calc(100% + 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(100% + 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
   --g:max(16px,calc(50% - 320px))}
 .sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
 /* the top edge: an installed iOS 26+ web app blurs the strip under the status bar unless a fixed, full-width,
@@ -328,6 +328,16 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .keep.on{color:var(--or)}
 .clr{flex:none;height:48px;padding:0 8px;border:0;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
 .clr:hover{color:var(--ink)}
+/* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
+.mini{flex:none;height:0;position:relative;z-index:1}
+.mini[hidden],.sheet:has(#q:focus) .mini{display:none}
+.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
+.mname{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
+.mt{min-width:0;display:grid;gap:1px}.mt b,.mt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt b{font-weight:500;font-size:16px;line-height:1.2}.mt small{font-size:13px;color:var(--mute)}
+@keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.mpill{animation:miniFade .15s}}@keyframes miniFade{from{opacity:0}}
+@media(max-width:899.98px){.sheet.hasmini .results{padding-bottom:96px}}
 .grip{height:12px;flex:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box} /* no handle: just room above the home gesture */
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
@@ -415,6 +425,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
   .results{padding:4px 8px 24px}
   .grip{display:none}
+  .mini{display:none}
   .dock{padding-bottom:14px}
   .scrim{background:rgba(0,0,0,.08)}
 }
@@ -480,6 +491,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
   <input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations">
   <div class="pills" id="tabs" role="tablist" aria-label="Show" hidden></div>
   <div class="results" id="results"></div>
+  <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="led" id="mled"></span><span class="mt"><b id="mtitle"></b><small id="mmeta"></small></span></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
   <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"></div>
 </div>
@@ -807,13 +819,13 @@ function play(s){
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
 function stopAll(){live=null;pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
-function led(st){$('led').className='led'+(st?' '+st:'')}
+function led(st){$('led').className=$('mled').className='led'+(st?' '+st:'')}
 audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#tour'))powerUp()},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#mplay,#tour'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
@@ -970,7 +982,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
-function syncDeck(){markDeckList();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
+function syncMini(){const s=tuned;$('mini').hidden=!s;$('sheet').classList.toggle('hasmini',!!s);if(s){$('mtitle').textContent=s.name;$('mmeta').textContent=sub(s)}} // the sheet's mini player follows what's tuned
+function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
 function deckStops(){if(!scope||dlist.hidden)return [0,DC];const c=document.querySelector('.ctl'),full=Math.max(DC,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.min(380,innerHeight*.48);
@@ -1012,7 +1025,8 @@ function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
-playBtn.onclick=$('qplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
+$('mname').onclick=()=>closeSheet('mini');
+playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(DC*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
@@ -1046,28 +1060,28 @@ function toggleSave(s=tuned){if(!s)return;const i=saved.findIndex(x=>x.id===s.id
   track(was?'station_unsave':'station_save',stP(s));
   toast(was?'Removed from My stations':'Added to My stations',()=>{if(saved.some(x=>x.id===s.id)===!was)toggleSave(s)})}
 
-/* ---------- the sheet: search, filters + My stations. Slides in from the right: full screen on phones, a panel on desktop ---------- */
+/* ---------- the sheet: search, filters + My stations. Rises from below, full screen, on phones; a panel sliding in from the right on desktop ---------- */
 const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('results');
 let sheetOpen=false,sheetP=0;
 const side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
   clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0){if(sheet.classList.contains('gone')){gone(false);sheet.offsetWidth}} // back in layout at the closed spot first, so it still slides inelse if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
   else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
-  sheet.style.transform=`translateX(calc(${(1-p)*100}% + ${(1-p)*(side.matches?40:80)}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
+  sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
 function openSheet(where){ // the filter by default; the cog opens it on Settings
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
 function closeSheet(via){endGhosts();if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
-/* on phones, swipe right to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
-   touch events, not pointer ones, so a vertical scroll or the chips' sideways scroll still belong to the browser */
+/* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
+   only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser */
 let sw=null;
-sheet.addEventListener('touchstart',e=>{sw=null;if(side.matches||e.touches.length>1||e.target.closest('.pills,input,.menu'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,lt:performance.now()}},{passive:true});
+sheet.addEventListener('touchstart',e=>{sw=null;if(side.matches||e.touches.length>1||e.target.closest('input,.menu'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,ly:t.clientY,lt:performance.now(),top:!!e.target.closest('.shead')||results.scrollTop<=0}},{passive:true});
 sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
-  if(!sw.on){if(Math.hypot(dx,dy)<10)return;if(dx<=0||Math.abs(dx)<Math.abs(dy)*1.3){sw=null;return}sw.on=1}
-  e.preventDefault();const n=performance.now();sw.v=(t.clientX-sw.lx)/Math.max(1,n-sw.lt);sw.lx=t.clientX;sw.lt=n;
-  placeSheet(1-Math.max(0,dx)/sheet.offsetWidth,false)},{passive:false});
+  if(!sw.on){if(Math.hypot(dx,dy)<10)return;if(!sw.top||dy<=0||Math.abs(dy)<Math.abs(dx)*1.3){sw=null;return}sw.on=1}
+  e.preventDefault();const n=performance.now();sw.v=(t.clientY-sw.ly)/Math.max(1,n-sw.lt);sw.ly=t.clientY;sw.lt=n;
+  placeSheet(1-Math.max(0,dy)/sheet.offsetHeight,false)},{passive:false});
 const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const v=sw.v;sw=null;(v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
 sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
@@ -1092,8 +1106,9 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 /* a row's trailing arrow, drawn like every other icon (a text arrow turns into an emoji on some phones): go deeper, open outside, or fill the search */
 function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+({out:'M7 17L17 7M8 7h9v9',fill:'M17 17L7 7M7 16V7h9'}[k]||'M9 6l6 6-6 6')+'"/></svg>';return e}
 /* a station row: tap plays it, long-press (or right-click) opens its menu */
+function sub(s){return [s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')} // place · country · first tag, as in every list
 function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
-  const t=el('span','t');t.append(el('b',null,s.name),el('small',null,[s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')));b.append(t);
+  const t=el('span','t');t.append(el('b',null,s.name),el('small',null,sub(s)));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=()=>{if(b._held){b._held=false;return}(go||(()=>playFrom(s)))()};hold(b,held||(()=>{track('list_station_hold',{...stP(byId.get(s.id)||s),tab:seg});openMenu(byId.get(s.id)||s)}));return b}
 /* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
