@@ -1,0 +1,409 @@
+/* the app's own stylesheet, copied from index.html's <style> so every clip is drawn with the real classes. recopy it when the look changes */
+/* VOICE  quiet, functional, "less but better"
+   IDEA   a Braun radio reduced to its tuning scale; the map is seen through its speaker grille
+   PICTURE grille-dot world, station dots, fixed orange ring; below, a long scale of vertical bars with one orange needle
+   COLOUR off-white body, graphite, one orange accent; black edition at night
+   TYPE   Inter Tight, four sizes, sentence-case labels */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#161616);--body:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);
+  --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);
+  --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation} /* an app, not a page: a quick second tap (next, next) never zooms the page; pinch and scroll still work, and the map, scale and handle keep their own gestures */
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* an app, not a page: a long press never selects text or opens the callout; only fields stay selectable */
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.window{position:relative;flex:1;overflow:hidden;touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#map:active{cursor:grabbing}
+.brand{position:absolute;left:12px;top:10px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;gap:12px;align-items:baseline;pointer-events:none}
+.brand b{font-weight:600;font-size:20px;letter-spacing:-.01em}
+.brand span{font-size:13px;color:var(--mute)}
+.beam{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  background:color-mix(in srgb,var(--or) 30%,transparent)}
+.window.sliding .beam{opacity:1;transition-duration:.15s}
+.key{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#e9e7e1;
+  background:radial-gradient(circle at 50% 35%,var(--keyhi),var(--key) 70%);box-shadow:0 2px 0 rgba(0,0,0,.25),inset 0 -2px 3px rgba(0,0,0,.25)}
+.key:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.key svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .2s}
+.key.active{color:var(--or)}.key.active svg{transform:rotate(45deg)}
+.key:disabled{opacity:.4;cursor:default}
+button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+/* --foot: room under the scale; on phones it's deeper so a swipe on the band never brushes the system's home gesture */
+:root{--foot:16px}
+.device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(var(--foot) + env(safe-area-inset-bottom))}
+/* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock. --dy is how far it's open, --dc the controls' height */
+.device{--dy:0px;--dc:106px}
+.dgrip{position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;border:0;padding:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;z-index:2;
+  transform:translateY(calc(var(--dy) * -1))}
+.dgrip:active{cursor:grabbing}
+.dgrip span{width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.6;transition:background .2s,opacity .2s}
+.dgrip.locked span{background:var(--or);opacity:1}
+.deckWrap{position:absolute;left:0;right:0;bottom:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none}
+.deck{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;background:var(--body);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.06);padding:24px max(4vw,16px) 22px;
+  height:max(var(--dy),var(--dc));transform:translateY(calc(var(--dc) - min(var(--dy),var(--dc))));pointer-events:auto} /* below the controls' height it slides down; above it, it grows and the list takes the room */
+.device.anim .deck{transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
+.device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
+.pbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--sunk);color:var(--ink)}
+.pbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.pbtn:active{transform:scale(.95)}
+.pbtn svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pbtn.main{width:60px;height:60px;background:var(--ink);color:var(--bg)}
+.pbtn.main svg{width:26px;height:26px;stroke:none}
+.pbtn.main .pa,.pbtn.main.playing .pl{display:none}.pbtn.main.playing .pa{display:block}
+.pbtn.lock{position:absolute;right:0;top:6px}
+.pbtn.rand{position:absolute;left:0;top:6px}
+.pbtn.lock svg,.pbtn.rand svg{fill:none}
+.pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}
+/* needle off what's playing: a small play badge on the lock says it will tune */
+.pbtn.lock .tn{position:absolute;right:-3px;top:-3px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 2px var(--body);transform:scale(0);transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.pbtn.lock .tn svg{width:11px;height:11px;fill:currentColor;stroke:none;margin-left:1px}
+.pbtn.lock.tuning .tn{transform:scale(1)}.pbtn.lock[aria-pressed=true] .lc{display:block}
+.pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
+/* captions under the two buttons whose icons don't say it all */
+.pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
+.pbtn.lock[aria-pressed=true] .cap{color:var(--or)}
+/* tuned to a filter, the deck has two more stops: its stations in scale order above the controls, then the same list at full height. tap one and the list stays */
+.dlist{flex:1 1 0;min-height:0;width:100%;max-width:960px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent)}
+.dlist[hidden]{display:none}
+.dlist::before,.dlist::after{content:'';display:block;height:6px}.dlist::after{height:14px}
+.inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
+.readout{transition:opacity .15s;display:grid;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
+.top{display:flex;align-items:center;gap:10px}
+.led{width:9px;height:9px;border-radius:50%;background:var(--land);flex:none;transition:background .2s}
+.led.on{background:var(--or);box-shadow:0 0 8px var(--or)}
+.led.wait{background:var(--or);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#name{font-size:26px;font-weight:500;line-height:1.15;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a new station: its name's letters rise from below and fade in, one after another */
+#name .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
+@keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
+#name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
+#meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inner.held .rrow>button{opacity:0}
+/* play/pause beside the name, so it's never hidden behind the handle; the deck has its own while open */
+.qplay{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--ink);color:var(--bg);transition:opacity .15s}
+.qplay:active{transform:scale(.95)}
+.qplay svg{width:20px;height:20px;fill:currentColor}
+.qplay .pa,.qplay.playing .pl{display:none}.qplay.playing .pa{display:block}
+.device.deckon .qplay{display:none}
+/* station locked and the needle elsewhere: say so, and offer Tune or Back */
+#meta b{font-weight:500;color:var(--ink)}
+/* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
+.rrow{display:flex;align-items:center;gap:12px;min-height:48px}
+.rrow .readout{flex:1}
+.sv{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;color:var(--ink)}
+.sv svg{width:100%;height:100%;overflow:visible}
+.sv circle{fill:none;stroke:currentColor;stroke-width:1.6;transition:fill .2s,stroke .2s}
+.sv path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sv .ck,.sv.on .pl{display:none}.sv.on .ck{display:block}
+.sv.on circle{fill:var(--or);stroke:var(--or)}.sv.on path{stroke:#fff}
+.sv.pop{animation:svPop .35s cubic-bezier(.2,.8,.2,1.4)}
+@keyframes svPop{40%{transform:scale(1.2)}}
+.sbtn{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .15s}
+.sbtn .sv{width:26px;height:26px;color:var(--mute);transition:color .15s}
+.sbtn:hover .sv{color:var(--ink)}
+.sbtn .sv circle{stroke-width:1.5}.sbtn .sv path{stroke-width:1.8}
+.sbtn[hidden]{visibility:hidden;display:grid}
+.sbtn{position:relative;overflow:visible}
+/* saving: a small burst of orange dots flies out of the button */
+.burst{position:absolute;left:50%;top:50%;width:var(--s,5px);height:var(--s,5px);margin:calc(var(--s,5px)/-2) 0 0 calc(var(--s,5px)/-2);border-radius:50%;background:var(--or);pointer-events:none;
+  animation:burst .6s cubic-bezier(.15,.7,.3,1) var(--dl,0ms) forwards;opacity:0}
+@keyframes burst{0%{transform:translate(0,0) scale(.6);opacity:1}60%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}
+.row .sv{width:20px;height:20px}
+.mitem{display:flex!important;align-items:center;gap:12px}
+.mitem .sv{width:22px;height:22px}
+.mitem .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mitem .ic .pf{fill:currentColor;stroke:none}
+.keep{display:inline-flex;align-items:center;gap:8px}.keep .sv{width:20px;height:20px}
+.band{position:relative;height:96px;cursor:grab;touch-action:none;outline:none;border-radius:4px}
+.band:active{cursor:grabbing}
+.band canvas{position:absolute;left:0;right:0;bottom:0;width:100%;height:200%;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.lab{text-align:center;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+/* top-right controls: the view switch and the filter button that opens search, filters and My stations */
+.ctl{position:absolute;right:12px;top:10px;z-index:4;display:flex;gap:8px;align-items:center}
+.fbtn{position:relative;width:36px;height:36px;border:0;border-radius:14px;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--sunk) 92%,transparent)}
+.fbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.fbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fbtn svg .o{stroke:var(--or)} /* the needle, orange like the one on the scale */
+.fbtn.on{color:var(--or)}
+.fbtn.on::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 0 2px var(--sunk)}
+.fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+/* settings: the cog turns when pressed */
+.fbtn.cog svg{stroke-linejoin:round;transform-origin:50% 50%}
+.fbtn.cog svg g{stroke-width:2.5} /* drawn at .78 scale, so the line matches the filter icon */
+.fbtn.cog.spin svg{animation:cog .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes cog{from{transform:rotate(0)}to{transform:rotate(120deg)}}
+@media(prefers-reduced-motion:reduce){.fbtn.cog.spin svg{animation:none}}
+a.row{text-decoration:none;box-sizing:border-box}
+.row .ic{width:22px;height:22px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}
+.row:hover .ic{stroke:var(--ink)}.row .ic .o{stroke:var(--or)}
+.row .ic.gh{fill:var(--mute);stroke:none}.row:hover .ic.gh{fill:var(--ink)}
+/* settings: who Welle is, at the top */
+.about{display:flex;align-items:center;gap:14px;margin:8px 4px 4px;padding:14px;border-radius:16px;background:var(--sunk)}
+.about svg{width:52px;height:52px;flex:none;border-radius:13px;background:var(--bg)}
+.about b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.about small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.about small i{font-style:normal;color:var(--ink)}
+/* the sync intro: a laptop sends a wave across the grille to a phone, whose scale lights up as it lands */
+.sxfer{display:flex;flex-direction:column;align-items:center;gap:14px;margin:8px 4px 4px;padding:22px 20px 20px;border-radius:20px;background:var(--sunk);text-align:center}
+.sxfer svg,.qr>svg{width:min(260px,100%);height:auto;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:is(.sxfer,.qr) .sb{stroke:var(--mute);stroke-width:2.4}:is(.sxfer,.qr) .sn{stroke:var(--or);stroke-width:2.4}
+:is(.sxfer,.qr) .gd{fill:var(--land);stroke:none}
+:is(.sxfer,.qr) .go{fill:var(--or);stroke:none;opacity:0;transform-box:fill-box;transform-origin:center;animation:sxp 4.8s cubic-bezier(.2,.8,.2,1) infinite}
+:is(.sxfer,.qr) .rx{animation:sxr 4.8s ease-in-out infinite}:is(.sxfer,.qr) .lx{animation:sxl 4.8s ease-in-out infinite}
+@keyframes sxp{0%{opacity:0;transform:scale(1)}5%{opacity:1;transform:scale(1.9)}14%,100%{opacity:0;transform:scale(1)}}
+@keyframes sxr{0%,19%{opacity:.25}24%,58%{opacity:1}68%,100%{opacity:.25}} /* the phone lights up as the wave lands, sends it back, then rests */
+@keyframes sxl{0%,8%{opacity:1}18%,69%{opacity:.25}74%,100%{opacity:1}}
+.sxfer b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.sxfer small{display:block;max-width:34ch;margin-top:4px;font-size:13px;color:var(--mute);line-height:1.4}
+@media(prefers-reduced-motion:reduce){:is(.sxfer,.qr) :is(.go,.rx,.lx){animation:none}}
+.qr{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 4px 4px;padding:20px;border-radius:20px;background:var(--sunk)}
+.qr .code{width:min(240px,100%);aspect-ratio:1;border-radius:12px;background:#fff;color:#1d1d1b} /* always dark on white, in both themes: not every camera reads an inverted code */
+.qr .code.dense{width:min(360px,100%)}
+.qr .code svg{display:block;width:100%;height:100%;fill:currentColor}
+.tune.sbig{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 8px);margin:12px 4px 4px}.tune.sbig:hover{background:#e0501a}
+.tune.sbig svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.slist{margin:4px 4px 0;padding:0 4px;border-radius:16px;background:var(--sunk)}
+.slist>div{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 12px;font-size:14px}
+.slist .r{flex:1;align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.slist>div+div .r{border-top:1px solid var(--line)} /* the hairline starts after the icon, like a list row */
+.slist b{font-weight:600;font-variant-numeric:tabular-nums}
+.slist svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qr small{font-size:13px;color:var(--mute);text-align:center}.qr.none{padding:16px 20px}
+.row .cnt{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 -2px 0 var(--line);font:500 13px "Inter Tight",sans-serif;color:var(--ink)}
+button.kbd{min-width:44px;height:44px;padding:0 12px;border-radius:10px;border:0;font-size:14px;cursor:pointer;box-shadow:inset 0 -3px 0 var(--line);transition:transform .08s,box-shadow .08s,background .15s}
+button.kbd:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -1px 0 var(--line);background:light-dark(#e9e7e1,#2c2c2c)}
+@media (prefers-reduced-motion:reduce){button.kbd{transition:background .15s}button.kbd:active,button.kbd.down{transform:none}}
+.row.act b{color:var(--or);font-weight:600}
+.krow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px}.krow .t{flex:1;font-size:15px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
+/* the sheet: full height, one column, a header that says where you are and how to get back.
+   on phones it rises from below, on desktop it slides in from the right; closed, it parks 80px past the edge so its shadow (50px blur) never hazes the map. */
+.sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
+  box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(100% + 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  --g:max(16px,calc(50% - 320px))}
+.sheet.anim{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+/* the top edge: an installed iOS 26+ web app blurs the strip under the status bar unless a fixed, full-width,
+   opaque box sits at the top centre of the page; this thin band in the page colour is that box, so the top stays crisp */
+.edge{position:fixed;left:0;right:0;top:0;height:8px;z-index:5;background:var(--bg)}
+.dsys{position:fixed;inset:0;z-index:40;background:var(--bg);padding-top:env(safe-area-inset-top);transform:translateX(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)} /* the design system opens over the radio and is removed when closed, so nothing fixed is left at the top */
+.dsys.on{transform:none}.dsys iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.dsys{transform:none;opacity:0;transition:opacity .15s}.dsys.on{opacity:1}}
+.sheet.gone,.scrim.gone{display:none} /* closed: out of layout entirely, so iOS Safari has no fixed element at the top to blur or tint for */
+.scrim.anim{transition:opacity .34s}
+.shead{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 4px}
+.htitle{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;display:grid;place-items:center}
+.hbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.hbtn.ic{width:40px;padding:0;margin-left:-4px}.hbtn.more{margin:0}
+.hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#q{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
+#q[hidden]{display:none}
+#q:focus{box-shadow:0 0 0 2px var(--or)}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
+.pills{flex:none;display:flex;gap:8px;padding:12px var(--g) 4px;overflow-x:auto;scrollbar-width:none}
+.pills[hidden]{display:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid light-dark(#e4e2dc,#333);background:none;color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.pill:hover,.pill:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.pill[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.6;margin-left:6px}
+.sec{font-size:13px;color:var(--mute);padding:20px 12px 6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.row:hover,.row:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.row.drow:hover{background:none}.row.drow:hover .ic{stroke:var(--mute)} /* a device in the sync list is information, not a button */
+.row b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t{flex:1;min-width:0}
+.row i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
+.row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.row .chev{flex:none;display:grid;margin-right:-4px}.row .chev svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row .ck{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid light-dark(#cfccc4,#4a4a4a);box-sizing:border-box;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;line-height:1}
+.row .ck.rd{border-radius:50%}
+.row.on{background:light-dark(#fdf1ea,#2a201b)}
+.row.on:hover,.row.on:focus-visible{background:light-dark(#fbe7db,#33261f)}
+.row.on .ck{background:var(--or);border-color:var(--or)}
+.row.on .ck.rd{box-shadow:inset 0 0 0 4px var(--bg)}
+.row.now b,.row.on b{color:var(--or)}
+.row.sf b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin:0 8px 2px 0;vertical-align:middle}
+.frow{display:flex;align-items:center;gap:4px}
+.frow .row{flex:1}
+.sck{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:4px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;transition:background .15s,color .15s}
+@media (hover:hover){.sck:hover{background:light-dark(#e9e7e1,#2c2c2c);color:var(--ink)}} /* a touch leaves :hover stuck, so only real pointers get it */
+.sck .sv{width:22px;height:22px}
+.srow.off .row b{color:var(--mute)}
+.fv{flex:none;max-width:50%;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow.set .fv{color:var(--or);font-weight:600}
+.fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
+.rsec{display:flex;align-items:center;justify-content:space-between}
+.rclr{border:0;background:none;color:var(--mute);font:500 13px "Inter Tight",sans-serif;cursor:pointer;padding:4px 0 4px 8px}
+.rclr:hover{color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);padding:10px 12px 2px}
+.empty{color:var(--mute);font-size:15px;padding:12px;line-height:1.5}
+.back{height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;flex:none}
+.seg{display:flex;gap:4px;margin:4px 8px 8px;padding:4px;border-radius:16px;background:var(--sunk)}
+.seg button{flex:1;height:40px;border:0;border-radius:12px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* the dock: the filter's one action, always in reach */
+.dock{flex:none;display:flex;align-items:center;gap:8px;padding:10px var(--g) 0;border-top:1px solid var(--line)}
+.dock[hidden],.dock button[hidden]{display:none}
+.tune{flex:1;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--or);color:#fff;font:600 16px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tune:disabled{opacity:.4;cursor:default}
+.tune.tuned{background:var(--sunk);color:var(--ink);font-weight:500}
+.keep{flex:none;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.keep.on{color:var(--or)}
+.clr{flex:none;height:48px;padding:0 8px;border:0;background:none;color:var(--mute);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
+.clr:hover{color:var(--ink)}
+/* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
+.mini{flex:none;height:0;position:relative;z-index:1}
+.mini[hidden],.sheet:has(#q:focus) .mini{display:none}
+.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:2px;padding:0 10px 0 6px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
+.mname{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
+.mt{min-width:0;display:grid;gap:1px}.mt b,.mt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt b{font-weight:500;font-size:16px;line-height:1.2}.mt small{font-size:13px;color:var(--mute)}
+@keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.mpill{animation:miniFade .15s}}@keyframes miniFade{from{opacity:0}}
+@media(max-width:899.98px){.sheet.hasmini .results{padding-bottom:96px}}
+.grip{height:12px;flex:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box} /* no handle: just room above the home gesture */
+.menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
+.menuBg.show{display:block}
+.menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+.menu.show{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.mhead{padding:10px 12px 8px}.mhead b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mhead small{font-size:13px;color:var(--mute)}
+.mitem{display:block;width:100%;height:52px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;padding:0 12px;cursor:pointer}
+.mitem:hover,.mitem:focus-visible{background:light-dark(#f4f3ef,#222);outline:none}
+.mrename{display:grid;gap:10px;padding:8px}.mrename small{font-size:13px;color:var(--mute)}
+.mrename input{height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 14px;outline:none}
+.mrename input:focus{box-shadow:0 0 0 2px var(--or)}
+.mrow{display:flex;gap:8px}.mitem.small{flex:1;text-align:center;background:var(--sunk)}.mitem.primary{background:var(--ink);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:13;background:var(--ink);color:var(--bg);border-radius:20px;padding:0 16px;height:40px;display:flex;align-items:center;gap:8px;font:500 14px "Inter Tight",sans-serif;transition:opacity .25s,transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast:has(button){padding-right:6px}
+.toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
+.scope{justify-self:center;height:32px;max-width:100%;min-width:0;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.scope #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}.scope #scopeN{flex:none;margin-left:-4px}
+.scope[hidden]{display:none}
+/* view switch: the map, or the same stations grouped by tag */
+.views{display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
+.views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tags{position:absolute;inset:0;display:none}
+.window.tagmode .tags{display:block}
+.window.tagmode #map,.window.tagmode .beam{display:none}
+/* the graph: tags as nodes, lines where tags share stations */
+#graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#graph:active{cursor:grabbing}
+#graph pattern circle{fill:var(--land)}
+#graph path.ln{fill:none;stroke:var(--ink);stroke-opacity:.11;stroke-linecap:round;transition:stroke-opacity .25s,stroke .25s}
+#graph .node{cursor:pointer;transition:opacity .25s;outline:none}
+#graph .node .dot{fill:var(--dot);transition:fill .25s}
+#graph .node .halo{fill:var(--ink);opacity:.045}
+#graph .node .hit{fill:transparent}
+#graph .node text{fill:var(--mute);font-size:11px;letter-spacing:.01em;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none;transition:opacity .25s,fill .25s}
+#graph .node.big text{fill:var(--ink);font-size:13px;font-weight:500;letter-spacing:-.005em}
+#graph.far .node:not(.big):not(.now):not(.nb) text{opacity:0}
+#graph .node:hover .dot{fill:var(--or)}
+#graph .node:focus-visible .dot{stroke:var(--or);stroke-width:2.5px;stroke-opacity:.5}
+#graph .node .ring{fill:none;stroke:var(--or);stroke-width:1.2px;opacity:0;transform-box:fill-box;transform-origin:center;vector-effect:non-scaling-stroke}
+#graph .node.now .dot{fill:var(--or);fill-opacity:1}
+#graph .node.now .halo{fill:var(--or);opacity:.14}
+#graph .node.now text{fill:var(--or);font-size:15px;font-weight:600;letter-spacing:-.01em}
+#graph .node.now .ring{animation:ripple 2.7s cubic-bezier(.2,.6,.3,1) infinite}
+#graph .node.now .ring.r2{animation-delay:.9s}#graph .node.now .ring.r3{animation-delay:1.8s}
+@keyframes ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(4.2);opacity:0}}
+#graph path.ln.cur{stroke:var(--or);stroke-opacity:.55;stroke-dasharray:2 7;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-9}}
+#graph .sat circle{fill:var(--ink);opacity:.38;transition:opacity .2s;cursor:pointer;stroke:transparent;stroke-width:9px}
+#graph .sat circle.on{fill:var(--or);opacity:1}
+#graph .sat circle.saved{fill:none;stroke:var(--or);stroke-width:1;opacity:.9}
+#graph.hl .node:not(.nb){opacity:.15}
+#graph.hl path.ln:not(.nb){stroke-opacity:.04}
+#graph.hl path.ln.nb{stroke:var(--ink);stroke-opacity:.45}
+#graph.hl .sg:not(.nb){opacity:calc(var(--rv,0)*.25)}
+#graph.hl .sg.cur:not(.nb){opacity:.3}
+#graph.hl .area:not(.nb){opacity:calc(var(--rv,0)*.25)}
+#graph.hl .area.cur:not(.nb){opacity:.25}
+/* zooming in reveals every tag's area and its stations; --rv runs 0→1 with the zoom */
+#graph .area{fill:var(--bg);fill-opacity:.55;stroke:var(--ink);stroke-opacity:.13;stroke-width:1px;vector-effect:non-scaling-stroke;opacity:var(--rv,0);transition:opacity .35s,fill .3s,stroke .3s;pointer-events:none}
+#graph .area.rel{opacity:max(var(--rv,0),var(--rr,0))}
+#graph .area.cur{fill:color-mix(in srgb,var(--or) 7%,var(--bg));fill-opacity:.9;stroke:var(--or);stroke-opacity:.3;opacity:max(.6,var(--rv,0))}
+#graph .sg{opacity:calc(var(--rv,0)*.5);transition:opacity .35s}
+#graph .ln{opacity:calc(1 - var(--rv,0)*.55);transition:opacity .35s}
+#graph .sg.rel{opacity:calc(max(var(--rv,0),var(--rr,0))*.85)}
+#graph .sg.cur{opacity:1}
+#graph.near .node:not(.rel) text{opacity:.6}
+#graph.near .node.rel:not(.now) text{fill:var(--ink)}
+#graph .sg.off{display:none}
+#graph:not(.near) .sg:not(.cur):not(.rel){pointer-events:none}
+/* loading: the layout settles off-screen, then tags fade and swell in, biggest first, and the links draw in after them.
+   Fill is 'backwards' so the entrance lets go of opacity once done (hover dimming keeps working). */
+#graph .node{animation:tagIn .9s cubic-bezier(.22,.8,.3,1) var(--d,0ms) backwards}
+#graph .node .dot,#graph .node .halo{transform-box:fill-box;transform-origin:center;animation:tagGrow 1.1s cubic-bezier(.22,.8,.3,1) var(--d,0ms) backwards}
+#graph path.ln{animation:tagIn 1.2s ease calc(var(--d,0ms) + 250ms) backwards}
+#graph .grille{animation:tagIn 1s ease backwards}
+@keyframes tagIn{from{opacity:0}}
+@keyframes tagGrow{from{transform:scale(.35)}}
+@media(prefers-reduced-motion:reduce){#graph .node.now .ring,#graph path.ln.cur{animation:none}#graph .node,#graph .node .dot,#graph .node .halo,#graph path.ln,#graph .grille{animation-duration:.01s;animation-delay:0s}}
+.scope .x{color:var(--mute);font-size:17px;line-height:1}
+/* desktop: the sheet becomes a panel on the right, sliding in from the side */
+@media(min-width:900px){
+  .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
+  .results{padding:4px 8px 24px}
+  .grip{display:none}
+  .mini{display:none}
+  .dock{padding-bottom:14px}
+  .scrim{background:rgba(0,0,0,.08)}
+}
+@media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}}
+@media(max-width:460px){.brand span{display:none}}
+/* booting: only the scale, alone in the middle of the screen. When stations arrive it fades out;
+   then the app settles in: the map and header drop from above, the readout and scale rise from below. */
+/* centred from the very first frame: the band's foot sits --foot + safe area above the screen's bottom, the needle 22px above that */
+.booting .band{transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
+.booting .window>*,.booting .readout,.booting .sbtn,.booting .qplay,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
+.booting .sheet,.pre .sheet{visibility:hidden}
+.booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
+.booting.out .band{opacity:0;transition:opacity .45s ease}
+.pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
+.pre .readout,.pre .sbtn,.pre .qplay,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
+.pre .dgrip,.pre .deckWrap{opacity:0;transition:none}
+.entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
+.entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
+@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
+/* the tour: first visit only. A spotlight cut out of a dim veil, and a small card that says what's in it */
+.tour{position:fixed;inset:0;z-index:20;touch-action:none}
+.tour[hidden]{display:none}
+.tspot{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(0,0,0,.52);pointer-events:none;transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1)}
+.tspot::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 2px var(--or);opacity:.9}
+.tcard{position:fixed;width:min(340px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 18px 14px;
+  transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),opacity .25s;outline:none}
+.tcard h2{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.tcard p{margin:0;font-size:15px;line-height:1.45;color:var(--mute)}
+.tcard p b{font-weight:500;color:var(--ink)}
+.tfoot{display:flex;align-items:center;gap:8px;margin-top:16px}
+.tdots{flex:1;display:flex;gap:6px}
+.tdots i{width:6px;height:6px;border-radius:50%;background:var(--land);transition:background .2s,width .2s}
+.tdots i.on{background:var(--or);width:16px;border-radius:3px}
+.tbtn{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font:500 15px "Inter Tight",sans-serif;cursor:pointer}
+.tbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.tbtn.go{background:var(--or);color:#fff;font-weight:600}
+.tbtn.go:hover{background:#e0501a}
+.tbtn.sk{background:none;color:var(--mute);padding:0 8px}.tbtn.sk:hover{background:none;color:var(--ink)}
+.tbtn[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:opacity .2s}}

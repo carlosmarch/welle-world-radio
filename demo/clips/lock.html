@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lock the station — Welle micro-interaction</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<script src="land.js"></script>
+<script src="stations.js"></script>
+<script src="kit.js"></script>
+<script>
+/* one verb: lock, then browse while it plays. Lock turns orange and a padlock tops the needle; dragging the scale
+   moves the needle and the map, but Folk 104.3 FM keeps playing; the lock offers Tune for the station under the needle */
+window.DURATION=8800;
+K.build({caption:'<b>Lock the station</b> · browse while it plays · Welle',deck:true}).then(()=>{
+  const L=K.eu,A=L.findIndex(s=>s.name==='Folk 104.3 FM'),st=L[A],CS=1.17045;
+  const lk=K.rect('lockBtn'),band=K.rect('band'),start={x:1470,y:990};
+  const DIST=-9.6,B=A-10,S1=14*2.6*CS;
+  const grab={x:band.cx-230,y:band.cy+18},drop={x:grab.x-DIST*S1,y:grab.y+6};
+  const LOCK=1350,PRESS=2580,REL=3950,LAND=4350,RESET=7300;
+  const path=[{t:0,...start},{t:300,...start},{t:1100,x:lk.cx+2,y:lk.cy+4},{t:1550,x:lk.cx+2,y:lk.cy+4},{t:2350,...grab},{t:2650,...grab},{t:REL,...drop},{t:5300,...drop},{t:6400,...start}];
+  const posAt=ms=>ms<2650?A:ms<=REL?A+DIST*K.ease(K.seg(ms,2650,REL-2650)):ms<RESET?K.lerp(A+DIST,B,K.soft(K.seg(ms,REL,LAND-REL))):K.lerp(B,A,K.soft(K.seg(ms,RESET,650)));
+  const roof=K.roof(),UNLOCK=RESET+700;
+  K.run(ms=>{
+    K.cursor(path,[LOCK],ms,[[PRESS,REL]]);
+    const locked=ms>=LOCK&&ms<UNLOCK,pos=posAt(ms);
+    const f=K.soft(K.seg(ms,PRESS,180))*(1-K.soft(K.seg(ms,REL,220))),rise=K.soft(K.seg(ms,2300,250))*(1-K.soft(K.seg(ms,5400,300)));
+    const peeking=locked&&ms>=LAND-100&&ms<RESET+400;
+    /* the lock: orange while locked; with the needle elsewhere a play badge and Tune */
+    const b=$('lockBtn');b.setAttribute('aria-pressed',locked?'true':'false');
+    b.style.background=!locked&&K.fade(ms,1100,1550,120)>.5?'light-dark(#e9e7e1,#2c2c2c)':'';
+    b.style.transform=`scale(${1-.05*Math.sin(K.seg(ms,LOCK,140)*Math.PI)})`;
+    $('lockCap').textContent=peeking?'Tune':locked?'Locked':'Lock';
+    const badge=K.pop(K.seg(ms,LAND-100,200))*(1-K.soft(K.seg(ms,RESET+250,200)));$('lockTn').style.transform=`scale(${badge})`;
+    $('dgrip').classList.toggle('locked',locked);
+    const lockA=K.soft(K.seg(ms,LOCK,200))*(1-K.soft(K.seg(ms,UNLOCK-150,200)));
+    const c=K.centerAt(L,pos);
+    K.drawMap({lon:c.lon,lat:c.lat,k:20,tuned:st});
+    $('beam').style.opacity=K.fade(ms,PRESS,LAND,150)*(ms<LAND?1:1-K.seg(ms,LAND,350));
+    K.drawBand({list:L,pos,tuned:st,focus:f,rise,locked:locked&&ms<RESET+400,lockA,roof});
+    const ro=1-K.seg(ms,PRESS,150)+K.seg(ms,LAND-120,150);
+    for(const id of ['readout','saveBtn'])$(id).style.opacity=K.clamp(ro);
+    K.name(st.name,-1e6,ms);K.led('on',ms);
+    /* the line under the name: what locking did, then where the needle is */
+    const m=$('meta');
+    if(ms>=LOCK&&ms<LOCK+1800)K.metaText('Station locked · browse the scale freely');
+    else if(peeking)K.metaText('Needle on <b>'+L[B].name+'</b>');
+    else K.metaText(K.meta(st));
+    m.style.opacity=1-K.fade(ms,RESET+250,RESET+400,150);
+    K.toast('Station locked · browse the scale freely',false,K.seg(ms,LOCK+60,250)*(1-K.seg(ms,LOCK+2300,250)));
+    K.camera(K.ease(K.seg(ms,2300,900))*(1-K.ease(K.seg(ms,5300,1100))),{x:band.cx,y:band.cy-90},.05);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tune with the scale — Welle micro-interaction</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<script src="land.js"></script>
+<script src="stations.js"></script>
+<script src="kit.js"></script>
+<script>
+/* one verb: drag the scale to tune. the cursor grabs the scale, drags it east past a few stations, lets go;
+   it settles on one, the name rises in and the map sends its rings out */
+window.DURATION=7600;
+K.build({caption:'<b>Tune with the scale</b> · Welle'}).then(()=>{
+  const L=K.eu,A=L.findIndex(s=>s.name==='Folk 104.3 FM'),B=A+8,ZOOM=20,CS=1.17045;
+  const band=K.rect('band'),grab={x:band.cx+130,y:band.cy+18},start={x:1460,y:990};
+  const drag={t0:1480,t1:2960,dist:7.55}; // in bars
+  const S1=14*2.6*CS;                     // stage px per bar while held
+  const drop={x:grab.x-drag.dist*S1,y:grab.y+6};
+  const path=[{t:0,...start},{t:300,...start},{t:1150,...grab},{t:1480,...grab},{t:2960,...drop,lin:false},{t:4300,...drop},{t:5400,...start}];
+  const PRESS=1330,REL=2960,LAND=3420,RESET=6600;
+  const held=ms=>K.soft(K.seg(ms,PRESS,180))*(1-K.soft(K.seg(ms,REL,220)));
+  const posAt=ms=>{
+    if(ms<drag.t0)return A;
+    if(ms<=REL)return A+drag.dist*K.ease(K.seg(ms,drag.t0,REL-drag.t0));
+    if(ms<RESET)return K.lerp(A+drag.dist,B,K.soft(K.seg(ms,REL,LAND-REL)));
+    return K.lerp(B,A,K.soft(K.seg(ms,RESET,600)))};
+  const roof=K.roof();
+  K.run(ms=>{
+    K.cursor(path,[],ms,[[PRESS,REL]]);
+    const pos=posAt(ms),f=held(ms),rise=K.soft(K.seg(ms,1050,250))*(1-K.soft(K.seg(ms,4500,300)));
+    const back=ms>=RESET+300;                       // the loop's rewind lands back on the first station
+    const tuned=ms<RESET?L[K.idx(L,pos)]:back?L[A]:L[B];
+    const c=K.centerAt(L,pos);
+    const wave=ms>=LAND+250&&ms<RESET?[{s:L[B],p:K.seg(ms,LAND+250,1500)},{s:L[B],p:K.seg(ms,LAND+600,1500)}]:[];
+    K.drawMap({lon:c.lon,lat:c.lat,k:ZOOM,tuned,waves:wave});
+    $('beam').style.opacity=K.fade(ms,PRESS,LAND,150)*(ms<LAND?1:1-K.seg(ms,LAND,350));
+    K.drawBand({list:L,pos,tuned,focus:f,rise,roof});
+    /* held: the buttons beside the name step aside and the name rides on the needle */
+    const ro=1-K.seg(ms,PRESS,150)+K.seg(ms,LAND-120,150);
+    const dip=1-K.fade(ms,RESET+150,RESET+300,150);  // the rewind swaps the name behind a quick fade
+    for(const id of ['readout','saveBtn','qplay'])$(id).style.opacity=K.clamp(Math.min(ro,1))*dip;
+    const name=ms<LAND||back?L[A]:L[B],t0=ms<LAND||back?-1e6:LAND;
+    K.name(name.name,t0,ms);K.metaText(K.meta(name));
+    K.led(ms>=LAND&&ms<LAND+420?'wait':'on',ms-LAND);
+    K.camera(K.ease(K.seg(ms,1200,900))*(1-K.ease(K.seg(ms,4300,1100))),{x:band.cx,y:band.cy-60},.05);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tune a genre — Welle micro-interaction</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<script src="land.js"></script>
+<script src="stations.js"></script>
+<script src="kit.js"></script>
+<script>
+/* one verb: tune a genre. pick Jazz in the filter panel, the dock offers Tune 23 stations; tuning closes the panel,
+   the scale becomes Jazz worldwide, other dots fade on the map and the scope pill appears under the scale */
+window.DURATION=9000;
+const SVI='<span class="sv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span>';
+const count={};STATIONS.forEach(s=>count[s.genre]=(count[s.genre]||0)+1);
+const genres=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,7);
+const row=(g,n)=>`<button class="row" data-g="${g}"><span class="t"><b>${g}</b></span><span class="n">${n}</span><span class="ck"></span></button>`;
+const sheet=`<div class="shead"><button class="hbtn ic"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="htitle">Genre</h2><button class="hbtn">Done</button></div>
+  <input id="q" type="search" placeholder="Search genres">
+  <div class="results" id="results" style="overflow:hidden">
+    <button class="row on" id="anyRow"><span class="t"><b>Any genre</b></span><span class="n">${STATIONS.length}</span><span class="ck rd"></span></button>
+    <div class="sec" id="sec">20 genres · pick any</div>
+    <div id="rows" style="position:relative">${genres.map(([g,n])=>row(g,n)).join('')}</div>
+  </div>
+  <div class="dock" id="dock" style="display:none"><button class="clr">Clear</button><button class="keep">${SVI}Save</button><button class="tune" id="go">Tune ${count.Jazz} stations</button></div>`;
+K.build({caption:'<b>Tune a genre</b> · the scale becomes Jazz, worldwide · Welle',sheet}).then(()=>{
+  const L=K.eu,A=L.findIndex(s=>s.name==='Folk 104.3 FM'),st=L[A];
+  const J=STATIONS.filter(s=>s.genre==='Jazz').sort((a,b)=>a.lon-b.lon),scope=new Set(J);
+  const near=J.reduce((b,s)=>Math.hypot(s.lon-st.lon,s.lat-st.lat)<Math.hypot(b.lon-st.lon,b.lat-st.lat)?s:b),JI=J.indexOf(near);
+  const rows=[...document.querySelectorAll('#rows .row')],jazz=rows.find(r=>r.dataset.g==='Jazz'),rock=rows[0];
+  const sx=$('scrim'),sh=$('sheet');sx.style.opacity=1;$('pull').setAttribute('aria-expanded','true');
+  const jr=K.rect(jazz,-60,2);
+  /* the dock is in the layout only once something is picked: measure Tune with it shown */
+  $('dock').style.display='flex';const go=K.rect('go',30,3);$('dock').style.display='none';
+  $('scopeName').textContent='Jazz';$('scopeN').textContent='· '+J.length;
+  const start={x:1470,y:990},PICK=1400,TUNE=2900,BACK=7700;
+  const path=[{t:0,...start},{t:300,...start},{t:1100,x:jr.cx,y:jr.cy},{t:1700,x:jr.cx,y:jr.cy},{t:2450,...go},{t:3300,...go},{t:4500,...start}];
+  const rowH=jazz.getBoundingClientRect().height/K.S/1.17045;
+  K.run(ms=>{
+    K.cursor(path,[PICK,TUNE],ms);
+    const picked=ms>=PICK&&ms<BACK;
+    /* picking re-renders the list, selected first: Jazz moves to the top and the dock appears */
+    jazz.classList.toggle('on',picked);jazz.querySelector('.ck').textContent=picked?'✓':'';
+    $('anyRow').classList.toggle('on',!picked);
+    jazz.style.transform=picked?`translateY(${-rowH}px)`:'';rock.style.transform=picked?`translateY(${rowH}px)`:'';
+    $('sec').textContent=picked?'20 genres · 1 selected · pick any':'20 genres · pick any';
+    $('dock').style.display=picked?'flex':'none';
+    jazz.style.background=!picked&&K.fade(ms,1100,PICK,120)>.5?'light-dark(#f4f3ef,#222)':'';
+    $('go').style.background=K.fade(ms,2450,TUNE,120)>.5?'#e0501a':'';
+    /* tune: the panel slides out, then slides back in for the loop */
+    const out=K.soft(K.seg(ms,TUNE+40,340))*(1-K.soft(K.seg(ms,BACK,340)));
+    sh.style.transform=`translateX(calc(${out} * (100% + 40px)))`;sx.style.opacity=1-out;
+    $('pull').setAttribute('aria-expanded',out<.5?'true':'false');
+    const tuned=ms>=TUNE&&ms<BACK+170;$('pull').classList.toggle('on',tuned);
+    const sc=K.soft(K.seg(ms,TUNE+150,280))*(1-K.soft(K.seg(ms,BACK+100,280)));
+    $('scopeWrap').style.height=(26*sc)+'px';$('scopeWrap').style.opacity=sc;
+    const g=K.soft(K.seg(ms,TUNE+100,550))*(1-K.soft(K.seg(ms,BACK+60,500)));
+    const now=tuned?near:st;
+    K.drawMap({lon:K.lerp(st.lon,near.lon,g),lat:K.lerp(st.lat,near.lat,g),k:20,tuned:now,scope:sc>0?scope:null,scopeA:sc,
+      waves:ms>=TUNE+600&&ms<BACK?[{s:near,p:K.seg(ms,TUNE+600,1500)},{s:near,p:K.seg(ms,TUNE+950,1500)}]:[]});
+    /* the scale swaps lists behind a short fade */
+    const bandA=1-(K.fade(ms,TUNE,TUNE+150,150)+K.fade(ms,BACK+20,BACK+170,150));
+    K.drawBand({list:tuned?J:L,pos:tuned?JI:A,tuned:now,alpha:K.clamp(bandA)});
+    K.name(now.name,tuned?TUNE+170:-1e6,ms);K.metaText(K.meta(now));
+    $('readout').style.opacity=1-K.fade(ms,BACK+20,BACK+170,150);
+    K.led(ms>=TUNE+170&&ms<TUNE+600?'wait':'on',ms-TUNE);
+    K.camera(K.ease(K.seg(ms,500,900))*(1-K.ease(K.seg(ms,2600,700))),{x:1040,y:330},.06);
+  });
+});
+</script>
+</body>
+</html>

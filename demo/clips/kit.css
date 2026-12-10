@@ -1,0 +1,39 @@
+/* micro-interaction stage: a 1600×900 canvas, one app window, a caption and a cursor.
+   the app inside is drawn with app.css; this file only places it and turns off its own motion,
+   because every clip is a function of time (seek(ms)) and must render frame-exact */
+@font-face{font-family:"Inter Tight";src:url(fonts/InterTight.woff2) format("woff2");font-weight:100 900;font-display:block}
+*,*::before,*::after{transition:none!important;animation:none!important}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#7a2a0c;display:block}
+body{font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;
+  background:
+    radial-gradient(1100px 680px at 24% 4%,rgba(255,176,128,.55),transparent 60%),
+    radial-gradient(900px 620px at 92% 104%,rgba(120,30,6,.55),transparent 60%),
+    linear-gradient(135deg,#f26a2e 0%,#e2531c 48%,#b9400f 100%)}
+#camera{position:absolute;inset:0;transform-origin:50% 50%}
+.frame{position:absolute;left:285px;top:88px;width:1030px;height:619px;border-radius:14px;background:#fff;overflow:hidden;
+  box-shadow:0 44px 96px rgba(70,18,0,.45),0 0 0 1px rgba(255,255,255,.14)}
+.tbar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid #ecebe6;background:#fff}
+.tbar i{width:10px;height:10px;border-radius:50%;background:#e4e2dc}
+.tbar span{flex:1;text-align:center;margin-right:51px;font:500 13px "Inter Tight",sans-serif;color:#7c7a74;letter-spacing:-.005em}
+/* the app at its real px, scaled up so its 13–14px text still reads in a 1000px GIF */
+.scale{width:880px;height:500px;transform:scale(1.17045);transform-origin:0 0}
+.app{position:relative;width:880px;height:500px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
+  font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;--foot:16px}
+.app .device{padding:22px 32px 16px}
+.app .deck{padding:24px 32px 22px}
+.app .deckWrap{height:500px}
+.app .brand span{display:none}
+.app .toast{position:absolute;bottom:16px}
+.app .scrim{position:absolute;z-index:9;background:rgba(0,0,0,.08)}
+.app .sheet{position:absolute;left:auto;top:12px;right:12px;width:420px;height:calc(100% - 24px);transform:none}
+.app #map{cursor:default}
+.app .row .ck{transition:none}
+/* the station name, one span per letter, so each can rise in on its own clock */
+#name .ch{display:inline-block;white-space:pre}
+
+.caption{position:absolute;left:0;right:0;top:738px;text-align:center;color:rgba(255,255,255,.8);font:500 21px "Inter Tight",sans-serif;letter-spacing:-.01em}
+.caption b{color:#fff;font-weight:600}
+#cursor{position:absolute;left:0;top:0;width:30px;height:40px;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3));transform-origin:3px 3px;z-index:50}
+#ripple{position:absolute;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(29,29,27,.16);opacity:0;pointer-events:none;z-index:49}

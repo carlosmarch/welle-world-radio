@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save a station — Welle micro-interaction</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<script src="land.js"></script>
+<script src="stations.js"></script>
+<script src="kit.js"></script>
+<script>
+/* one verb: save the station. ⊕ turns into an orange disc with a check, dots burst out of it, its bar on the scale
+   and its dot on the map get the saved mark, and a toast offers Undo */
+window.DURATION=6200;
+K.build({caption:'<b>Save to My stations</b> · Welle'}).then(()=>{
+  const L=K.eu,A=L.findIndex(s=>s.name==='Folk 104.3 FM'),st=L[A];
+  const sv=K.rect('saveBtn'),start={x:1460,y:990};
+  const path=[{t:0,...start},{t:300,...start},{t:1150,x:sv.cx+2,y:sv.cy+3},{t:3000,x:sv.cx+2,y:sv.cy+3},{t:4200,...start}];
+  const CLICK=1450,UNDO=5250;
+  K.name(st.name,-1e6,0);K.metaText(K.meta(st));
+  K.run(ms=>{
+    K.cursor(path,[CLICK],ms);
+    const on=ms>=CLICK&&ms<UNDO+150;
+    const icon=$('sv');icon.classList.toggle('on',on);
+    icon.style.color=K.fade(ms,1100,3050,150)>.5?'var(--ink)':''; // hover darkens the ring
+    icon.style.transform=`scale(${K.popScale(K.seg(ms,CLICK,350))})`;
+    icon.style.opacity=1-K.fade(ms,UNDO,UNDO+150,150);                 // the loop's reset, behind a quick fade
+    K.burst($('saveBtn'),CLICK,ms);
+    const mark=ms<CLICK?0:K.backOut(K.seg(ms,CLICK+60,380))*(1-K.seg(ms,UNDO,300));
+    K.drawMap({lon:st.lon,lat:st.lat,k:20,tuned:st,saved:[[st,mark]]});
+    K.drawBand({list:L,pos:A,tuned:st,saved:new Map([[st,mark]])});
+    K.toast('Added to My stations',true,K.seg(ms,CLICK+80,250)*(1-K.seg(ms,4500,250)));
+    K.camera(K.ease(K.seg(ms,1000,900))*(1-K.ease(K.seg(ms,3300,1000))),{x:sv.cx-120,y:sv.cy+40},.07);
+  });
+});
+</script>
+</body>
+</html>
