@@ -109,7 +109,27 @@ body { font-feature-settings: normal; font-variant-numeric: tabular-nums; }
 .toast { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 12px 0 28px; border-radius: 999px; background: var(--demo-ink); color: #fff; font-weight: 500; font-size: 21px; white-space: nowrap; box-shadow: var(--demo-shadow-top); }
 .toast b { color: var(--or); font-weight: 600; padding: 0 14px; }
 .pill { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 20px; border-radius: 999px; background: #fff; box-shadow: var(--demo-shadow); font-size: 19px; font-weight: 500; }
+
+/* shots 7–10: share, nearby, pair, now playing */
+.chips { display: flex; gap: 10px; }
+.chips span { height: 46px; padding: 0 20px; border-radius: 999px; background: var(--demo-surface-2); display: inline-flex; align-items: center; font-size: 19px; font-weight: 500; }
+.chips span.on { background: var(--demo-ink); color: #fff; }
+.nrow { display: flex; align-items: center; gap: 16px; height: 86px; padding: 0 22px; border-radius: 16px; }
+.nrow.on { background: var(--demo-accent-soft); }
+.nrow .t { display: grid; gap: 2px; }
+.nrow b { font-weight: 500; font-size: 24px; }
+.nrow small { color: var(--demo-mute); font-size: 19px; }
+.qr { width: 232px; height: 232px; margin: 22px auto 0; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.phone { background: #161616; border-radius: 64px; background-image: radial-gradient(circle, #2c2c2a 1.5px, transparent 1.8px); background-size: 14px 14px; }
+.np { display: grid; gap: 26px; }
+.np .art { width: 84px; height: 84px; border-radius: 18px; background: var(--demo-surface-2); display: grid; place-items: center; flex: none; }
+.np .ctl { display: flex; justify-content: center; align-items: center; gap: 44px; }
+.np .ctl svg { width: 40px; height: 40px; fill: var(--demo-ink); }
+.np .ctl .big svg { width: 52px; height: 52px; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; color: var(--demo-mute); }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -219,6 +239,78 @@ body { font-feature-settings: normal; font-variant-numeric: tabular-nums; }
   </div>
 </section>
 
+<!-- 7. Send a station, filter and all: the station menu over the map, Share chosen, the toast that says the link is copied. -->
+<section data-shot="welle-share" class="s-tile stage-grille">
+  <div class="layer window edge" style="--x:-40px; --y:44px; --w:560px; --h:620px; display:block;">
+    <img class="map" src="lifted/map.png" alt="" style="width:1800px; left:-640px; top:-200px;">
+    <span class="ring" style="left:260px; top:250px"></span>
+  </div>
+  <div class="layer card top" style="--x:330px; --y:96px; --w:420px; padding:24px 12px 12px;" data-keep="menu">
+    <div style="padding:0 20px 14px"><div class="title">Jazz Radio</div><div class="small mute">Auvergne-Rhône-Alpes · France</div></div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add to My stations</div>
+    <div class="mitem on"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Rename</div>
+    <div class="mitem"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide this station</div>
+  </div>
+  <div class="layer" style="--x:250px; --y:478px;" data-keep="toast">
+    <div class="toast" style="padding-right:28px"><span>Link copied · Jazz Radio · Jazz</span></div>
+  </div>
+</section>
+
+<!-- 8. Radio from around here: the map around the station, the sheet on Nearby, Tune is the call. -->
+<section data-shot="welle-nearby" class="s-wide stage-grille">
+  <div class="layer window edge" style="--x:60px; --y:60px; --w:1200px; --h:700px; display:block;">
+    <img class="map" src="lifted/map.png" alt="" style="width:2600px; left:-950px; top:-320px;">
+    <span class="ring" style="left:350px; top:330px"></span>
+  </div>
+  <div class="layer card top" style="--x:650px; --y:36px; --w:480px; padding:0;" data-keep="sheet">
+    <div class="shead"><span class="htitle">Find stations</span><span class="hbtn">Done</span></div>
+    <div class="chips" style="padding:10px 30px 16px 34px"><span>All</span><span>My stations</span><span class="on">Nearby</span></div>
+    <div style="padding:0 12px">
+      <div class="nrow on"><i class="led" style="width:11px;height:11px;box-shadow:0 0 0 4px rgba(239,90,31,.18)"></i><div class="t"><b>Jazz Radio</b><small>Lyon · France · Jazz</small></div></div>
+      <div class="nrow"><i class="led idle" style="width:11px;height:11px"></i><div class="t"><b>Radio Scoop</b><small>Lyon · France · Pop</small></div></div>
+      <div class="nrow"><i class="led idle" style="width:11px;height:11px"></i><div class="t"><b>RCF Lyon</b><small>Lyon · France · Talk</small></div></div>
+      <div class="nrow" style="opacity:.55"><span class="skel round light" style="width:11px;height:11px"></span><div class="t" style="width:240px; gap:10px"><span class="skel w60"></span><span class="skel thin w90 light"></span></div></div>
+    </div>
+    <div class="dock" style="margin-top:10px"><span class="btn go" data-keep="tune">Tune 100 stations</span></div>
+  </div>
+</section>
+
+<!-- 9. Pair a phone with one scan: the pairing code, the devices it keeps in step, the toast when stations arrive. -->
+<section data-shot="welle-pair" class="s-tile stage-grille">
+  <div class="layer card" style="--x:48px; --y:44px; --w:350px; padding:28px 30px 26px; text-align:center;" data-keep="qr">
+    <div class="htitle" style="text-align:left">Add a device</div>
+    <div class="qr" id="pairqr"></div>
+    <div class="small mute" style="margin:12px 0 18px">Scan with the other device’s camera</div>
+    <span class="btn go" style="width:100%">Send pairing link</span>
+  </div>
+  <div class="layer card top" style="--x:400px; --y:118px; --w:360px; padding:24px 28px 12px;">
+    <div class="label" style="font-size:18px; margin-bottom:6px">Devices · 2</div>
+    <div class="srow"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><div class="t"><b>Mac · this device</b><small>Chrome · synced just now</small></div></div>
+    <div class="srow"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><div class="t"><b>iPhone</b><small>Safari · seen just now</small></div></div>
+  </div>
+  <div class="layer" style="--x:290px; --y:506px;" data-keep="toast">
+    <div class="toast" style="padding-right:28px"><span>Synced from your iPhone · 2 stations added</span></div>
+  </div>
+</section>
+
+<!-- 10. On the lock screen and your headphones: a dark phone behind, the now-playing controls lifted out over its edges. -->
+<section data-shot="welle-nowplaying" class="s-square stage-grille">
+  <div class="layer phone" style="--x:170px; --y:64px; --w:380px; --h:760px;"><span style="position:absolute; left:50%; top:18px; width:110px; height:30px; margin-left:-55px; border-radius:15px; background:#000"></span></div>
+  <div class="layer card top np" style="--x:80px; --y:250px; --w:560px; padding:32px 36px 36px;" data-keep="player">
+    <div style="display:flex; align-items:center; gap:20px">
+      <span class="art"><svg viewBox="0 0 34 28" width="44" height="36"><rect x="2" y="12" width="2" height="12" rx="1" fill="#1d1d1b" opacity=".35"/><rect x="8" y="9" width="2" height="15" rx="1" fill="#1d1d1b" opacity=".7"/><rect x="15.5" y="1" width="3" height="26" rx="1.5" fill="#ef5a1f"/><rect x="24" y="9" width="2" height="15" rx="1" fill="#1d1d1b" opacity=".7"/><rect x="30" y="12" width="2" height="12" rx="1" fill="#1d1d1b" opacity=".35"/></svg></span>
+      <div style="display:grid; gap:4px; min-width:0"><span class="name" style="font-size:32px">Jazz Radio</span><span class="mute" style="font-size:19px">Auvergne-Rhône-Alpes · France</span></div>
+    </div>
+    <div class="live"><i class="led" style="width:10px;height:10px;box-shadow:0 0 0 4px rgba(239,90,31,.18)"></i>Live · Welle</div>
+    <div class="ctl">
+      <span><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM19 5.5v13L8.5 12z"/></svg></span>
+      <span class="big"><svg viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM5 5.5v13L15.5 12z"/></svg></span>
+    </div>
+  </div>
+</section>
+
 <script>
 // the scale is drawn here from a fixed pattern, not lifted: thin graphite bars west to east, fading at the ends, one orange needle
 const NS = 'http://www.w3.org/2000/svg';
@@ -243,6 +335,9 @@ function scale(el, { gap = 21, bw = 3, h = 54, needle = 92, lock = false, mute =
 }
 scale(document.querySelector('[data-scale=hero]'), { gap: 22, h: 52, needle: 90 });
 scale(document.querySelector('[data-scale=globe]'), { gap: 18, bw: 2.6, h: 44, needle: 72 });
+{ // the pairing QR is drawn from the app's own link, never a real sync code
+  const q = qrcode(0, 'M'); q.addData('https://welle-radio.netlify.app/'); q.make();
+  document.getElementById('pairqr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0 }); }
 scale(document.querySelector('[data-scale=lock]'), { gap: 34, bw: 5, h: 86, needle: 128, lock: true });
 </script>
 </body>
