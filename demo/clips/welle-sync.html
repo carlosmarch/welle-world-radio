@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sync · Welle micro-interaction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="welle.css">
+<style>
+.dev{width:26px;height:26px;fill:none;stroke:#9a978f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.srow{display:flex;align-items:center;gap:16px;height:84px}
+.srow b{font-weight:500;font-size:24px}.srow small{display:block;color:#6f6d67;font-size:18px;margin-top:2px}
+.ck{margin-left:auto;width:38px;height:38px;border-radius:50%;background:#ef5a1f;display:grid;place-items:center;flex:none}
+.ck svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.fly{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ef5a1f;opacity:0}
+</style>
+</head>
+<body>
+<div id="stage" class="st-mint">
+  <div id="camera">
+    <!-- this phone: the station, and its save button -->
+    <div class="piece" style="left:250px; top:300px; width:470px; padding:22px 30px 28px">
+      <svg class="dev" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+      <div class="row" style="margin-top:10px; gap:18px">
+        <span class="led" style="width:12px;height:12px"></span>
+        <div style="flex-grow:1"><div style="font-size:30px;font-weight:500;letter-spacing:-.015em">Radio Brassens</div><div style="font-size:19px;color:#6f6d67;margin-top:2px">Paris · France · Chanson</div></div>
+        <span class="save" id="save" style="width:50px;height:50px"><span class="ring" id="ring"></span><span class="disc" id="disc" style="opacity:0"></span>
+          <svg viewBox="0 0 24 24" stroke="#7c7a74" id="plus"><path d="M12 7v10M7 12h10"/></svg>
+          <svg viewBox="0 0 24 24" stroke="#fff" id="check" style="opacity:0"><path d="M6.5 12.5l3.8 3.8 7.4-8.3"/></svg></span>
+      </div>
+    </div>
+    <!-- the other device: My stations -->
+    <div class="piece" style="left:850px; top:230px; width:500px; padding:22px 32px 12px">
+      <div style="display:flex; align-items:center; justify-content:space-between"><span style="font-size:26px;font-weight:600;letter-spacing:-.01em">My stations</span>
+        <svg class="dev" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div>
+      <div id="wrap" style="overflow:hidden; height:0"><div class="srow" id="newrow"><div><b>Radio Brassens</b><small>Paris · France</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div></div>
+      <div class="srow" style="border-top:1px solid #efeee9" id="r1"><div><b>FM4</b><small>Vienna · Austria</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+      <div class="srow" style="border-top:1px solid #efeee9"><div><b>KEXP</b><small>Seattle · United States</small></div><span class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span></div>
+    </div>
+    <div class="toast" id="toast" style="left:0; top:560px">Radio Brassens added on your iPhone</div>
+    <div id="flies"></div>
+    <div id="overlay" style="position:absolute;inset:0"></div>
+  </div>
+</div>
+<script src="welle.js"></script>
+<script>
+$('overlay').innerHTML = CURSOR;
+const B = centerOf($('save')), R = centerOf($('r1'), -60, -60), focus = { x: 800, y: 420 };
+const tw = $('toast').getBoundingClientRect().width / S; $('toast').style.left = (1100 - tw / 2) + 'px';
+for (let i = 0; i < 12; i++) { const d = document.createElement('span'); d.className = 'fly'; $('flies').appendChild(d); }
+const start = { x: 1180, y: 990 };
+const path = [{ t: 0, ...start }, { t: 300, ...start }, { t: 1100, x: B.x + 4, y: B.y + 6 }, { t: 2200, x: B.x + 4, y: B.y + 6 }, { t: 3100, x: 640, y: 980 }];
+const CLICKS = [{ t: 1350 }];
+const DURATION = 7400; window.DURATION = DURATION;
+window.seek = (ms) => {
+  drawCursor(cursorAt(path, ms), ms, CLICKS);
+  const reset = ease(seg(ms, 6500, 450));
+  const on = seg(ms, 1360, 180) * (1 - reset), pop = backOut(seg(ms, 1360, 380));
+  $('disc').style.opacity = on; $('disc').style.transform = `scale(${ms < 3000 ? .6 + .4 * pop : 1})`;
+  $('ring').style.opacity = 1 - on; $('plus').style.opacity = 1 - on; $('check').style.opacity = on;
+  // the save travels as a run of orange dots, arcing from this phone to the other device
+  const fl = [...$('flies').children];
+  fl.forEach((d, i) => { const t = seg(ms, 1550 + i * 45, 750); const k = ease(t);
+    const x = lerp(B.x, R.x, k), y = lerp(B.y, R.y, k) - Math.sin(k * Math.PI) * 120;
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.opacity = t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0; d.style.transform = `scale(${1 - .4 * Math.abs(k - .5)})`; });
+  // and lands as a new row at the top of My stations, with the quiet toast that says where it came from
+  const row = ease(seg(ms, 2350, 320)) * (1 - ease(seg(ms, 6000, 350)));
+  $('wrap').style.height = (84 * row) + 'px'; $('newrow').style.opacity = seg(ms, 2450, 250) * (1 - seg(ms, 5950, 200));
+  $('newrow').style.background = `rgba(253,241,234,${win(ms, 2450, 3600, 500)})`;
+  const t = easeOut(seg(ms, 2600, 220)) * (1 - seg(ms, 5600, 220));
+  $('toast').style.opacity = t; $('toast').style.transform = `translateY(${10 * (1 - t)}px)`;
+  const z = ease(seg(ms, 1500, 900)) * (1 - ease(seg(ms, 3800, 1000)));
+  $('camera').style.transformOrigin = `${focus.x}px ${focus.y}px`; $('camera').style.transform = `scale(${1 + .03 * z})`;
+};
+[2500, 4500, 0].forEach(seek); play();   // warm every layer up so the first frame matches the last
+</script>
+</body>
+</html>

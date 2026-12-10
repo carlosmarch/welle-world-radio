@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filter · Welle micro-interaction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="welle.css">
+<style>
+.frow{display:flex;align-items:center;gap:12px;height:76px;padding:0 20px 0 24px;border-radius:18px;position:relative}
+.frow b{font-weight:500;font-size:24px}
+.frow .v{margin-left:auto;font-size:23px;color:#6f6d67}
+.frow svg{width:24px;height:24px;fill:none;stroke:#7c7a74;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.opt{display:flex;align-items:center;height:62px;padding:0 20px;border-radius:14px;font-size:22px;font-weight:500}
+.opt span{margin-left:auto;color:#6f6d67;font-weight:400;font-size:20px}
+</style>
+</head>
+<body>
+<div id="stage" class="st-sky">
+  <div id="camera">
+    <div class="piece" style="left:440px; top:250px; width:470px; padding:16px 12px">
+      <div class="frow" id="genre"><b>Genre</b>
+        <span class="v" id="any" style="position:absolute; right:56px">Any</span>
+        <span class="v" id="jazz" style="position:absolute; right:56px; color:#c94612; font-weight:500; opacity:0">Jazz</span>
+        <span style="margin-left:auto; position:relative; width:24px; height:24px">
+          <svg viewBox="0 0 24 24" id="chev" style="position:absolute"><path d="M9 6l6 6-6 6"/></svg>
+          <svg viewBox="0 0 24 24" id="clr" style="position:absolute; opacity:0"><path d="M7 7l10 10M17 7 7 17"/></svg></span></div>
+      <div class="frow"><b>Mood</b><span class="v">Any</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="frow"><b>Era</b><span class="v">Any</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+    </div>
+    <div class="pop" id="list" style="left:800px; top:200px; width:330px; padding:10px; transform-origin:0 30%">
+      <div class="opt">Pop<span>1,204</span></div>
+      <div class="opt">Rock<span>866</span></div>
+      <div class="opt">Classical<span>301</span></div>
+      <div class="opt" id="ojazz">Jazz<span>167</span></div>
+    </div>
+    <span class="btn" id="tune" style="position:absolute; left:540px; top:556px; width:270px; height:64px; border-radius:32px; background:#ef5a1f; color:#fff; font-weight:600; font-size:22px; display:grid; place-items:center; box-shadow:0 18px 40px -16px rgba(239,90,31,.6)">Tune 167 stations</span>
+    <div id="overlay" style="position:absolute;inset:0"></div>
+  </div>
+</div>
+<script src="welle.js"></script>
+<script>
+$('overlay').innerHTML = CURSOR;
+const G = centerOf($('genre'), 60, 4), J = centerOf($('ojazz'), -40, 4), T = centerOf($('tune'), 40, 6), focus = centerOf($('genre'), 160, 60);
+const start = { x: 1180, y: 990 };
+const path = [{ t: 0, ...start }, { t: 300, ...start }, { t: 1100, ...G }, { t: 1500, ...G }, { t: 2200, ...J }, { t: 2600, ...J }, { t: 3300, ...T }, { t: 5000, ...T }, { t: 6000, ...start }];
+const CLICKS = [{ t: 1300 }, { t: 2450 }];
+const DURATION = 7200; window.DURATION = DURATION;
+window.seek = (ms) => {
+  drawCursor(cursorAt(path, ms), ms, CLICKS);
+  const reset = ease(seg(ms, 6300, 450));
+  $('genre').style.background = `rgba(242,241,237,${win(ms, 1100, 1320, 120)})`;
+  // the values open beside the row; picking one closes them
+  const open = seg(ms, 1310, 150) * (1 - seg(ms, 2470, 130));
+  $('list').style.opacity = open; $('list').style.transform = `translateX(${-8 * (1 - open)}px) scale(${.97 + .03 * open})`;
+  $('ojazz').style.background = `rgba(242,241,237,${win(ms, 2150, 2470, 120)})`;
+  // set: the value turns orange, the chevron becomes a clear button, the row takes the selected tint
+  const set = seg(ms, 2480, 200) * (1 - reset);
+  $('any').style.opacity = 1 - set; $('jazz').style.opacity = set;
+  $('chev').style.opacity = 1 - set; $('clr').style.opacity = set;
+  if (ms > 1500) $('genre').style.background = set > 0 ? `rgba(253,241,234,${set})` : $('genre').style.background;
+  // and the one call to action rises in with the count
+  const t = backOut(seg(ms, 2620, 380)) * (1 - reset), tv = seg(ms, 2620, 150) * (1 - reset);
+  $('tune').style.opacity = tv; $('tune').style.transform = `translateY(${14 * (1 - t)}px) scale(${.9 + .1 * t})`;
+  $('tune').style.background = win(ms, 3300, 5000, 120) > .5 ? '#e0501a' : '#ef5a1f';
+  const z = ease(seg(ms, 1200, 900)) * (1 - ease(seg(ms, 3400, 900)));
+  $('camera').style.transformOrigin = `${focus.x}px ${focus.y}px`; $('camera').style.transform = `scale(${1 + .05 * z})`;
+};
+[2500, 4500, 0].forEach(seek); play();   // warm every layer up so the first frame matches the last
+</script>
+</body>
+</html>

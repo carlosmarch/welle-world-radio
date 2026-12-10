@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loader · Welle micro-interaction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="welle.css">
+<style>.ch{display:inline-block;white-space:pre}</style>
+</head>
+<body>
+<div id="stage" class="st-sand">
+  <div id="camera">
+    <div class="piece" id="card" style="left:400px; top:360px; width:800px; padding:26px 48px 26px">
+      <div id="top" style="overflow:hidden"><div class="row" style="height:76px; margin:14px 0 16px">
+        <span class="led" id="led"></span>
+        <div style="flex-grow:1"><div class="name" id="name"></div><div class="meta" id="meta">Auvergne-Rhône-Alpes · France</div></div>
+      </div></div>
+      <div style="position:relative; height:140px" id="sc"></div>
+    </div>
+  </div>
+</div>
+<script src="welle.js"></script>
+<script>
+// no cursor: opening Welle. The needle drifts over faint ticks, searching; when the stations arrive the ticks become
+// the scale and the station name rises in letter by letter
+const NAME = 'Jazz Radio';
+$('name').innerHTML = [...NAME].map(c => `<span class="ch">${c}</span>`).join('');
+const sc = $('sc'), W = 704, N = 33, PITCH = 21, cx = W / 2, bars = [];
+for (let k = -16; k <= 16; k++) { const i = document.createElement('i'); i.style.cssText = 'position:absolute;bottom:12px;width:3px;margin-left:-1.5px;border-radius:2px;background:#1d1d1b'; sc.appendChild(i); bars.push({ k, i, p: PAT[((k % 14) + 14) % 14] }); }
+const nd = document.createElement('b'); nd.style.cssText = 'position:absolute;bottom:12px;width:5px;margin-left:-2.5px;border-radius:3px;background:#ef5a1f'; sc.appendChild(nd);
+const DURATION = 7000; window.DURATION = DURATION;
+window.seek = (ms) => {
+  // loaded: 0 while searching, 1 once the stations are in; it eases back at the end so the loop closes
+  const L = ease(seg(ms, 2600, 500)) * (1 - ease(seg(ms, 5900, 600)));
+  const drift = Math.sin(ms / 2600 * Math.PI * 2) * 150 * (1 - seg(ms, 2200, 400)) * (1 - 0) + 0;
+  const sw = ms > 6000 ? Math.sin(seg(ms, 6000, 1000) * Math.PI * 2) * 60 * (1 - L) : 0;   // it starts searching again
+  const nx = cx + drift + sw;
+  for (const b of bars) { const x = cx + b.k * PITCH, d = Math.abs(x - cx) / cx, near = Math.exp(-Math.pow((x - nx) / 40, 2));
+    const fade = d < .55 ? 1 : Math.max(0, 1 - (d - .55) / .45);
+    const hSearch = 18 + 26 * near, hBar = 64 * b.p;
+    b.i.style.left = x + 'px'; b.i.style.height = lerp(hSearch, hBar, L) + 'px';
+    b.i.style.opacity = (fade * lerp(.18 + .45 * near, .38 + .57 * b.p, L)).toFixed(3); }
+  nd.style.left = nx + 'px'; nd.style.height = lerp(70, 112, L) + 'px';
+  // the card makes room for the readout as the station arrives, staying centred on the stage
+  const grow = ease(seg(ms, 2500, 420)) * (1 - ease(seg(ms, 5950, 450)));
+  $('top').style.height = (106 * grow) + 'px'; $('card').style.top = (360 - 53 * grow) + 'px';
+  $('led').style.opacity = L; $('meta').style.opacity = ease(seg(ms, 3300, 350)) * (1 - ease(seg(ms, 5700, 300)));
+  [...$('name').children].forEach((c, i) => { const t = easeOut(seg(ms, 2850 + i * 45, 380)) * (1 - ease(seg(ms, 5700, 300)));
+    c.style.opacity = t; c.style.transform = `translateY(${18 * (1 - t)}px)`; });
+};
+[2500, 4500, 0].forEach(seek); play();   // warm every layer up so the first frame matches the last
+</script>
+</body>
+</html>

@@ -51,3 +51,21 @@ const STATIONS=[ // west to east from Lyon: the same stations as the stills
   ['Jazz Radio','Auvergne-Rhône-Alpes · France · MP3 128 kbps'],['Radio Scoop','Lyon · France · Pop'],['RCF Lyon','Lyon · France · Talk'],
   ['Option Musique','Geneva · Switzerland · Chanson'],['Couleur 3','Lausanne · Switzerland · Indie'],['Rouge FM','Lausanne · Switzerland · Pop'],
   ['Radio Swiss Jazz','Basel · Switzerland · Jazz']];
+// the map grille around Lyon (LYON from lyon-dots.js) on a canvas: land as light dots, stations darker, the tuned one orange.
+// fx(x, y, r) may return {dx, dy, s, o}: a displacement, a scale and an orange mix for each dot (the play wave)
+function drawGrille(cv, { pitch = 12, fx = null, mute = 1 } = {}){
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+  g.clearRect(0, 0, W, H);
+  const dot = (x, y, rad, col, isSt) => {
+    let s = 1, o = 0;
+    if (fx) { const r = Math.hypot(x - cx, y - cy), e = fx(x, y, r); if (e) { x += e.dx; y += e.dy; s = isSt ? 1 + (e.s - 1) * .4 : e.s; o = isSt ? e.o * .25 : e.o; } }
+    if (x < -10 || y < -10 || x > W + 10 || y > H + 10) return;
+    g.fillStyle = o > 0 ? mix(col, [239, 90, 31], o) : `rgb(${col})`;
+    g.beginPath(); g.arc(x, y, rad * s, 0, 7); g.fill();
+  };
+  for (const [i, j] of LYON.land) dot(cx + i * pitch, cy + j * pitch, pitch * .2, [207, 205, 199]);
+  g.globalAlpha = mute;
+  for (const [i, j] of LYON.st) if (Math.abs(i) > .4 || Math.abs(j) > .4) dot(cx + i * pitch, cy + j * pitch, pitch * .22, [38, 38, 36], true);
+  g.globalAlpha = 1;
+}
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * Math.min(1, t))).join(',')})`;

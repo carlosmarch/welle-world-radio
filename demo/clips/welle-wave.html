@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play · Welle micro-interaction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="welle.css">
+</head>
+<body>
+<div id="stage" class="st-peri">
+  <div id="camera">
+    <!-- a patch of the grille around the station, fading out at its edges -->
+    <div class="piece" style="left:530px; top:150px; width:540px; height:540px; border-radius:50%; overflow:hidden">
+      <canvas id="map" width="540" height="540" style="display:block; -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 70%); mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 70%)"></canvas>
+      <span style="position:absolute; left:262px; top:262px; width:16px; height:16px; border-radius:50%; background:#ef5a1f"></span>
+      <span style="position:absolute; left:248px; top:248px; width:44px; height:44px; box-sizing:border-box; border-radius:50%; border:3px solid #ef5a1f"></span>
+    </div>
+    <!-- the player, a pill riding the patch's lower edge -->
+    <div class="pop" style="left:560px; top:620px; width:480px; padding:16px 16px 16px 30px; border-radius:48px; display:flex; align-items:center; gap:18px">
+      <span class="led" id="led" style="width:12px;height:12px"></span>
+      <div style="flex-grow:1"><div style="font-size:28px;font-weight:500;letter-spacing:-.015em">Jazz Radio</div><div style="font-size:18px;color:#6f6d67;margin-top:2px">Auvergne-Rhône-Alpes · France</div></div>
+      <span class="qplay" id="play" style="position:relative; width:64px; height:64px">
+        <svg viewBox="0 0 24 24" id="icPlay" style="position:absolute"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg>
+        <svg viewBox="0 0 24 24" id="icPause" style="position:absolute"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></span>
+    </div>
+    <div id="overlay" style="position:absolute;inset:0"></div>
+  </div>
+</div>
+<script src="lyon-dots.js"></script>
+<script src="welle.js"></script>
+<script>
+$('overlay').innerHTML = CURSOR;
+const P = centerOf($('play'), 4, 6), focus = centerOf($('map'));
+const start = { x: 1180, y: 990 };
+const path = [{ t: 0, ...start }, { t: 300, ...start }, { t: 1100, ...P }, { t: 4900, ...P }, { t: 5900, ...start }];
+const CLICKS = [{ t: 1300 }, { t: 4300 }];
+const RMAX = 330, BAND = 22, C = 270;
+// a ring: dots near its crest are pushed outward, swell and take a hint of orange; it fades as it travels
+const ring = (r, R, k) => { const u = (r - R) / BAND, g = Math.exp(-u * u) * k; return { push: -u * Math.exp(-u * u) * 7 * k, g }; };
+const DURATION = 6800; window.DURATION = DURATION;
+window.seek = (ms) => {
+  drawCursor(cursorAt(path, ms), ms, CLICKS);
+  const playing = ms >= 1320 && ms < 4320;
+  $('icPlay').style.opacity = playing ? 0 : 1; $('icPause').style.opacity = playing ? 1 : 0;
+  // the light: pale while the stream connects, then steady orange; grey again once paused
+  const conn = ms >= 1320 && ms < 1750, on = ms >= 1750 && ms < 4320;
+  $('led').style.background = on ? '#ef5a1f' : conn ? `rgba(239,90,31,${.35 + .3 * Math.sin(ms / 70)})` : '#cfcdc7';
+  $('led').style.boxShadow = on ? '0 0 0 5px rgba(239,90,31,.18)' : 'none';
+  const rings = [];
+  for (const [s, dur] of [[1750, 1600], [2050, 1600]]) { const t = seg(ms, s, dur); if (t > 0 && t < 1) rings.push({ R: RMAX * easeOut(t), k: 1 - t * .7 }); }
+  const tin = seg(ms, 4320, 1200); if (tin > 0 && tin < 1) rings.push({ R: RMAX * (1 - easeOut(tin)), k: Math.sin(tin * Math.PI) * .9 });
+  drawGrille($('map'), { pitch: 15, mute: .85, fx: rings.length ? (x, y, r) => {
+    let push = 0, g = 0; for (const q of rings) { const e = ring(r, q.R, q.k); push += e.push; g += e.g; }
+    if (r < 1) return null; const ux = (x - C) / r, uy = (y - C) / r;
+    return { dx: ux * push, dy: uy * push, s: 1 + .75 * g, o: .5 * g };
+  } : null });
+  const z = ease(seg(ms, 1500, 900)) * (1 - ease(seg(ms, 3400, 900)));
+  $('camera').style.transformOrigin = `${focus.x}px ${focus.y}px`; $('camera').style.transform = `scale(${1 + .04 * z})`;
+};
+[2500, 4500, 0].forEach(seek); play();   // warm every layer up so the first frame matches the last
+</script>
+</body>
+</html>

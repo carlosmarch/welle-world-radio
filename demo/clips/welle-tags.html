@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tags · Welle micro-interaction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="welle.css">
+<style>
+#g text{font:500 19px "Inter Tight",Helvetica,Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div id="stage" class="st-rose">
+  <div id="camera">
+    <div class="piece" style="left:450px; top:170px; width:700px; height:460px; overflow:hidden">
+      <svg id="g" width="700" height="460" viewBox="0 0 700 460"></svg>
+    </div>
+    <div class="pop" style="left:560px; top:590px; width:480px; padding:18px 30px; border-radius:40px; display:flex; align-items:center; gap:18px">
+      <span class="led" style="width:12px;height:12px"></span>
+      <div style="position:relative; flex-grow:1; height:58px">
+        <div id="r0" style="position:absolute; inset:0"><div style="font-size:28px;font-weight:500;letter-spacing:-.015em">Electro Radio</div><div style="font-size:18px;color:#6f6d67;margin-top:2px">Berlin · Germany · Electronic</div></div>
+        <div id="r1" style="position:absolute; inset:0; opacity:0"><div style="font-size:28px;font-weight:500;letter-spacing:-.015em">Jazz Radio</div><div style="font-size:18px;color:#6f6d67;margin-top:2px">Auvergne-Rhône-Alpes · France · Jazz</div></div>
+      </div>
+    </div>
+    <div id="overlay" style="position:absolute;inset:0"></div>
+  </div>
+</div>
+<script src="welle.js"></script>
+<script>
+$('overlay').innerHTML = CURSOR;
+// a corner of the tag graph: nodes sized by station count, hairline curves between tags that share stations
+const N = { Jazz: [230, 215, 24], Blues: [110, 120, 14], Soul: [120, 330, 13], Funk: [330, 360, 12], Indie: [360, 95, 16], Electronic: [500, 200, 30], Ambient: [620, 95, 14], House: [600, 340, 17] };
+const E = [['Jazz', 'Blues'], ['Jazz', 'Soul'], ['Jazz', 'Funk'], ['Jazz', 'Indie'], ['Jazz', 'Electronic'], ['Soul', 'Funk'], ['Funk', 'House'], ['Electronic', 'Ambient'], ['Electronic', 'House'], ['Electronic', 'Indie']];
+const NS = 'http://www.w3.org/2000/svg', g = $('g'), el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const curve = (a, b) => { const [x1, y1] = N[a], [x2, y2] = N[b], mx = (x1 + x2) / 2 + (y2 - y1) * .15, my = (y1 + y2) / 2 - (x2 - x1) * .15; return `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`; };
+const links = E.map(([a, b]) => { const base = el('path', { d: curve(a, b), fill: 'none', stroke: '#cfccc4', 'stroke-width': 1.6 }); const flow = el('path', { d: curve(a, b), fill: 'none', stroke: '#ef5a1f', 'stroke-width': 2.2, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', opacity: 0 }); g.append(base, flow); return { a, b, flow }; });
+const rip = [0, 1].map(() => { const c = el('circle', { fill: 'none', stroke: '#ef5a1f', 'stroke-width': 2, opacity: 0 }); g.append(c); return c; });
+const sats = Array.from({ length: 9 }, () => { const c = el('circle', { r: 4.5, fill: '#262624', opacity: 0 }); g.append(c); return c; });
+const nodes = {}; for (const k in N) { const [x, y, r] = N[k]; const c = el('circle', { cx: x, cy: y, r, fill: '#262624' }); const t = el('text', { x, y: y + r + 24 }); t.textContent = k; g.append(c, t); nodes[k] = { c, t }; }
+const J = centerOf(nodes.Jazz.c, 6, 8), focus = centerOf(nodes.Jazz.c, 120, 40);
+const start = { x: 1180, y: 990 };
+const path = [{ t: 0, ...start }, { t: 300, ...start }, { t: 1150, ...J }, { t: 4300, ...J }, { t: 5300, ...start }];
+const CLICKS = [{ t: 1400 }];
+const DURATION = 7000; window.DURATION = DURATION;
+const tuneTo = (name, k, ms, flowOn) => {
+  const [x, y, r] = N[name];
+  for (const l of links) if (l.a === name || l.b === name) { l.flow.setAttribute('opacity', k * .9); l.flow.setAttribute('stroke-dashoffset', (l.a === name ? -1 : 1) * ms / 40); }
+  sats.forEach((s, i) => { const a = i / sats.length * Math.PI * 2 + ms / 2400, rr = r + 22 + (i % 3) * 7;
+    s.setAttribute('cx', x + Math.cos(a) * rr); s.setAttribute('cy', y + Math.sin(a) * rr); s.setAttribute('opacity', k * .8); s.setAttribute('r', 3.5 + (i % 2)); });
+};
+window.seek = (ms) => {
+  drawCursor(cursorAt(path, ms), ms, CLICKS);
+  // which tag is tuned: Electronic, then Jazz from the click; back to Electronic as the loop closes
+  const toJ = seg(ms, 1420, 260) * (1 - seg(ms, 6200, 450));
+  for (const l of links) l.flow.setAttribute('opacity', 0);
+  if (toJ < 1) tuneTo('Electronic', 1 - toJ, ms);
+  if (toJ > 0) tuneTo('Jazz', toJ, ms);
+  for (const k in nodes) { const on = k === 'Jazz' ? toJ : k === 'Electronic' ? 1 - toJ : 0;
+    nodes[k].c.setAttribute('fill', on > .5 ? '#ef5a1f' : '#262624'); nodes[k].t.setAttribute('fill', on > .5 ? '#1d1d1b' : '#6f6d67');
+    nodes[k].t.style.fontWeight = on > .5 ? 600 : 500; }
+  const hov = win(ms, 1150, 1420, 150); nodes.Jazz.c.setAttribute('r', N.Jazz[2] * (1 + .12 * hov + .15 * Math.sin(seg(ms, 1420, 300) * Math.PI)));
+  // the tuned tag sends out ripples
+  rip.forEach((c, i) => { const t = seg(ms, 1450 + i * 350, 1300); const [x, y, r] = N.Jazz;
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r + 90 * easeOut(t)); c.setAttribute('opacity', t > 0 && t < 1 ? (1 - t) * .8 : 0); });
+  $('r0').style.opacity = 1 - toJ; $('r1').style.opacity = toJ;
+  $('r1').style.transform = `translateY(${8 * (1 - toJ)}px)`;
+  const z = ease(seg(ms, 1300, 900)) * (1 - ease(seg(ms, 3800, 1000)));
+  $('camera').style.transformOrigin = `${focus.x}px ${focus.y}px`; $('camera').style.transform = `scale(${1 + .05 * z})`;
+};
+[2500, 4500, 0].forEach(seek); play();   // warm every layer up so the first frame matches the last
+</script>
+</body>
+</html>
