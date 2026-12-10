@@ -3,17 +3,17 @@
    because every clip is a function of time (seek(ms)) and must render frame-exact */
 @font-face{font-family:"Inter Tight";src:url(fonts/InterTight.woff2) format("woff2");font-weight:100 900;font-display:block}
 *,*::before,*::after{transition:none!important;animation:none!important}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#7a2a0c;display:block}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#f2f1ed;display:block}
 body{font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 
 #stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;
   background:
-    radial-gradient(1100px 680px at 24% 4%,rgba(255,176,128,.55),transparent 60%),
-    radial-gradient(900px 620px at 92% 104%,rgba(120,30,6,.55),transparent 60%),
-    linear-gradient(135deg,#f26a2e 0%,#e2531c 48%,#b9400f 100%)}
+    radial-gradient(circle,rgba(124,122,116,.22) 1.3px,transparent 1.6px) 0 0/14px 14px,
+    radial-gradient(1000px 640px at 26% 0%,#fbfaf7,transparent 70%),
+    linear-gradient(180deg,#f4f3ef 0%,#eeede8 100%)} /* off-white with a faint speaker grille, as in the brand sheet */
 #camera{position:absolute;inset:0;transform-origin:50% 50%}
 .frame{position:absolute;left:285px;top:88px;width:1030px;height:619px;border-radius:14px;background:#fff;overflow:hidden;
-  box-shadow:0 44px 96px rgba(70,18,0,.45),0 0 0 1px rgba(255,255,255,.14)}
+  box-shadow:0 30px 80px rgba(29,29,27,.16),0 4px 14px rgba(29,29,27,.06),0 0 0 1px rgba(29,29,27,.07)}
 .tbar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid #ecebe6;background:#fff}
 .tbar i{width:10px;height:10px;border-radius:50%;background:#e4e2dc}
 .tbar span{flex:1;text-align:center;margin-right:51px;font:500 13px "Inter Tight",sans-serif;color:#7c7a74;letter-spacing:-.005em}
@@ -33,7 +33,7 @@ body{font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smooth
 /* the station name, one span per letter, so each can rise in on its own clock */
 #name .ch{display:inline-block;white-space:pre}
 
-.caption{position:absolute;left:0;right:0;top:738px;text-align:center;color:rgba(255,255,255,.8);font:500 21px "Inter Tight",sans-serif;letter-spacing:-.01em}
-.caption b{color:#fff;font-weight:600}
+.caption{position:absolute;left:0;right:0;top:738px;text-align:center;color:#7c7a74;font:500 21px "Inter Tight",sans-serif;letter-spacing:-.01em}
+.caption b{color:#1d1d1b;font-weight:600}
 #cursor{position:absolute;left:0;top:0;width:30px;height:40px;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3));transform-origin:3px 3px;z-index:50}
 #ripple{position:absolute;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(29,29,27,.16);opacity:0;pointer-events:none;z-index:49}
