@@ -306,6 +306,16 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .srow.off .row b{color:var(--mute)}
 .fv{flex:none;max-width:50%;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow.set .fv{color:var(--or);font-weight:600}
+.ftabs{position:sticky;top:-4px;z-index:2;display:flex;gap:4px;margin:0 calc(-1*max(8px,calc(50% - 328px))) 4px;padding:6px max(8px,calc(50% - 328px)) 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px 10px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:500 13px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.ftab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ftab:hover,.ftab:focus-visible{color:var(--ink)}
+.ftab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ftab .fi{position:relative;display:grid}
+.ftab em{position:absolute;left:14px;top:-7px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--or);color:#fff;box-shadow:0 0 0 2px var(--bg);font:600 11px/18px "Inter Tight",sans-serif;font-style:normal;font-variant-numeric:tabular-nums;text-align:center}
+.ftab em.m{background:var(--mute);color:var(--bg)}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
@@ -1239,7 +1249,7 @@ function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
     ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
-    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';renderResults();const fs=results.querySelector('.fsec');if(fs)results.scrollTop=fs.offsetTop-8},'','edit'],
+    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';ftab=FACETS.map(([f])=>f).find(f=>pick[f])||ftab;renderResults();results.scrollTop=0},'','edit'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -1284,33 +1294,43 @@ function navRow(label,sub,onclick){const b=el('button','row');const t=el('span',
 function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
   t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
   b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
-function frow(f,vs){const on=arr(pick[f]).length>0,w=el('div','frow'+(on?' set':'')),b=el('button','row'),t=el('span','t');
-  t.append(el('b',null,FNAME[f]));
-  if(!on)t.append(el('small',null,vs.slice(0,3).map(([v])=>valLabel(f,v)).join(', ')+(vs.length>3?'…':'')));
-  b.append(t,el('span','fv',on?facetLabel(f,pick[f]):'Any'));if(!on)b.append(chev());
-  b.setAttribute('aria-label',`${FNAME[f]}: ${on?facetLabel(f,pick[f]):'any'}`);b.onclick=()=>{track('facet_open',{facet:f});push({v:'facet',f})};w.append(b);
-  if(on){const x=el('button','fx','×');x.setAttribute('aria-label','Clear '+FNAME[f]);x.onclick=()=>{sfx.click();track('filter_clear',{facet:f});setPick(f);renderResults()};w.append(x)}
-  return w}
 function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
   const ck=el('span','ck'+(v==null?' rd':''),on&&v!=null?'✓':'');ck.setAttribute('aria-hidden','true');
   b.append(t,el('span','n',c.toLocaleString()),ck);b.setAttribute('aria-pressed',on?'true':'false');
   b.onclick=()=>{if(b._held){b._held=false;return}if(sub)q.value='';choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
 function choose(f,v){track(has(f,v)?'filter_remove':'filter_add',{facet:f,value:v==null?'':String(v)});setPick(f,v);sfx.click();renderResults()} // multi-select: stay put and keep choosing
-function renderTabs(){const box=$('tabs'),home=view().v==='home';box.hidden=!home;box.textContent='';if(!home)return;
-  const nMine=saved.length+sels.length;
-  for(const [k,label] of SEGS){if(k==='me'&&geoSt==='off')continue;const on=seg===k,b=el('button','pill',label);b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
-    if(k==='mine'&&nMine)b.append(el('em',null,nMine));
-    b.onclick=()=>{if(seg===k)return;seg=k;track('tab_select',{tab:k});sfx.click();renderResults();results.scrollTop=0};box.append(b)}
-  const cur=box.querySelector('[aria-selected=true]');if(cur&&cur.scrollIntoView)requestAnimationFrame(()=>{const r=cur.getBoundingClientRect(),br=box.getBoundingClientRect();if(r.right>br.right||r.left<br.left)box.scrollLeft+=r.left-br.left-16})}
+function renderTabs(){$('tabs').hidden=true} // the lists now live in the same row of tabs as the filter (ftabs)
 /* views */
 function vHome(term){
+  const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
+  results.append(ftabs(fs));
   recentSection(term);
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
-  sec('Filter','fsec');
-  for(const [f] of FACETS){if(f==='region'&&!pick.country&&!pick.region)continue;const vs=facetCounts(f);if(pick[f]==null&&!vs.length)continue;results.append(frow(f,vs))}
-  if(Object.keys(pick).length)results.append(navRow('Browse matching stations',null,()=>push({v:'list',k:'match'})));
+  if(Object.keys(pick).length)results.append(navRow(`Browse ${nst(selCount(pick))}`,selLabel(pick),()=>push({v:'list',k:'match'})));
+  vFacet(ftab,'');
   sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise))}
+/* one row of tabs with icons: My stations, the filter's facets, then the lists. The one you're on is underlined; a facet you've set carries an orange count */
+let ftab='genre',ftabX=0;
+const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',mood:'<path d="M3 12c1.5-3 3.5-3 5 0s3.5 3 5 0 3.5-3 5 0 2 2.2 3 1.5"/>',
+  era:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M8 13h8M6.5 19l1.5-3h8l1.5 3"/>',topic:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 9h7M8.5 12h4"/>',
+  lang:'<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',country:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  region:'<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  mine:'<path d="M7 8l10-5"/><rect x="3" y="8" width="18" height="13" rx="2.5"/><circle cx="15.5" cy="14.5" r="3"/><path d="M6.5 12.5h3M6.5 16.5h3"/>',popular:'<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
+function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist');box.setAttribute('aria-label','Show');
+  const tab=(k,label,on,badge,mute,go)=>{const b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
+    b.innerHTML='<span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[k]+'</svg></span>';if(badge)b.firstChild.append(el('em',mute?'m':null,badge>99?'99+':badge));b.append(el('span',null,label));
+    b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();go();renderResults();results.scrollTop=0};box.append(b);return b};
+  const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k;track('tab_select',{tab:k})})};
+  list('mine');
+  for(const [f,label] of fs){const n=arr(pick[f]).length,b=tab(f,label,seg==='all'&&f===ftab,n,false,()=>{seg='all';ftab=f;track('facet_open',{facet:f})});if(n)b.setAttribute('aria-label',`${label}: ${facetLabel(f,pick[f])}`)}
+  for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off')list(k);
+  box.addEventListener('scroll',()=>{ftabX=box.scrollLeft},{passive:true});
+  box.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&box.scrollWidth>box.clientWidth){e.preventDefault();box.scrollLeft+=e.deltaY}},{passive:false}); // a mouse wheel scrolls the row sideways
+  requestAnimationFrame(()=>{box.scrollLeft=ftabX;const a=box.querySelector('.on');if(!a)return;const l=a.getBoundingClientRect().left-box.getBoundingClientRect().left,r=l+a.offsetWidth;
+    if(l<16)box.scrollLeft+=l-16;else if(r>box.clientWidth-32)box.scrollLeft+=r-box.clientWidth+32;ftabX=box.scrollLeft});
+  return box}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||has(f,v))continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
