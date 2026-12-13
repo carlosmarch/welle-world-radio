@@ -313,7 +313,9 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .ftab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ftab:hover,.ftab:focus-visible{color:var(--ink)}
 .ftab.on{color:var(--ink);border-bottom-color:var(--ink)}
-.ftab em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;color:var(--or);margin-left:5px}.ftab em.m{color:var(--mute);font-weight:500}
+.ftab .fi{position:relative;display:grid}
+.ftab em{position:absolute;left:14px;top:-7px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--or);color:#fff;box-shadow:0 0 0 2px var(--bg);font:600 11px/18px "Inter Tight",sans-serif;font-style:normal;font-variant-numeric:tabular-nums;text-align:center}
+.ftab em.m{background:var(--mute);color:var(--bg)}
 .fsep{flex:none;width:1px;margin:14px 4px 18px;background:var(--line)}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -1319,7 +1321,7 @@ const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><cir
   near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
 function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist');box.setAttribute('aria-label','Show');
   const tab=(k,label,on,badge,mute,go)=>{const b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
-    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[k]+'</svg>';const t=el('span',null,label);if(badge)t.append(el('em',mute?'m':null,badge));b.append(t);
+    b.innerHTML='<span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[k]+'</svg></span>';if(badge)b.firstChild.append(el('em',mute?'m':null,badge>99?'99+':badge));b.append(el('span',null,label));
     b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();go();renderResults();results.scrollTop=0};box.append(b);return b};
   const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k;track('tab_select',{tab:k})})};
   list('mine');box.append(el('i','fsep'));
