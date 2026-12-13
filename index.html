@@ -1946,11 +1946,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.cont
 function hiddenSection(){if(!hidden.length)return;
   for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,h.country||''));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`);renderResults()};r.append(t,b);results.append(r)}}
+function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});return true}
 function useStations(arr,label){
   const cl=document.body.classList;
   if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
-    requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});maybeTour()},450);return}
+    if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
+    enterApp();maybeTour()},450);return}
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
@@ -2012,12 +2014,13 @@ function oRender(dir){const st=OSTEPS[oI],n=selCount(oPick),last=oI===OSTEPS.len
 function oFoot(){const n=selCount(oPick),last=oI===OSTEPS.length-1,nx=$('onext');
   $('oback').hidden=oI===0&&!oMore;$('oskip').hidden=!!oMore;
   nx.textContent=oMore?'Done':last?(Object.keys(oPick).length?`Tune ${nst(n)}`:`Show all ${nst(n)}`):Object.keys(oPick).length?`Next · ${nst(n)}`:'Next';nx.disabled=!oMore&&n===0}
-function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');setTimeout(()=>{onb.hidden=true;onb.classList.remove('out');then&&then()},RM.matches?0:350)}
+function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');const ent=enterApp(); // the radio drops in as onboarding fades
+  setTimeout(()=>{onb.hidden=true;onb.classList.remove('out');then&&then(ent?1100:0)},RM.matches?0:350)}
 function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();
-  if(!done){track('onboarding_skip',{step});closeOnb(()=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300));return}
+  if(!done){track('onboarding_skip',{step});closeOnb(w=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300+w));return}
   track('onboarding_complete',{filter:k?selLabel(o):'All stations',count:selCount(o)});
-  closeOnb(()=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}pick=clonePick(o);tunePick(o);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
-    setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},k?900:300)})}
+  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}pick=clonePick(o);tunePick(o);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
+    setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},(k?900:300)+w)})}
 $('onext').onclick=()=>{if(oMore){sfx.click();oMore=null;oRender(-1);return}if(oI>=OSTEPS.length-1)endOnb(true);else{sfx.click();oStep(oI+1,1)}};
 $('oback').onclick=()=>{sfx.click();if(oMore){oMore=null;oRender(-1)}else if(oI>0)oStep(oI-1,-1)};
 $('oskip').onclick=()=>endOnb(false);
