@@ -1299,7 +1299,7 @@ function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pic
 function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
   const ck=el('span','ck'+(v==null?' rd':''),on&&v!=null?'✓':'');ck.setAttribute('aria-hidden','true');
   b.append(t,el('span','n',c.toLocaleString()),ck);b.setAttribute('aria-pressed',on?'true':'false');
-  b.onclick=()=>{if(b._held){b._held=false;return}if(sub)q.value='';choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
+  b.onclick=()=>{if(b._held){b._held=false;return}choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
 function choose(f,v){track(has(f,v)?'filter_remove':'filter_add',{facet:f,value:v==null?'':String(v)});setPick(f,v);sfx.click();renderResults()} // multi-select: stay put and keep choosing
 function renderTabs(){$('tabs').hidden=true} // the lists now live in the same row of tabs as the filter (ftabs)
 /* views */
@@ -1335,9 +1335,9 @@ function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist'
   return box}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
-  for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){if(!c||has(f,v))continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,p:i===0?0:1})}
-  fm.sort((a,b)=>a.p-b.p||b.c-a.c);
-  if(fm.length){sec('Use in filter');for(const m of fm.slice(0,5))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,false,FNAME[m.f]))}
+  for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){const on=has(f,v);if(!c&&!on)continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,on,p:i===0?0:1})}
+  fm.sort((a,b)=>a.p-b.p||b.c-a.c);const top=fm.filter(m=>!m.on).slice(0,5);
+  if(fm.length){sec('Use in filter');for(const m of fm)if(m.on||top.includes(m))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,m.on,FNAME[m.f]))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match');const sk='search:'+out.map(s=>s.id).join(','),sl=`“${q.value.trim()}”`;for(const s of out)results.append(row(s,()=>playFrom(s,'list',sk,sl)))}
 function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.filter(([v])=>norm(valLabel(f,v)).includes(term)):vs;
