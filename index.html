@@ -306,10 +306,11 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .srow.off .row b{color:var(--mute)}
 .fv{flex:none;max-width:50%;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow.set .fv{color:var(--or);font-weight:600}
-.ftabs{position:sticky;top:-4px;z-index:2;display:flex;gap:4px;margin:0 calc(-1*max(8px,calc(50% - 328px))) 4px;padding:6px max(8px,calc(50% - 328px)) 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;
+.ftabs{position:sticky;top:-4px;z-index:2;display:flex;gap:4px;margin:-4px calc(-1*max(8px,calc(50% - 328px))) 4px;padding:10px max(8px,calc(50% - 328px)) 0;background:var(--bg);box-shadow:inset 0 -1px var(--line);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none; /* sideways only: the row never drifts up and down under a finger */
+ 
   -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .ftabs::-webkit-scrollbar{display:none}
-.ftab{flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px 10px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:500 13px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+.ftab{flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mute);font:500 13px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
 .ftab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ftab:hover,.ftab:focus-visible{color:var(--ink)}
 .ftab.on{color:var(--ink);border-bottom-color:var(--ink)}
