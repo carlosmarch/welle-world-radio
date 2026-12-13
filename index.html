@@ -1131,7 +1131,7 @@ function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);s
 function openSheet(where){ // the filter by default; the cog opens it on Settings
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded();
-  if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
+  if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{qAuto=true;q.focus();qAuto=false},200)}
 function closeSheet(via){endGhosts();if(searching){searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1}if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
@@ -1519,7 +1519,9 @@ function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.t
 function enterSearch(){if(searching||view().v!=='home')return;searching=true;sheet.style.setProperty('--sh',$('shead').offsetHeight+'px');sheet.classList.add('searching');$('qc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
 function exitSearch(how){if(!searching)return;searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1;if(how)track('search_cancel',{via:how});
   if(q.value){q.value=''}if(document.activeElement===q)q.blur();if(sheetOpen)renderResults()}
-q.addEventListener('pointerdown',()=>{if(sheetOpen)enterSearch()});
+let qAuto=false; // the panel's own focus on desktop is not a tap: it leaves the sheet as it is
+q.addEventListener('focus',()=>{if(sheetOpen&&!qAuto)enterSearch()}); // after the focus lands, so the box never moves out from under the finger
+q.addEventListener('pointerdown',()=>{if(sheetOpen&&document.activeElement===q)enterSearch()}); // already focused: the tap still enters
 q.addEventListener('input',()=>{if(q.value.trim())enterSearch()});
 q.addEventListener('blur',()=>setTimeout(()=>{if(searching&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
 q.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
