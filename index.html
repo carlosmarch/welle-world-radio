@@ -1313,7 +1313,7 @@ function renderTabs(){$('tabs').hidden=true} // the lists now live in the same r
 /* views */
 function vHome(term){
   const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
-  results.append(ftabs(fs));
+  if(!term)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
   recentSection(term);
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
