@@ -267,9 +267,9 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .hbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .hbtn.ic{width:40px;padding:0;margin-left:-4px}.hbtn.more{margin:0}
 .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#q{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
+#q,#oq{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
 #q[hidden]{display:none}
-#q:focus{box-shadow:0 0 0 2px var(--or)}
+#q:focus,#oq:focus{box-shadow:0 0 0 2px var(--or)}
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
 .pills{flex:none;display:flex;gap:8px;padding:12px var(--g) 4px;overflow-x:auto;scrollbar-width:none}
@@ -467,6 +467,31 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .tbtn.sk{background:none;color:var(--mute);padding:0 8px}.tbtn.sk:hover{background:none;color:var(--ink)}
 .tbtn[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:opacity .2s}}
+/* onboarding: first visit only, before the tour. Three quick taps (sound, mood, where) become a saved filter */
+.onb{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:onbIn .4s ease}
+.onb[hidden]{display:none}.onb.out{opacity:0;transition:opacity .35s ease}
+@keyframes onbIn{from{opacity:0}}
+.otop{flex:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px var(--g) 0;--g:max(24px,calc(50% - 260px))}
+.otop .tdots{flex:1}
+.obody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px max(24px,calc(50% - 260px)) 24px}
+.obody.step{animation:oStep .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes oStep{from{opacity:0;transform:translateX(24px)}}
+.obody.step.rev{animation-name:oBack}@keyframes oBack{from{opacity:0;transform:translateX(-24px)}}
+.obody h2{margin:20px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.obody>p{margin:0 0 22px;font-size:16px;line-height:1.4;color:var(--mute)}
+.ogrp{margin:0 0 20px}.ogrp>div:first-child{font-size:13px;color:var(--mute);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.onb .pill{height:44px;padding:0 16px;border-radius:22px;font-size:15px}
+.onb .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.onb .pill.more{color:var(--mute)}
+.osum{margin:8px 0 0;padding:16px;border-radius:16px;background:var(--sunk)}
+.osum small{display:block;font-size:13px;color:var(--mute)}.osum b{display:block;font-size:17px;font-weight:500;margin:4px 0 2px}
+.ofoot{flex:none;display:flex;gap:8px;padding:10px max(24px,calc(50% - 260px)) 20px}
+.ofoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.ofoot .go{flex:1;font-size:16px}
+.ofoot .go:disabled{opacity:.4;cursor:default}
+.olist{padding:0;margin:0 -12px}
+.onb #oq{width:100%;margin:0 0 8px}
+@media(prefers-reduced-motion:reduce){.onb,.obody.step,.obody.step.rev{animation:onbIn .2s ease}}
 </style>
 </head>
 <body class="booting">
@@ -494,6 +519,11 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
   <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="led" id="mled"></span><span class="mt"><b id="mtitle"></b><small id="mmeta"></small></span></button><button class="sbtn" id="msave" aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
   <div class="dock" id="dock" hidden><button class="clr" id="clr">Clear</button><button class="keep" id="keep"></button><button class="tune" id="go"></button></div>
   <div class="grip" id="grip" aria-hidden="true"></div>
+</div>
+<div class="onb" id="onb" role="dialog" aria-modal="true" aria-labelledby="otitle" hidden>
+  <div class="otop"><div class="tdots" id="odots" aria-hidden="true"></div><button class="tbtn sk" id="oskip">Skip</button></div>
+  <div class="obody" id="obody"></div>
+  <div class="ofoot"><button class="tbtn" id="oback">Back</button><button class="tbtn go" id="onext"></button></div>
 </div>
 <div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
   <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
@@ -825,7 +855,7 @@ audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#mplay,#tour'))powerUp()},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#readout,#deck,#dgrip,#qplay,#mplay,#tour,#onb'))powerUp()},{capture:true});
 function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
@@ -1174,8 +1204,8 @@ function normPick(o){const r={};for(const [f] of FACETS){const a=[...new Set(arr
 const has=(f,v)=>arr(pick[f]).includes(v);
 function vals(s,f){if(f==='lang')return s.langs||[];if(f==='country')return s.country?[s.country]:[];if(f==='region')return s.state&&s.state!==s.country?[s.state]:[];return(s.tags||[]).filter(t=>kindOf(t)===f)}
 function matchSel(s,obj,except){for(const f in obj){if(f===except)continue;const want=arr(obj[f]);if(!want.length)continue;const got=vals(s,f);if(!want.some(v=>got.includes(v)))return false}return true}
-function facetCounts(f){const m=new Map();for(const s of stations){if(!matchSel(s,pick,f))continue;for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1)}
-  for(const v of arr(pick[f]))if(!m.has(v))m.set(v,0);return[...m].sort((a,b)=>b[1]-a[1])}
+function facetCounts(f,o=pick){const m=new Map();for(const s of stations){if(!matchSel(s,o,f))continue;for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1)}
+  for(const v of arr(o[f]))if(!m.has(v))m.set(v,0);return[...m].sort((a,b)=>b[1]-a[1])}
 const valLabel=(f,v)=>PLAIN.has(f)?v:title(v);
 const facetLabel=(f,a)=>arr(a).map(v=>valLabel(f,v)).join(', ');
 const selLabel=obj=>FACETS.filter(([f])=>arr(obj[f]).length).map(([f])=>facetLabel(f,obj[f])).join(' · ');
@@ -1925,6 +1955,53 @@ async function loadStations(){
   track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
   useStations(sampleStations(),'Sample stations · generated sound');
 }
+/* ---------- onboarding: three quick taps, shown once before the tour. What you pick is saved to My stations as a filter and tuned ---------- */
+const OSTEPS=[{t:'What do you like to hear?',x:'Pick any. You can change it later.',fs:[['genre',11],['topic',3]],name:'sound'},
+  {t:'How should it feel?',x:'A mood, a decade, or neither.',fs:[['mood',8],['era',6]],name:'mood'},
+  {t:'From where?',x:'A language, a country, or anywhere.',fs:[['lang',6],['country',8]],name:'where'}];
+const onb=$('onb'),obody=$('obody');let oI=-1,oPick={},oMore=null;
+const needOnb=()=>!store.get('onboarded',false)&&!store.get('toured',false)&&!viaShare&&stations.length>0; // people who took the tour before onboarding existed skip it
+const onbOpen=()=>oI>=0;
+function openOnb(){if(onbOpen())return;if(sheetOpen)closeSheet();closeMenu();store.set('onboarded',true);oPick={};oMore=null;onb.classList.remove('out');onb.hidden=false;track('onboarding_start');oStep(0)}
+function oStep(i,dir){oI=i;oMore=null;track('onboarding_step',{step:i+1,step_name:OSTEPS[i].name});oRender(dir)}
+function oChip(f,v,c){const on=arr(oPick[f]).includes(v),b=el('button','pill',valLabel(f,v));if(c!=null&&!on)b.append(el('em',null,c>=1000?(c/1000).toFixed(1).replace(/\.0$/,'')+'k':c));
+  b.setAttribute('aria-pressed',on?'true':'false');b.onclick=()=>oToggle(f,v);return b}
+function oToggle(f,v){const a=arr(oPick[f]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);if(a.length)oPick[f]=a;else delete oPick[f];
+  track('onboarding_pick',{facet:f,value:String(v),on:i<0});sfx.click();const y=obody.scrollTop;oRender();obody.scrollTop=y}
+function oRender(dir){const st=OSTEPS[oI],n=selCount(oPick),last=oI===OSTEPS.length-1,lbl=selLabel(oPick);obody.textContent='';
+  obody.className='obody';if(dir){void obody.offsetWidth;obody.className='obody step'+(dir<0?' rev':'')}
+  const d=$('odots');d.textContent='';OSTEPS.forEach((_,k)=>d.append(el('i',k===oI?'on':null)));
+  if(oMore){const f=oMore,h=el('h2',null,FNAME[f]);h.id='otitle';obody.append(h);
+    const qi=el('input');qi.id='oq';qi.type='search';qi.placeholder='Search '+FPLURAL[f];qi.autocomplete='off';qi.setAttribute('aria-label','Search '+FPLURAL[f]);
+    const box=el('div','olist'),fill=()=>{const t=norm(qi.value.trim()),vs=facetCounts(f,oPick).filter(([v])=>!t||norm(valLabel(f,v)).includes(t));box.textContent='';
+      for(const [v,c] of vs.slice(0,300)){const on=arr(oPick[f]).includes(v),b=el('button','row'+(on?' on':'')),tt=el('span','t');tt.append(el('b',null,valLabel(f,v)));
+        const ck=el('span','ck',on?'✓':'');ck.setAttribute('aria-hidden','true');b.append(tt,el('span','n',c.toLocaleString()),ck);b.setAttribute('aria-pressed',on?'true':'false');
+        b.onclick=()=>{const a=arr(oPick[f]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);if(a.length)oPick[f]=a;else delete oPick[f];track('onboarding_pick',{facet:f,value:String(v),on:i<0});sfx.click();const y=obody.scrollTop;fill();obody.scrollTop=y;oFoot()};box.append(b)}
+      if(!vs.length)box.append(el('div','empty','No matches.'))};
+    qi.oninput=fill;obody.append(qi,box);fill();oFoot();if(matchMedia('(pointer:fine)').matches)qi.focus({preventScroll:true});return}
+  const h=el('h2',null,st.t);h.id='otitle';obody.append(h,el('p',null,st.x));
+  for(const [f,k] of st.fs){const vs=facetCounts(f,oPick).filter(([v,c])=>c>0||arr(oPick[f]).includes(v));if(!vs.length)continue;
+    const g=el('div','ogrp');if(st.fs.length>1)g.append(el('div',null,FNAME[f]));const cs=el('div','chips'),top=vs.slice(0,k),sel=arr(oPick[f]);
+    for(const v of sel)if(!top.some(([x])=>x===v))top.push([v,null]); // a value picked from More stays in view
+    for(const [v,c] of top)cs.append(oChip(f,v,c));
+    if(vs.length>k){const m=el('button','pill more','More…');m.setAttribute('aria-label','More '+FPLURAL[f]);m.onclick=()=>{sfx.click();track('onboarding_more',{facet:f});oMore=f;oRender(1);obody.scrollTop=0};cs.append(m)}
+    g.append(cs);obody.append(g)}
+  if(last){const sm=el('div','osum');sm.append(el('small',null,'Your filter'),el('b',null,lbl||'Any station'),el('small',null,lbl?nst(n)+' · saved to My stations':'All '+nst(n)));obody.append(sm)}
+  oFoot();if(dir!==undefined||oI===0&&!obody.contains(document.activeElement))$('onext').focus({preventScroll:true})}
+function oFoot(){const n=selCount(oPick),last=oI===OSTEPS.length-1,nx=$('onext');
+  $('oback').hidden=oI===0&&!oMore;$('oskip').hidden=!!oMore;
+  nx.textContent=oMore?'Done':last?(Object.keys(oPick).length?`Tune ${nst(n)}`:`Show all ${nst(n)}`):Object.keys(oPick).length?`Next · ${nst(n)}`:'Next';nx.disabled=!oMore&&n===0}
+function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');setTimeout(()=>{onb.hidden=true;onb.classList.remove('out');then&&then()},RM.matches?0:350)}
+function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();
+  if(!done){track('onboarding_skip',{step});closeOnb(()=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300));return}
+  track('onboarding_complete',{filter:k?selLabel(o):'All stations',count:selCount(o)});
+  closeOnb(()=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}pick=clonePick(o);tunePick(o);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
+    setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},k?900:300)})}
+$('onext').onclick=()=>{if(oMore){sfx.click();oMore=null;oRender(-1);return}if(oI>=OSTEPS.length-1)endOnb(true);else{sfx.click();oStep(oI+1,1)}};
+$('oback').onclick=()=>{sfx.click();if(oMore){oMore=null;oRender(-1)}else if(oI>0)oStep(oI-1,-1)};
+$('oskip').onclick=()=>endOnb(false);
+addEventListener('keydown',e=>{if(!onbOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait until onboarding is over; typing and Tab still work
+  if(e.key==='Escape'){e.preventDefault();if(oMore||oI>0)$('oback').click();else endOnb(false)}},true);
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
   {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
@@ -1975,7 +2052,7 @@ document.addEventListener('keydown',e=>{if(!tourOpen())return;
   e.stopImmediatePropagation()},true);
 addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
-  const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);startTour('auto')};
+  const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
 readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
