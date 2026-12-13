@@ -270,8 +270,16 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 #q,#oq{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
 #q[hidden],.qbox:has(#q[hidden]){display:none}
 /* the search box and its ×: the × shows only while there's text to clear */
-.qbox{flex:none;position:relative;width:min(640px,calc(100% - 32px));margin:4px auto 0}
+.qbox{flex:none;display:flex;align-items:center;width:min(640px,calc(100% - 32px));margin:4px auto 0;transition:margin .3s cubic-bezier(.2,.8,.2,1)}
+.qin{flex:1;min-width:0;position:relative}
 .qbox #q{width:100%;margin:0;padding-right:48px}
+/* search mode: the header steps up out of the way, the box takes the top and Cancel slides in beside it */
+.shead{transition:margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.sheet.searching .shead{margin-top:calc(-1*var(--sh,64px));opacity:0;pointer-events:none}
+.sheet.searching .qbox{margin-top:10px}
+#qc{flex:none;max-width:0;height:44px;margin-left:0;padding:0;border:0;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;white-space:nowrap;overflow:hidden;opacity:0;cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.sheet.searching #qc{max-width:90px;margin-left:12px;opacity:1}
+@media(prefers-reduced-motion:reduce){.shead,.qbox,#qc{transition:opacity .15s}}
 .sheet:has(.ftabs) .qbox{margin-bottom:4px} /* room for the focus ring: the tab row would paint over its bottom edge */
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 #qx{position:absolute;right:2px;top:2px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
@@ -533,7 +541,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 <div class="menu" id="menu" role="menu" aria-hidden="true"></div>
 <div class="sheet gone" id="sheet" role="dialog" aria-label="Find stations" aria-hidden="true">
   <div class="shead" id="shead"></div>
-  <div class="qbox"><input id="q" type="search" placeholder="Search stations, cities, countries" autocomplete="off" enterkeyhint="search" aria-label="Search stations"><button id="qx" type="button" aria-label="Clear the search" title="Clear the search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div>
+  <div class="qbox"><div class="qin"><input id="q" type="search" placeholder="What do you want to listen to?" autocomplete="off" enterkeyhint="search" aria-label="Search stations"><button id="qx" type="button" aria-label="Clear the search" title="Clear the search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div><button id="qc" type="button" tabindex="-1">Cancel</button></div>
   <div class="pills" id="tabs" role="tablist" aria-label="Show" hidden></div>
   <div class="results" id="results"></div>
   <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="led" id="mled"></span><span class="mt"><b id="mtitle"></b><small id="mmeta"></small></span></button><button class="sbtn" id="msave" aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
@@ -1124,7 +1132,7 @@ function openSheet(where){ // the filter by default; the cog opens it on Setting
   if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
   sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>q.focus(),200)}
-function closeSheet(via){endGhosts();if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
+function closeSheet(via){endGhosts();if(searching){searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1}if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser */
@@ -1143,7 +1151,7 @@ scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
   else if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
-  else if(e.key==='Escape'&&sheetOpen){if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
+  else if(e.key==='Escape'&&sheetOpen){if(searching){sfx.click();exitSearch('esc')}else if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
@@ -1278,6 +1286,7 @@ function hiddenTagsSection(){if(!hiddenTags.length)return;
 /* navigation: a stack of views; the header always shows where you are and the way back */
 let nav=[{v:'home'}];
 const view=()=>nav[nav.length-1];
+let searching=false; // search mode (enterSearch): header and tabs step aside
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby'],['me','Near you']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',mine:'My stations',match:'Matching stations'};
@@ -1294,7 +1303,7 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
   if(v.v==='sync'&&SY){const m=el('button','hbtn ic more');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.more+'</svg>';m.setAttribute('aria-label','More: stop syncing or start over');m.setAttribute('aria-haspopup','menu');m.onclick=syncMenu;h.append(m)}
   const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
   q.hidden=!!SETV[v.v];
-  q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'Search stations, genres, countries':`Search ${LISTS[seg].toLowerCase()}`;
+  q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
   renderTabs()
   sheet.setAttribute('aria-label',titleOf(v))}
 /* building blocks: everything in the sheet is a row */
@@ -1313,8 +1322,9 @@ function renderTabs(){$('tabs').hidden=true} // the lists now live in the same r
 /* views */
 function vHome(term){
   const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
-  if(!term)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
+  if(!term&&!searching)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
   recentSection(term);
+  if(searching&&!term){if(!recent.length)results.append(el('div','hint',seg==='all'?'Search stations, genres, moods, languages and countries.':`Search ${LISTS[seg].toLowerCase()}.`));return} // an empty search shows only what helps you search
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
   if(Object.keys(pick).length)results.append(navRow(`Browse ${nst(selCount(pick))}`,selLabel(pick),()=>push({v:'list',k:'match'})));
@@ -1505,13 +1515,23 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
+/* search mode: tapping into the box (or typing) gives the whole sheet to the search; Cancel, Esc or leaving it empty gives it back */
+function enterSearch(){if(searching||view().v!=='home')return;searching=true;sheet.style.setProperty('--sh',$('shead').offsetHeight+'px');sheet.classList.add('searching');$('qc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
+function exitSearch(how){if(!searching)return;searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1;if(how)track('search_cancel',{via:how});
+  if(q.value){q.value=''}if(document.activeElement===q)q.blur();if(sheetOpen)renderResults()}
+q.addEventListener('pointerdown',()=>{if(sheetOpen)enterSearch()});
+q.addEventListener('input',()=>{if(q.value.trim())enterSearch()});
+q.addEventListener('blur',()=>setTimeout(()=>{if(searching&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
+q.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
+$('qc').addEventListener('pointerdown',e=>e.preventDefault());
+$('qc').onclick=()=>{sfx.click();exitSearch('button')};
 $('qx').addEventListener('pointerdown',e=>e.preventDefault()); // keep the keyboard up
 $('qx').onclick=()=>{track('search_clear');sfx.click();q.value='';q.focus();renderResults();results.scrollTop=0};
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
 let recent=store.get('recent',[]),qFresh=false; // fresh: just focused, nothing typed yet
 function addRecent(t){t=(t||'').trim();if(t.length<2)return;track('search',{search_term:t,tab:seg});recent=[t,...recent.filter(r=>norm(r)!==norm(t))].slice(0,8);store.set('recent',recent)}
-function recentSection(term){if(!recent.length||view().v!=='home'||document.activeElement!==q)return;
+function recentSection(term){if(!recent.length||view().v!=='home'||!searching&&document.activeElement!==q)return;
   const list=term&&!qFresh?recent.filter(r=>norm(r)!==term&&norm(r).includes(term)).slice(0,3):recent.filter(r=>norm(r)!==term);if(!list.length)return; // on focus: all of them; while typing: the few that match
   const h=sec('Recent searches','rsec');
   if(!term||qFresh){const c=el('button','rclr','Clear');c.onclick=()=>{sfx.click();track('recent_search_clear');recent=[];store.set('recent',recent);renderResults();q.focus()};h.append(c)}
