@@ -731,6 +731,7 @@ function resize(){
   const minK=.42*Math.min(W,H)*2*Math.PI/BW; // all the way out: the whole globe, with a margin
   zoom.scaleExtent([minK,90]).extent([[0,0],[W,H]]).translateExtent([[-BW*1e3,BH*.02],[BW*1e3,BH*.88]]);
   if(!resize.done){resize.done=1;const v=store.get('view',null)||{x:(5+180)/360*BW,y:(90-46)/180*BH,k:Math.max(minK,W/260)},k=Math.max(v.k,minK);sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-v.x*k,H/2-v.y*k).scale(k))}
+  else if(flying&&fly)flyTo(fly.s,fly.k,fly.rebuild,true); // mid-flight: fly on, measured for the new size
   else{flying=true;sel.call(zoom.transform,T);flying=false} // a resize keeps the view; it mustn't retune
   draw();rebuildBand();
 }
@@ -803,7 +804,7 @@ function paint(){
 }
 
 /* ---------- tuning & playback ---------- */
-let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;autoTune()})}
+let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;if(!flying)autoTune()})} // a tune queued before a flight mustn't land after it: it would retune to where the map was
 const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
 function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
   const c=viewCenter(),s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/T.k)||null; // the tour's sway never lands between stations, so nothing stops playing
@@ -892,13 +893,13 @@ for(const ev of ['pointerup','pointerleave','pointercancel'])ro.addEventListener
 ro.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
 ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
-let flyTok=0;
-function flyTo(s,k,rebuild){
-  if(!s)return;const tok=++flyTok;flying=true;setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
+let flyTok=0,fly=null; // fly: where a flight is headed, so a resize mid-flight (the sheet closing) can start it again rather than cut it short
+function flyTo(s,k,rebuild,again){
+  if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
   s={x:sx,y:s.y};
   if(mode==='tags'){sel.interrupt();sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk));flying=false;if(rebuild)rebuildBand();else syncBand();return}
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
-    .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;if(rebuild)rebuildBand();else syncBand()});
+    .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;fly=null;if(rebuild)rebuildBand();else syncBand()});
 }
 /* tap a dot on the map to tune it: the needle sweeps to it and the map glides it under the ring. a fingertip gets a wider reach than a mouse */
 function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(const s of stations){const p=spot(s,P);if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=s}}return b}
@@ -1172,9 +1173,10 @@ function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now'
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=()=>{if(b._held){b._held=false;return}(go||(()=>playFrom(s)))()};hold(b,held||(()=>{track('list_station_hold',{...stP(byId.get(s.id)||s),tab:seg});openMenu(byId.get(s.id)||s)}));return b}
 /* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
-function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
+function playFrom(s,kind,key,label){const st=byId.get(s.id)||s,found=!!q.value.trim();closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
   if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
-  haltMotion();powerUp();flyTo(st,Math.max(T.k,6),true);if(scope)openList()}
+  haltMotion();if(paused){paused=false;syncDeck()}powerUp();flyTo(st,Math.max(T.k,6),true); // a station you pick plays, even after a pause
+  if(found){if(deckL>1)setLevel(1)}else if(scope)openList()} // picked from a search: just play it, the deck's list stays shut; from a list: show the rest of it
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
 function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
