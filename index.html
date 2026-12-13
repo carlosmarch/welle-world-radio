@@ -269,6 +269,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #q,#oq{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
 #q[hidden]{display:none}
+.sheet:has(.ftabs) #q{margin-bottom:4px} /* room for the focus ring: the tab row would paint over its bottom edge */
 #q:focus,#oq:focus{box-shadow:0 0 0 2px var(--or)}
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
