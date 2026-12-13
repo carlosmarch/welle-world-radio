@@ -313,7 +313,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .ftab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ftab:hover,.ftab:focus-visible{color:var(--ink)}
 .ftab.on{color:var(--ink);border-bottom-color:var(--ink)}
-.ftab em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;color:var(--or);margin-left:5px}
+.ftab em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;color:var(--or);margin-left:5px}.ftab em.m{color:var(--mute);font-weight:500}
+.fsep{flex:none;width:1px;margin:14px 4px 18px;background:var(--line)}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
@@ -1297,34 +1298,37 @@ function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=e
   b.append(t,el('span','n',c.toLocaleString()),ck);b.setAttribute('aria-pressed',on?'true':'false');
   b.onclick=()=>{if(b._held){b._held=false;return}if(sub)q.value='';choose(f,v)};if(v!=null)hold(b,()=>tagMenu(f,v,c));return b}
 function choose(f,v){track(has(f,v)?'filter_remove':'filter_add',{facet:f,value:v==null?'':String(v)});setPick(f,v);sfx.click();renderResults()} // multi-select: stay put and keep choosing
-function renderTabs(){const box=$('tabs'),home=view().v==='home';box.hidden=!home;box.textContent='';if(!home)return;
-  const nMine=saved.length+sels.length;
-  for(const [k,label] of SEGS){if(k==='me'&&geoSt==='off')continue;const on=seg===k,b=el('button','pill',label);b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
-    if(k==='mine'&&nMine)b.append(el('em',null,nMine));
-    b.onclick=()=>{if(seg===k)return;seg=k;track('tab_select',{tab:k});sfx.click();renderResults();results.scrollTop=0};box.append(b)}
-  const cur=box.querySelector('[aria-selected=true]');if(cur&&cur.scrollIntoView)requestAnimationFrame(()=>{const r=cur.getBoundingClientRect(),br=box.getBoundingClientRect();if(r.right>br.right||r.left<br.left)box.scrollLeft+=r.left-br.left-16})}
+function renderTabs(){$('tabs').hidden=true} // the lists now live in the same row of tabs as the filter (ftabs)
 /* views */
 function vHome(term){
+  const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
+  results.append(ftabs(fs));
   recentSection(term);
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
-  const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
-  results.append(ftabs(fs));
   if(Object.keys(pick).length)results.append(navRow(`Browse ${nst(selCount(pick))}`,selLabel(pick),()=>push({v:'list',k:'match'})));
   vFacet(ftab,'');
   sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise))}
-/* the filter's facets as tabs with icons: the one you're on is underlined, the ones you've set carry an orange count */
-let ftab='genre';
+/* one row of tabs with icons: My stations, the filter's facets, then the lists. The one you're on is underlined; a facet you've set carries an orange count */
+let ftab='genre',ftabX=0;
 const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',mood:'<path d="M3 12c1.5-3 3.5-3 5 0s3.5 3 5 0 3.5-3 5 0 2 2.2 3 1.5"/>',
   era:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',topic:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 9h7M8.5 12h4"/>',
   lang:'<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',country:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
-  region:'<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>'};
-function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist');box.setAttribute('aria-label','Filter by');
-  for(const [f,label] of fs){const on=f===ftab,n=arr(pick[f]).length,b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
-    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[f]+'</svg>';const t=el('span',null,label);if(n)t.append(el('em',null,n));b.append(t);
-    b.setAttribute('aria-label',label+(n?`: ${facetLabel(f,pick[f])}`:''));
-    b.onclick=()=>{if(ftab===f)return;ftab=f;track('facet_open',{facet:f});sfx.click();renderResults();const t=results.querySelector('.ftabs');results.scrollTop=0;if(t){const a=t.querySelector('.on');if(a)t.scrollLeft+=a.getBoundingClientRect().left-t.getBoundingClientRect().left-t.clientWidth/2+a.offsetWidth/2}};box.append(b)}
-  requestAnimationFrame(()=>{const a=box.querySelector('.on');if(a&&box.scrollLeft===0){const d=a.offsetLeft+a.offsetWidth-box.clientWidth+24;if(d>0)box.scrollLeft=d}});
+  region:'<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',popular:'<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
+function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist');box.setAttribute('aria-label','Show');
+  const tab=(k,label,on,badge,mute,go)=>{const b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[k]+'</svg>';const t=el('span',null,label);if(badge)t.append(el('em',mute?'m':null,badge));b.append(t);
+    b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();go();renderResults();results.scrollTop=0};box.append(b);return b};
+  const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k;track('tab_select',{tab:k})})};
+  list('mine');box.append(el('i','fsep'));
+  for(const [f,label] of fs){const n=arr(pick[f]).length,b=tab(f,label,seg==='all'&&f===ftab,n,false,()=>{seg='all';ftab=f;track('facet_open',{facet:f})});if(n)b.setAttribute('aria-label',`${label}: ${facetLabel(f,pick[f])}`)}
+  box.append(el('i','fsep'));for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off')list(k);
+  box.addEventListener('scroll',()=>{ftabX=box.scrollLeft},{passive:true});
+  box.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&box.scrollWidth>box.clientWidth){e.preventDefault();box.scrollLeft+=e.deltaY}},{passive:false}); // a mouse wheel scrolls the row sideways
+  requestAnimationFrame(()=>{box.scrollLeft=ftabX;const a=box.querySelector('.on');if(!a)return;const l=a.getBoundingClientRect().left-box.getBoundingClientRect().left,r=l+a.offsetWidth;
+    if(l<16)box.scrollLeft+=l-16;else if(r>box.clientWidth-32)box.scrollLeft+=r-box.clientWidth+32;ftabX=box.scrollLeft});
   return box}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
