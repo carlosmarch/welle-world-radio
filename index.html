@@ -1227,6 +1227,7 @@ const kindOf=t=>MOOD.has(t)?'mood':TOPIC.has(t)?'topic':isEra(t)?'era':'genre';
 const FACETS=[['genre','Genre'],['mood','Mood'],['era','Era'],['topic','Topic'],['lang','Language'],['country','Country'],['region','Region']];
 const FPLURAL={genre:'genres',mood:'moods',era:'eras',topic:'topics',lang:'languages',country:'countries',region:'regions'};
 const FNAME=Object.fromEntries(FACETS);
+const TABF=['country','region','genre','mood','era','topic','lang'].map(f=>[f,FNAME[f]]); // the tabs lead with where: labels and links keep FACETS' order
 const PLAIN=new Set(['country','region']); // shown as written; the rest are title-cased tags
 let pick={};
 const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
@@ -1269,7 +1270,7 @@ function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
     ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
-    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';ftab=FACETS.map(([f])=>f).find(f=>pick[f])||ftab;renderResults();results.scrollTop=0},'','edit'],
+    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';ftab=TABF.map(([f])=>f).find(f=>pick[f])||ftab;renderResults();results.scrollTop=0},'','edit'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -1323,7 +1324,7 @@ function choose(f,v){track(has(f,v)?'filter_remove':'filter_add',{facet:f,value:
 function renderTabs(){$('tabs').hidden=true} // the lists now live in the same row of tabs as the filter (ftabs)
 /* views */
 function vHome(term){
-  const fs=FACETS.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'genre';
+  const fs=TABF.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'country';
   if(!term&&!searching)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
   recentSection(term);
   if(searching&&!term){if(!recent.length)results.append(el('div','hint',seg==='all'?'Search stations, genres, moods, languages and countries.':`Search ${LISTS[seg].toLowerCase()}.`));return} // an empty search shows only what helps you search
@@ -1333,7 +1334,7 @@ function vHome(term){
   vFacet(ftab,'');
   sec('More');results.append(navRow('Surprise me','Jump to a random station',surprise))}
 /* one row of tabs with icons: My stations, the filter's facets, then the lists. The one you're on is underlined; a facet you've set carries an orange count */
-let ftab='genre',ftabX=0;
+let ftab='country',ftabX=0;
 const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',mood:'<path d="M3 12c1.5-3 3.5-3 5 0s3.5 3 5 0 3.5-3 5 0 2 2.2 3 1.5"/>',
   era:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M8 13h8M6.5 19l1.5-3h8l1.5 3"/>',topic:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 9h7M8.5 12h4"/>',
   lang:'<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',country:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/>',
