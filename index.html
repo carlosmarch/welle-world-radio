@@ -1999,17 +1999,29 @@ function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.
   if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))return null;if(https&&!url.startsWith('https:'))return null;
   const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
   return {id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
+/* the list is ~10 MB, uncompressed and uncached by Radio Browser, and a slow mirror can take most of a minute: keep the trimmed list on the device, open from it at once and refresh it quietly for next time */
+const SKEEP='stations.json?'+location.protocol,SFRESH=12*36e5;
+async function keptStations(){try{const r=await(await caches.open('welle')).match(SKEEP);if(!r)return null;const j=await r.json();return j.length?{out:j,at:+r.headers.get('x-at')||0}:null}catch(e){return null}}
+function keepStations(out){try{caches.open('welle').then(c=>c.put(SKEEP,new Response(JSON.stringify(out),{headers:{'content-type':'application/json','x-at':String(Date.now())}}))).catch(()=>{})}catch(e){}}
+async function fetchAll(){
+  const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
+  for(const h of d3.shuffle(API.slice())){
+    try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
+      const seen=new Set(),out=[];
+      for(const s of j){const o=fromApi(s,https);if(!o)continue;
+        const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
+      if(out.length)return {out,h}}
+    catch(e){}
+  }
+  return null
+}
 async function loadStations(){
   if(!DEMO){
-    const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
-    for(const h of d3.shuffle(API.slice())){
-      try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
-        const seen=new Set(),out=[];
-        for(const s of j){const o=fromApi(s,https);if(!o)continue;
-          const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
-        if(out.length){track('stations_loaded',{count:out.length,api_host:h.replace(/^https?:\/\//,'')});useStations(out,out.length.toLocaleString()+' stations');return}}
-      catch(e){}
-    }
+    const kept=await keptStations();
+    if(kept){track('stations_loaded',{count:kept.out.length,api_host:'device'});useStations(kept.out,kept.out.length.toLocaleString()+' stations');
+      if(Date.now()-kept.at>SFRESH)fetchAll().then(r=>r&&keepStations(r.out));return}
+    const r=await fetchAll();
+    if(r){keepStations(r.out);track('stations_loaded',{count:r.out.length,api_host:r.h.replace(/^https?:\/\//,'')});useStations(r.out,r.out.length.toLocaleString()+' stations');return}
   }
   track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
   useStations(sampleStations(),'Sample stations · generated sound');

@@ -87,7 +87,7 @@ Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` t
 
 ## Data
 
-Stations come from the free, open [Radio Browser](https://www.radio-browser.info/) directory (the ~8,000 most played stations with a location). Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
+Stations come from the free, open [Radio Browser](https://www.radio-browser.info/) directory (the ~8,000 most played stations with a location). Welle keeps the list on your device, so later visits open at once while a fresh copy loads quietly in the background. Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
 
 When hosted over HTTPS, only `https` streams are kept, because browsers block plain `http` audio on secure pages. Some streams may still be offline or refuse to play in a browser.
 
