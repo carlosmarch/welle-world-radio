@@ -1136,14 +1136,27 @@ function openSheet(where){ // the filter by default; the cog opens it on Setting
 function closeSheet(via){endGhosts();if(searching){searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1}if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
-   only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser */
+   only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser.
+   one level in (a settings screen, a facet's list), swipe right to go back: the screen follows the finger, as on the back arrow */
 let sw=null;
-sheet.addEventListener('touchstart',e=>{sw=null;if(side.matches||e.touches.length>1||e.target.closest('input,.menu'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,ly:t.clientY,lt:performance.now(),top:!!e.target.closest('.shead')||results.scrollTop<=0}},{passive:true});
+sheet.addEventListener('touchstart',e=>{sw=null;if(e.touches.length>1||e.target.closest('input,.menu,.ftabs'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,ly:t.clientY,lt:performance.now(),top:!side.matches&&(!!e.target.closest('.shead')||results.scrollTop<=0)}},{passive:true});
 sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
-  if(!sw.on){if(Math.hypot(dx,dy)<10)return;if(!sw.top||dy<=0||Math.abs(dy)<Math.abs(dx)*1.3){sw=null;return}sw.on=1}
-  e.preventDefault();const n=performance.now();sw.v=(t.clientY-sw.ly)/Math.max(1,n-sw.lt);sw.ly=t.clientY;sw.lt=n;
+  if(!sw.on){if(Math.hypot(dx,dy)<10)return;
+    if(nav.length>1&&!searching&&dx>0&&dx>Math.abs(dy)*1.3)sw.on=2;
+    else if(sw.top&&dy>0&&dy>=Math.abs(dx)*1.3)sw.on=1;else{sw=null;return}}
+  e.preventDefault();const n=performance.now(),dt=Math.max(1,n-sw.lt);
+  if(sw.on===2){sw.v=(t.clientX-sw.lx)/dt;sw.lx=t.clientX;sw.lt=n;paneX(Math.max(0,dx));return}
+  sw.v=(t.clientY-sw.ly)/dt;sw.ly=t.clientY;sw.lt=n;
   placeSheet(1-Math.max(0,dy)/sheet.offsetHeight,false)},{passive:false});
-const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const v=sw.v;sw=null;(v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
+/* the screen under a back swipe: it slides right and dims a little as it goes */
+function paneX(x,ms){const w=results.offsetWidth||1;results.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1),opacity ${ms}ms`:'none';
+  results.style.transform=x?`translateX(${x}px)`:'';results.style.opacity=x?1-Math.min(1,Math.abs(x)/w)*.6:''}
+function swipeBack(){const w=results.offsetWidth;track('sheet_back',{via:'swipe',view:view().v});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){paneX(0);back();return}
+  paneX(w,180);setTimeout(()=>{back();paneX(-w*.25);results.offsetWidth;paneX(0,260)},180)} // the screen behind comes in from the left, as it went
+const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const {on,v}=sw;sw=null;
+  if(on===2){const x=parseFloat(results.style.transform.slice(11))||0;(v>.4||(v>-.4&&x>results.offsetWidth*.35))?swipeBack():paneX(0,220);return}
+  (v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
 sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
 side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
