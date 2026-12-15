@@ -1209,12 +1209,12 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   if(kind==='list'){const on=new Set(stations);return key.split(':')[1].split(',').map(id=>byId.get(id)).filter(s=>s&&on.has(s))} // popular, trending or nearby as they were when tuned: nearby doesn't drift as you move
   if(kind==='pick'){let o={};try{o=JSON.parse(key)}catch(e){}return stations.filter(s=>matchSel(s,o))}
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
-function setScope(kind,key,label,at){ // at: where to look for the first station, when not the map centre
+function setScope(kind,key,label,at,quiet){ // at: where to look for the first station, when not the map centre; quiet: tune without starting the sound
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st,qt:d3.quadtree(st,s=>s.x,s=>s.y)}}
   $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
   haltMotion();rebuildBand();draw();syncUrl();
-  if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){powerUp();vel=0;target=0;kick()}
-  else if(scope&&(at||!(tuned&&scope.ids.has(tuned.id)))){const c=at||viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});powerUp();vel=0;target=bi;kick()}
+  if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){if(!quiet)powerUp();vel=0;target=0;kick()}
+  else if(scope&&(at||!(tuned&&scope.ids.has(tuned.id)))){const c=at||viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});if(!quiet)powerUp();vel=0;target=bi;kick()}
 }
 $('scope').onclick=()=>{sfx.click();track('scope_clear');setScope(null)};
 /* ---------- discovery ----------
@@ -1254,7 +1254,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
 function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k],k==='me'&&here||null)} // near you: start on the closest
-function tunePick(o){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations')}
+function tunePick(o,quiet){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet)}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
 const selKey=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,arr(o[k]).slice().sort()]).filter(([,a])=>a.length));
@@ -2055,7 +2055,7 @@ function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');const ent=ente
 function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();
   if(!done){track('onboarding_skip',{step});closeOnb(w=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300+w));return}
   track('onboarding_complete',{filter:k?selLabel(o):'All stations',count:selCount(o)});
-  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}pick=clonePick(o);tunePick(o);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
+  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}pick=clonePick(o);tunePick(o,true);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
     setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},(k?900:300)+w)})}
 $('onext').onclick=()=>{if(oMore){sfx.click();oMore=null;oRender(-1);return}if(oI>=OSTEPS.length-1)endOnb(true);else{sfx.click();oStep(oI+1,1)}};
 $('oback').onclick=()=>{sfx.click();if(oMore){oMore=null;oRender(-1)}else if(oI>0)oStep(oI-1,-1)};
