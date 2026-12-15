@@ -495,7 +495,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .tbtn.sk{background:none;color:var(--mute);padding:0 8px}.tbtn.sk:hover{background:none;color:var(--ink)}
 .tbtn[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:opacity .2s}}
-/* onboarding: first visit only, before the tour. Three quick taps (sound, mood, where) become a saved filter */
+/* onboarding: first visit only, before the tour. Two quick taps (sound, where) become a saved filter */
 .onb{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:onbIn .4s ease}
 .onb[hidden]{display:none}.onb.out{opacity:0;transition:opacity .35s ease}
 @keyframes onbIn{from{opacity:0}}
@@ -508,7 +508,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .obody h2{margin:20px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
 .obody>p{margin:0 0 22px;font-size:16px;line-height:1.4;color:var(--mute)}
 .ogrp{margin:0 0 20px}.ogrp>div:first-child{font-size:13px;color:var(--mute);margin:0 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .onb .pill{height:44px;padding:0 16px;border-radius:22px;font-size:15px}
 .onb .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .onb .pill.more{color:var(--mute)}
@@ -2014,9 +2014,9 @@ async function loadStations(){
   track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
   useStations(sampleStations(),'Sample stations · generated sound');
 }
-/* ---------- onboarding: three quick taps, shown once before the tour. What you pick is saved to My stations as a filter and tuned ---------- */
-const OSTEPS=[{t:'What do you like to hear?',x:'Pick any. You can change it later.',fs:[['genre',11],['topic',3]],name:'sound'},
-  {t:'How should it feel?',x:'A mood, a decade, or neither.',fs:[['mood',8],['era',6]],name:'mood'},
+/* ---------- onboarding: two quick taps, shown once before the tour. What you pick is saved to My stations as a filter and tuned ---------- */
+/* just genre and where: mood, era and topic tags are rare, so stacking them left a handful of stations. they stay in the filter */
+const OSTEPS=[{t:'What do you like to hear?',x:'Pick any. You can change it later.',fs:[['genre',14]],name:'sound'},
   {t:'From where?',x:'A language, a country, or anywhere.',fs:[['lang',6],['country',8]],name:'where'}];
 const onb=$('onb'),obody=$('obody');let oI=-1,oPick={},oMore=null;
 const needOnb=()=>!store.get('onboarded',false)&&!store.get('toured',false)&&!viaShare&&stations.length>0; // people who took the tour before onboarding existed skip it
