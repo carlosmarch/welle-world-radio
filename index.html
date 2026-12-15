@@ -358,6 +358,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .clr:hover{color:var(--ink)}
 /* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
 .mini{flex:none;height:0;position:relative;z-index:1}
+.spage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding-top:inherit;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.1);pointer-events:none} /* the screen a back swipe slides away (pageOpen) */
+.sheet.paging{overflow:hidden}.sheet.paging .mini{z-index:3}
 .mini[hidden],.sheet:has(#q:focus) .mini{display:none}
 .mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:2px;padding:0 10px 0 6px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
 .mname{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
@@ -1145,17 +1147,27 @@ sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.c
     if(nav.length>1&&!searching&&dx>0&&dx>Math.abs(dy)*1.3)sw.on=2;
     else if(sw.top&&dy>0&&dy>=Math.abs(dx)*1.3)sw.on=1;else{sw=null;return}}
   e.preventDefault();const n=performance.now(),dt=Math.max(1,n-sw.lt);
-  if(sw.on===2){sw.v=(t.clientX-sw.lx)/dt;sw.lx=t.clientX;sw.lt=n;paneX(Math.max(0,dx));return}
+  if(sw.on===2){if(!pg)pageOpen();sw.v=(t.clientX-sw.lx)/dt;sw.lx=t.clientX;sw.lt=n;pageX(Math.max(0,dx));return}
   sw.v=(t.clientY-sw.ly)/dt;sw.ly=t.clientY;sw.lt=n;
   placeSheet(1-Math.max(0,dy)/sheet.offsetHeight,false)},{passive:false});
-/* the screen under a back swipe: it slides right and dims a little as it goes */
-function paneX(x,ms){const w=results.offsetWidth||1;results.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1),opacity ${ms}ms`:'none';
-  results.style.transform=x?`translateX(${x}px)`:'';results.style.opacity=x?1-Math.min(1,Math.abs(x)/w)*.6:''}
-function swipeBack(){const w=results.offsetWidth;track('sheet_back',{via:'swipe',view:view().v});
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){paneX(0);back();return}
-  paneX(w,180);setTimeout(()=>{back();paneX(-w*.25);results.offsetWidth;paneX(0,260)},180)} // the screen behind comes in from the left, as it went
+/* a back swipe moves the whole screen, header and all, as on iOS: the screen itself slides right over the screen behind,
+   which is drawn for real and comes in from a little to the left. let go short of a third and it slides back */
+let pg=null;
+const pgParts=()=>[...sheet.children].filter(e=>e.id!=='mini'&&!e.classList.contains('spage'));
+function pageOpen(){const cur=view();cur.st=results.scrollTop;const lay=el('div','spage');lay.setAttribute('aria-hidden','true');
+  for(const e of pgParts()){const c=e.cloneNode(false);c.removeAttribute('id');c.append(...e.childNodes);lay.append(c);if(e===results)c._st=cur.st} // moved, not copied: the finger's own element must stay in the page or its touchend never comes
+  sheet.append(lay);for(const c of lay.children)if(c._st)c.scrollTop=c._st;sheet.classList.add('paging');
+  pg={lay,cur,w:sheet.offsetWidth||1};nav.pop();q.value='';renderResults();results.scrollTop=view().st||0}
+function pageX(x,ms){if(!pg)return;const w=pg.w,k=Math.min(1,x/w),tr=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:'none';
+  pg.lay.style.transition=tr;pg.lay.style.transform=`translateX(${x}px)`;
+  for(const e of pgParts()){e.style.transition=tr;e.style.transform=`translateX(${-(1-k)*w*.3}px)`}}
+function pageEnd(go){if(!pg)return;const p=pg,done=()=>{p.lay.remove();sheet.classList.remove('paging');for(const e of pgParts()){e.style.transition='';e.style.transform=''}};pg=null;
+  if(go){sfx.click();track('sheet_back',{via:'swipe',view:p.cur.v})}
+  else{nav.push(p.cur);renderResults();results.scrollTop=p.cur.st||0} // draw it again underneath before the moved one slides back over it
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+  pg=p;pageX(go?p.w:0,go?240:220);pg=null;setTimeout(done,go?240:220)}
 const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const {on,v}=sw;sw=null;
-  if(on===2){const x=parseFloat(results.style.transform.slice(11))||0;(v>.4||(v>-.4&&x>results.offsetWidth*.35))?swipeBack():paneX(0,220);return}
+  if(on===2){if(!pg)return;const x=parseFloat(pg.lay.style.transform.slice(11))||0;pageEnd(v>.4||(v>-.4&&x>pg.w*.35));return}
   (v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
 sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
