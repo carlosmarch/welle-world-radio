@@ -96,7 +96,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 - **Direct manipulation, with physics.** You drag, flick, pinch and long-press. Motion has momentum and settles with a snap, and there are detent ticks as bars pass the needle.
 - **Every gesture has a keyboard twin and a visible twin.** A long-press also works as a right-click. A swipe on the handle also works as a tap. Every gesture also has a keyboard shortcut.
 - **Reversible, not confirmed.** Destructive actions such as hide, remove or rename happen at once and offer **Undo** in a toast. Hidden items come back from Settings.
-- **Sound by consent.** Audio starts only after a user gesture ("Start listening" or the first play). Between stations a soft synthetic chord plays instead of static and fades as the needle lands.
+- **Sound by consent.** Audio starts only after a user gesture on the instrument: "Start listening", a play button, or the first touch of the scale or the map (choosing a station anywhere also plays it). Opening the filter, settings or the deck stays quiet. Between stations a soft synthetic chord plays instead of static and fades as the needle lands.
 - **Nothing is selectable or calloutable** except inputs. This is an app, not a document.
 
 ### Core flows
