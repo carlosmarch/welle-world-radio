@@ -2020,7 +2020,8 @@ function hiddenSection(){if(!hidden.length)return;
 function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});return true}
 function useStations(arr,label){
   const cl=document.body.classList;
-  if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');if(store.get('toured',false)&&!/^#(sync|pair)=/.test(location.hash))homeIn(); // coming back: the globe fades in as the loader fades out
+  if(cl.contains('booting')&&!cl.contains('out')){const hold=1400-(performance.now()-seekT0);if(hold>0){setTimeout(()=>useStations(arr,label),hold);return} // from the device the list is there at once: the loader still gets a moment, so it reads as a radio warming up, not a flicker
+    cl.add('out');if(store.get('toured',false)&&!/^#(sync|pair)=/.test(location.hash))homeIn(); // coming back: the globe fades in as the loader fades out
     setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
