@@ -472,6 +472,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
 .pre .readout,.pre .sbtn,.pre .qplay,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
 .pre .dgrip,.pre .deckWrap{opacity:0;transition:none}
+.home #map{opacity:1;transform:none;transition:opacity 1.2s cubic-bezier(.3,.2,.3,1)} /* coming back: the globe fades in under the fading loader, ahead of everything else */
 .entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
 .entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
 .entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
@@ -809,7 +810,7 @@ function paint(){
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;if(!flying)autoTune()})} // a tune queued before a flight mustn't land after it: it would retune to where the map was
 const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
 function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
-  const c=viewCenter(),s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/T.k)||null; // the tour's sway never lands between stations, so nothing stops playing
+  const c=intro?intro.c:viewCenter(),s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/(intro?intro.k:T.k))||null; // the tour's sway never lands between stations, so nothing stops playing
   if(locked&&tuned){if(s!==peek){peek=s;if(s&&!list.includes(s))rebuildBand();syncBand();clearTimeout(lockFlashT);refreshMeta()}return} // locked: the map moves the needle like the scale does, and what plays only changes on Tune, next/previous or random
   if(mapDragging&&on){const n=findQt().find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
@@ -903,13 +904,15 @@ function flyTo(s,k,rebuild,again){
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;fly=null;if(rebuild)rebuildBand();else syncBand()});
 }
-/* coming back: the radio opens on the globe and spins west to east to where you left off, zooming in to your last station as it turns: the spin leads and settles as the zoom takes over, so it never races across the flat map. touch the map, the scale or a key and it stops where it is */
+/* coming back: one move from the loader to your last station. as the loader fades, a small globe fades in already turning west to east; it zooms in as it turns, the spin settling as the zoom takes over (so it never races across the flat map), and the controls rise in on the way down. touch the map, the scale or a key and it stops where it is */
 let intro=null;
-function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),k0=zoom.scaleExtent()[0],k1=Math.max(v.k,k0),x1=rawX(),y1=v.y,x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6,tok=++flyTok;
-  const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},dur=3200,S=.7,Z=.2,ease=d3.easeCubicInOut,ps=d3.easeQuadOut; // spin over the first 70%, zoom from 20% to the end
-  const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);syncBand()}store.set('view',viewCenter());if(cut)requestTune()};
-  flying=true;at(x0,y0,k0);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);if(ms>=dur)return done();const p=ms/dur,a=ps(Math.min(1,p/S)),z=ease(Math.max(0,(p-Z)/(1-Z)));at(x0+(x1-x0)*a,y0+(y1-y0)*a,k0*Math.pow(k1/k0,z))});
-  intro={stop:done}}
+function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),k0=zoom.scaleExtent()[0],ks=k0*.5,tok=++flyTok,body=document.body.classList;let x1=rawX(),y1=v.y,k1=Math.max(v.k,k0),shown=false;const x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6;
+  const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},dur=4200,S=.72,Z=.08,ui=.42,ease=d3.easeCubicInOut,ps=d3.easeSinOut; // spin over the first 72%, zoom from 8% to the end, the controls from 42%
+  const show=()=>{if(!shown&&!body.contains('booting')){shown=true;enterApp()}};
+  const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);syncBand()}show();store.set('view',viewCenter());if(cut)requestTune()};
+  intro={stop:done,c:{x:wrapX(x1),y:y1},k:k1,to:(x,y,k)=>{x1=x+nearOff(x,x0+BW*.5);y1=y;k1=Math.max(k,k0);intro.c={x:wrapX(x),y};intro.k=k1}}; // to: a shared link moves the landing
+  flying=true;body.add('home');at(x0,y0,ks);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);if(ms>=dur)return done();if(ms>dur*ui)show();
+    const p=ms/dur,a=ps(Math.min(1,p/S)),z=ease(Math.max(0,(p-Z)/(1-Z)));at(x0+(x1-x0)*a,y0+(y1-y0)*a,ks*Math.pow(k1/ks,z))})}
 /* tap a dot on the map to tune it: the needle sweeps to it and the map glides it under the ring. a fingertip gets a wider reach than a mouse */
 function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(const s of stations){const p=spot(s,P);if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=s}}return b}
 /* a real tap wobbles a pixel or two, and d3's zoom then calls it a drag and swallows the click: so a tap is our own, a short press that barely moved. it acts a beat later, once the zoom has ended */
@@ -1812,7 +1815,7 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   const shown=st&&stations.includes(st)?st:null;
   if(!own){via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined})}
   if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
-  if(shown){if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
+  if(shown){if(!own&&intro){intro.to(shown.x,shown.y,Math.max(intro.k,6));setTuned(shown);rebuildBand()}else if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
 /* stations this device didn't load, looked up by id in one request per hundred */
@@ -2017,10 +2020,11 @@ function hiddenSection(){if(!hidden.length)return;
 function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});return true}
 function useStations(arr,label){
   const cl=document.body.classList;
-  if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale
+  if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');if(store.get('toured',false)&&!/^#(sync|pair)=/.test(location.hash))homeIn(); // coming back: the globe fades in as the loader fades out
+    setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
-    enterApp();if(store.get('toured',false)&&!viaShare)homeIn();maybeTour()},450);return}
+    if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
