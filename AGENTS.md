@@ -24,7 +24,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | Data | [Radio Browser](https://www.radio-browser.info/) API (mirrors `de1`, `fi1`, `de2`): about 8,000 of the most-played stations that have coordinates. Coastlines come from Natural Earth `ne_110m_land` via jsDelivr. |
 | Audio | `<audio>` for streams. The Web Audio API handles interface sounds, the between-stations chord and the generated sound of demo stations. |
 | Fallbacks | If the API fails, the app uses built-in fictional sample stations with generated sound (force it with `#demo`). If the coastline fails, rough hand-drawn continents (`LANDLITE`) are used. |
-| Storage | `localStorage`, every key prefixed `welle.` (see §7). |
+| Storage | `localStorage`, every key prefixed `welle.` (see §7), and the station list in Cache Storage. |
 | PWA | `manifest.webmanifest` plus icons. It installs as a standalone app, and iOS safe areas are handled. |
 | Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
 | Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
@@ -267,6 +267,8 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `syncBase`, `syncVer` | Live sync: the last doc this device saw (the base of the three-way merge) and its server version |
 
 When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
+
+**The station list** is kept apart, in Cache Storage (cache `welle`, entry `stations-v1`: `{t, list}`, the stations as `fromApi()` makes them, about 3 MB), because it's too big for `localStorage`. `loadStations()` starts from it when it's under a week old (`SAGE`) and fetches a fresh copy 6 s later for the next visit (`fetchAll()`, `keepStations()`); older or missing, it waits for the network, and if the network fails it still uses the kept list before falling back to sample stations. `stations_loaded` says which (`source: device|network`). If `fromApi()`'s shape changes, bump the entry's name so old lists aren't read.
 
 ---
 
