@@ -903,15 +903,12 @@ function flyTo(s,k,rebuild,again){
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;fly=null;if(rebuild)rebuildBand();else syncBand()});
 }
-/* coming back: the radio opens on the globe, turns west to east to where you left off, then zooms in to your last station. one move after the other; touch the map, the scale or a key and it stops where it is */
+/* coming back: the radio opens on the globe and spins west to east to where you left off, zooming in to your last station as it turns: the spin leads and settles as the zoom takes over, so it never races across the flat map. touch the map, the scale or a key and it stops where it is */
 let intro=null;
-function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),minK=zoom.scaleExtent()[0],k0=minK,k1=Math.max(v.k,minK),x1=rawX(),y1=v.y,x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6,tok=++flyTok;
-  const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},spin=1700,gap=120,dive=k1/k0>1.05?1500:0,E=d3.easeCubicInOut;
+function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),k0=zoom.scaleExtent()[0],k1=Math.max(v.k,k0),x1=rawX(),y1=v.y,x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6,tok=++flyTok;
+  const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},dur=3200,S=.7,Z=.2,ease=d3.easeCubicInOut,ps=d3.easeQuadOut; // spin over the first 70%, zoom from 20% to the end
   const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);syncBand()}store.set('view',viewCenter());if(cut)requestTune()};
-  flying=true;at(x0,y0,k0);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);
-    if(ms<spin){const e=E(ms/spin);at(x0+(x1-x0)*e,y0+(y1-y0)*e,k0)}
-    else if(ms<spin+gap+dive){const e=E(Math.max(0,ms-spin-gap)/(dive||1));at(x1,y1,k0*Math.pow(k1/k0,e))}
-    else done()});
+  flying=true;at(x0,y0,k0);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);if(ms>=dur)return done();const p=ms/dur,a=ps(Math.min(1,p/S)),z=ease(Math.max(0,(p-Z)/(1-Z)));at(x0+(x1-x0)*a,y0+(y1-y0)*a,k0*Math.pow(k1/k0,z))});
   intro={stop:done}}
 /* tap a dot on the map to tune it: the needle sweeps to it and the map glides it under the ring. a fingertip gets a wider reach than a mouse */
 function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(const s of stations){const p=spot(s,P);if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=s}}return b}
