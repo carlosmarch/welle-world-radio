@@ -711,8 +711,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors)
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- map ---------- */
-const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}else if(!flying&&mapNudge)followMap();if(!flying)requestTune()})
-  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
+const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){if(intro)intro.stop(true);mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}else if(!flying&&mapNudge)followMap();if(!flying)requestTune()})
+  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}if(!intro)store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
 /* the world wraps west to east: the map repeats, the globe spins without an edge */
@@ -734,7 +734,7 @@ function resize(){
   zoom.scaleExtent([minK,90]).extent([[0,0],[W,H]]).translateExtent([[-BW*1e3,BH*.02],[BW*1e3,BH*.88]]);
   if(!resize.done){resize.done=1;const v=store.get('view',null)||{x:(5+180)/360*BW,y:(90-46)/180*BH,k:Math.max(minK,W/260)},k=Math.max(v.k,minK);sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-v.x*k,H/2-v.y*k).scale(k))}
   else if(flying&&fly)flyTo(fly.s,fly.k,fly.rebuild,true); // mid-flight: fly on, measured for the new size
-  else{flying=true;sel.call(zoom.transform,T);flying=false} // a resize keeps the view; it mustn't retune
+  else{const f=flying;flying=true;sel.call(zoom.transform,T);flying=f} // a resize keeps the view; it mustn't retune
   draw();rebuildBand();
 }
 new ResizeObserver(resize).observe(win);
@@ -903,6 +903,16 @@ function flyTo(s,k,rebuild,again){
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
     .on('end interrupt',()=>{if(tok!==flyTok)return;flying=false;fly=null;if(rebuild)rebuildBand();else syncBand()});
 }
+/* coming back: the radio opens on the globe, turns west to east to where you left off, then zooms in to your last station. one move after the other; touch the map, the scale or a key and it stops where it is */
+let intro=null;
+function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),minK=zoom.scaleExtent()[0],k0=minK,k1=Math.max(v.k,minK),x1=rawX(),y1=v.y,x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6,tok=++flyTok;
+  const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},spin=1700,gap=120,dive=k1/k0>1.05?1500:0,E=d3.easeCubicInOut;
+  const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);syncBand()}store.set('view',viewCenter());if(cut)requestTune()};
+  flying=true;at(x0,y0,k0);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);
+    if(ms<spin){const e=E(ms/spin);at(x0+(x1-x0)*e,y0+(y1-y0)*e,k0)}
+    else if(ms<spin+gap+dive){const e=E(Math.max(0,ms-spin-gap)/(dive||1));at(x1,y1,k0*Math.pow(k1/k0,e))}
+    else done()});
+  intro={stop:done}}
 /* tap a dot on the map to tune it: the needle sweeps to it and the map glides it under the ring. a fingertip gets a wider reach than a mouse */
 function dotAt(x,y){const P=proj(),r=COARSE.matches?22:12;let b=null,bd=r*r;for(const s of stations){const p=spot(s,P);if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=s}}return b}
 /* a real tap wobbles a pixel or two, and d3's zoom then calls it a drag and swallows the click: so a tap is our own, a short press that barely moved. it acts a beat later, once the zoom has ended */
@@ -1800,12 +1810,12 @@ let viaShare=false; /* opened from a shared link: the station comes first, the t
 async function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
   for(const [f] of FACETS){const a=ps.getAll(f).filter(Boolean);if(a.length)o[f]=a}
   const id=ps.get('station');let st=id&&byId.get(id);
-  if(!id&&!Object.keys(o).length)return;viaShare=true;
+  if(!id&&!Object.keys(o).length)return;const own=!!st&&st===tuned&&store.get('toured',false);viaShare=!own; /* the address bar keeps the station: a reload or a home-screen start on the one you left is a return, not a share, so it gets the way home */
   if(id&&!st&&!sample)st=await fetchStation(id); /* each visitor loads their own most-played list, so a shared station can be missing from it: fetch it on its own */
   const shown=st&&stations.includes(st)?st:null;
-  via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined});
+  if(!own){via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined})}
   if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
-  if(shown){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()} /* no flight: the entrance would cut it short mid-way */
+  if(shown){if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
 /* stations this device didn't load, looked up by id in one request per hundred */
@@ -2013,7 +2023,7 @@ function useStations(arr,label){
   if(cl.contains('booting')&&!cl.contains('out')){cl.add('out');setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
-    enterApp();maybeTour()},450);return}
+    enterApp();if(store.get('toured',false)&&!viaShare)homeIn();maybeTour()},450);return}
   allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
