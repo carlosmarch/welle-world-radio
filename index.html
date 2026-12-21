@@ -2035,17 +2035,25 @@ function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.
   if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))return null;if(https&&!url.startsWith('https:'))return null;
   const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
   return {id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
+/* the station list stays on the device (Cache Storage, not localStorage: it's a few megabytes). a return visit starts from it at once and fetches a fresh copy in the background for next time; missing or older than a week, it waits for the network as before, and still falls back to it when the network fails */
+const SKEY='stations-v1',SAGE=7*864e5,nst0=a=>a.length.toLocaleString()+' stations';
+async function keptStations(){try{const r=await(await caches.open('welle')).match(SKEY);const k=r&&await r.json();return k&&Array.isArray(k.list)&&k.list.length?k:null}catch(e){return null}}
+async function keepStations(list){try{await(await caches.open('welle')).put(SKEY,new Response(JSON.stringify({t:Date.now(),list}),{headers:{'content-type':'application/json'}}))}catch(e){}}
+async function fetchAll(){const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
+  for(const h of d3.shuffle(API.slice())){
+    try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
+      const seen=new Set(),out=[];
+      for(const s of j){const o=fromApi(s,https);if(!o)continue;
+        const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
+      if(out.length)return{out,h:h.replace(/^https?:\/\//,'')}}
+    catch(e){}}
+  return null}
 async function loadStations(){
-  if(!DEMO){
-    const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
-    for(const h of d3.shuffle(API.slice())){
-      try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
-        const seen=new Set(),out=[];
-        for(const s of j){const o=fromApi(s,https);if(!o)continue;
-          const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
-        if(out.length){track('stations_loaded',{count:out.length,api_host:h.replace(/^https?:\/\//,'')});useStations(out,out.length.toLocaleString()+' stations');return}}
-      catch(e){}
-    }
+  if(!DEMO){const kept=await keptStations(),age=kept?Date.now()-kept.t:0;
+    if(kept&&age<SAGE){track('stations_loaded',{count:kept.list.length,source:'device',age_h:Math.round(age/36e5)});useStations(kept.list,nst0(kept.list));
+      setTimeout(()=>fetchAll().then(r=>r&&keepStations(r.out)),6000);return} // a beat after the entrance, so it doesn't compete with it
+    const r=await fetchAll();if(r){track('stations_loaded',{count:r.out.length,api_host:r.h,source:'network'});keepStations(r.out);useStations(r.out,nst0(r.out));return}
+    if(kept){track('stations_loaded',{count:kept.list.length,source:'device',age_h:Math.round(age/36e5)});useStations(kept.list,nst0(kept.list));return} // the network failed: last week's list beats sample stations
   }
   track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
   useStations(sampleStations(),'Sample stations · generated sound');
