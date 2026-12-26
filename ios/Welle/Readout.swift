@@ -54,9 +54,9 @@ struct Readout: View {
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .welle, value: s?.id)
     }
 
-    private var playing: Bool { radio.on && !radio.paused && radio.tuned != nil }
+    @MainActor private var playing: Bool { radio.on && !radio.paused && radio.tuned != nil }
 
-    private var ledState: Led.Mode {
+    @MainActor private var ledState: Led.Mode {
         guard playing else { return .idle }
         switch radio.player.state {
         case .playing: return .on
@@ -65,7 +65,7 @@ struct Readout: View {
         }
     }
 
-    private var meta: String {
+    @MainActor private var meta: String {
         guard let s = radio.tuned else { return radio.stations.isEmpty ? radio.status : "Between stations" }
         if playing && radio.player.state == .failed { return "This stream won’t play here. Try the next one." }
         if radio.focus > 0 || radio.sliding { return s.meta }

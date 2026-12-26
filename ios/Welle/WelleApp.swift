@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main
+@main @MainActor
 struct WelleApp: App {
     @State private var radio = Radio()
 

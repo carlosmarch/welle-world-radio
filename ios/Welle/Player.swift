@@ -23,15 +23,17 @@ import UIKit
     init() {
         av.automaticallyWaitsToMinimizeStalling = true
         statusObs = av.observe(\.timeControlStatus) { [weak self] _, _ in
-            Task { @MainActor in self?.syncState() }
+            guard let self else { return }
+            Task { @MainActor in self.syncState() }
         }
         meta.onTitle = { [weak self] t in self?.songTitle = t; self?.nowPlaying() }
         remote()
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self else { return }
             let raw = n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let ended = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
             if ended && AVAudioSession.InterruptionOptions(rawValue: raw).contains(.shouldResume) {
-                Task { @MainActor in self?.av.play() }
+                Task { @MainActor in self.av.play() }
             }
         }
     }
@@ -59,7 +61,8 @@ import UIKit
         let item = AVPlayerItem(url: u)
         meta.attach(to: item)
         itemObs = item.observe(\.status) { [weak self] it, _ in
-            if it.status == .failed { Task { @MainActor in self?.state = .failed } }
+            guard let self, it.status == .failed else { return }
+            Task { @MainActor in self.state = .failed }
         }
         av.replaceCurrentItem(with: item)
         av.play()
