@@ -1,44 +1,70 @@
 import SwiftUI
 
-/* the station name, the line under it, save and play */
+/* station name, the meta line, save and play */
 struct Readout: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var burstSignal = 0
+    @State private var wasSaved = false
 
     var body: some View {
-        let s = radio.tuned, saved = radio.isSaved(s)
+        let s = radio.displayStation
+        let saved = radio.isSaved(s)
         HStack(spacing: 12) {
             Led(state: ledState)
             VStack(alignment: .leading, spacing: 2) {
-                Text(s?.name ?? "—")
+                Text(s.map { radio.displayName(for: $0) } ?? "—")
                     .font(.inter(21, .medium)).tracking(-0.3)
                     .foregroundStyle(Tok.ink).lineLimit(1)
                     .id(s?.id ?? "none")
-                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                    .transition(reduceMotion ? .opacity : .asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity),
+                        removal: .opacity))
                 Text(meta)
                     .font(.inter(13)).foregroundStyle(Tok.mute).lineLimit(1)
                     .monospacedDigit()
+                    .id(meta)   // re-animate on change
+                    .transition(.opacity)
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .clipped()
             .contentShape(Rectangle())
             .onTapGesture { radio.togglePause() }
+            // swipe up opens the deck
+            .gesture(
+                DragGesture(minimumDistance: 12)
+                    .onEnded { v in if v.translation.height < -20 { radio.deckOpen = true } }
+            )
             .contextMenu {
-                if s != nil {
-                    Button(saved ? "Remove from My stations" : "Add to My stations", systemImage: saved ? "minus.circle" : "plus.circle") { radio.toggleSave() }
+                if let s {
+                    let sv = radio.isSaved(s)
+                    Button(sv ? "Remove from My stations" : "Add to My stations",
+                           systemImage: sv ? "minus.circle" : "plus.circle") { radio.toggleSave() }
+                    Button("Hide station", systemImage: "eye.slash", role: .destructive) { radio.hide(s) }
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityHint("Tap to pause or resume")
+            .accessibilityHint("Tap to pause or resume. Swipe up to open controls.")
             .accessibilityAddTraits(.updatesFrequently)
 
             if s != nil {
-                Button { radio.toggleSave() } label: { SaveMark(on: saved) }
-                    .buttonStyle(.plain)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .accessibilityLabel(saved ? "Saved in My stations. Tap to remove" : "Add to My stations")
+                // ⊕ save button with burst
+                ZStack {
+                    Button { radio.toggleSave() } label: { SaveMark(on: saved) }
+                        .buttonStyle(.plain)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityLabel(saved ? "Saved in My stations. Tap to remove" : "Add to My stations")
+
+                    SaveBurst(signal: burstSignal)
+                        .allowsHitTesting(false)
+                }
+                .onChange(of: saved) { old, new in
+                    if !old && new { burstSignal += 1 }
+                    wasSaved = new
+                }
             }
+
             Button { radio.togglePause() } label: {
                 ZStack {
                     Circle().fill(Tok.ink)
@@ -52,9 +78,10 @@ struct Readout: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .welle, value: s?.id)
+        .animation(.easeOut(duration: 0.2), value: meta)
     }
 
-    @MainActor private var playing: Bool { radio.on && !radio.paused && radio.tuned != nil }
+    @MainActor private var playing: Bool { radio.on && !radio.paused && radio.displayStation != nil }
 
     @MainActor private var ledState: Led.Mode {
         guard playing else { return .idle }
@@ -66,15 +93,53 @@ struct Readout: View {
     }
 
     @MainActor private var meta: String {
-        guard let s = radio.tuned else { return radio.stations.isEmpty ? radio.status : "Between stations" }
-        if playing && radio.player.state == .failed { return "This stream won’t play here. Try the next one." }
+        // lock takes priority: needle info
+        if let caption = radio.needleCaption { return caption }
+        if radio.locked { return "Station locked" }
+        guard let s = radio.displayStation else {
+            return radio.stations.isEmpty ? radio.status : "Between stations"
+        }
+        if playing && radio.player.state == .failed { return "This stream won't play here. Try the next one." }
         if radio.focus > 0 || radio.sliding { return s.meta }
         return [playing ? radio.player.songTitle : nil, s.meta, radio.paused ? "paused" : nil]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
-/* grey when idle, pulsing orange while loading, steady orange with a glow while playing */
+// MARK: - save burst: orange dots fly out radially when saving
+
+struct SaveBurst: View {
+    let signal: Int
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<8, id: \.self) { i in
+                BurstDot(angle: Double(i) / 8 * 2 * .pi - .pi / 2)
+                    .id("\(signal)-\(i)")
+            }
+        }
+    }
+}
+
+private struct BurstDot: View {
+    let angle: Double
+    @State private var active = false
+
+    var body: some View {
+        Circle()
+            .fill(Tok.or)
+            .frame(width: 4, height: 4)
+            .offset(x: active ? 24 * cos(angle) : 0, y: active ? 24 * sin(angle) : 0)
+            .opacity(active ? 0 : 1)
+            .scaleEffect(active ? 0.4 : 1)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.42)) { active = true }
+            }
+    }
+}
+
+// MARK: - LED
+
 struct Led: View {
     enum Mode { case idle, wait, on }
     let state: Mode
@@ -87,13 +152,16 @@ struct Led: View {
             .frame(width: 9, height: 9)
             .shadow(color: state == .on ? Tok.or : .clear, radius: 4)
             .opacity(state == .wait && pulse ? 0.35 : 1)
-            .animation(state == .wait && !reduceMotion ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true) : .easeOut(duration: 0.2), value: pulse)
+            .animation(state == .wait && !reduceMotion
+                ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
+                : .easeOut(duration: 0.2), value: pulse)
             .onChange(of: state, initial: true) { _, st in pulse = st == .wait }
             .accessibilityHidden(true)
     }
 }
 
-/* save is always a plus in a ring; saved, it becomes an orange disc with a white check */
+// MARK: - save mark (⊕ / filled check)
+
 struct SaveMark: View {
     let on: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -111,7 +179,8 @@ struct SaveMark: View {
     }
 }
 
-/* the few icons, drawn on the web app's 24×24 grid */
+// MARK: - icons
+
 struct Glyph: Shape {
     enum Kind { case play, pause, plus, check }
     let kind: Kind

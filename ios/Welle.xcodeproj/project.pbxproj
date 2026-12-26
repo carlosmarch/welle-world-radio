@@ -18,6 +18,8 @@
 		A1E11E000000000000000022 /* LandMask.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000021 /* LandMask.swift */; };
 		A1E11E000000000000000024 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000023 /* Store.swift */; };
 		A1E11E000000000000000026 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000025 /* Theme.swift */; };
+		A1E11E00000000000000002E /* Deck.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E00000000000000002F /* Deck.swift */; };
+		A1E11E000000000000000030 /* SheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000031 /* SheetView.swift */; };
 		A1E11E000000000000000028 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000027 /* Assets.xcassets */; };
 		A1E11E00000000000000002A /* InterTight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000029 /* InterTight.ttf */; };
 		A1E11E00000000000000002C /* ne_110m_land.geojson in Resources */ = {isa = PBXBuildFile; fileRef = A1E11E00000000000000002B /* ne_110m_land.geojson */; };
@@ -37,6 +39,8 @@
 		A1E11E000000000000000021 /* LandMask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandMask.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000023 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000025 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A1E11E00000000000000002F /* Deck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deck.swift; sourceTree = "<group>"; };
+		A1E11E000000000000000031 /* SheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetView.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000027 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1E11E000000000000000029 /* InterTight.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = InterTight.ttf; sourceTree = "<group>"; };
 		A1E11E00000000000000002B /* ne_110m_land.geojson */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ne_110m_land.geojson; sourceTree = "<group>"; };
@@ -84,6 +88,8 @@
 				A1E11E000000000000000021 /* LandMask.swift */,
 				A1E11E000000000000000023 /* Store.swift */,
 				A1E11E000000000000000025 /* Theme.swift */,
+				A1E11E00000000000000002F /* Deck.swift */,
+				A1E11E000000000000000031 /* SheetView.swift */,
 				A1E11E000000000000000027 /* Assets.xcassets */,
 				A1E11E00000000000000002D /* Resources */,
 			);
@@ -183,6 +189,8 @@
 				A1E11E000000000000000022 /* LandMask.swift in Sources */,
 				A1E11E000000000000000024 /* Store.swift in Sources */,
 				A1E11E000000000000000026 /* Theme.swift in Sources */,
+				A1E11E00000000000000002E /* Deck.swift in Sources */,
+				A1E11E000000000000000030 /* SheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
