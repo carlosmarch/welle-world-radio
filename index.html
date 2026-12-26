@@ -1319,7 +1319,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
 function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k],k==='me'&&here||null)} // near you: start on the closest
-function tunePick(o,quiet){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet)}
+function tunePick(o,quiet){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet);pickMore(o,quiet)}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
 const selKey=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,arr(o[k]).slice().sort()]).filter(([,a])=>a.length));
@@ -1443,6 +1443,23 @@ function vFar(term,out,shown,go,h){const st=el('div','sec','Searching all of Rad
   farT=setTimeout(async()=>{const raw=q.value.trim();if(norm(raw)!==term){farOn='';return} // wait for a pause in the typing
     const c=farC=new AbortController(),r=await farSearch(raw,c.signal);if(c!==farC||c.signal.aborted)return;farOn='';
     if(r.ok)farHits.set(term,r.list);track('catalogue_search',{results:r.list.length,failed:!r.ok});farFill(r.list,!r.ok)},400)}
+async function askApi(h,p,signal){const ctl=new AbortController(),stop=()=>ctl.abort(),to=setTimeout(stop,8000);if(signal)signal.addEventListener('abort',stop);
+  try{const r=await fetch(h+'/json/stations/search?'+new URLSearchParams({hidebroken:true,order:'clickcount',reverse:true,limit:100,...p}),{signal:ctl.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(to);if(signal)signal.removeEventListener('abort',stop)}}
+/* a tuned filter starts on the stations this device holds, then fetches the rest of its matches and slips them onto the scale. the scale shows 400 at most, so a filter that already fills it asks for nothing */
+const moreDone=new Set();
+async function pickMore(o,quiet){const k=selKey(o),here=()=>scope&&scope.kind==='pick'&&tunedKey()===k;if(sample||!Object.keys(o).length||moreDone.has(k)||!here()||scope.list.length>=400)return;moreDone.add(k);
+  let qs=[{t:[]}];const cross=(a,f)=>{if(a.length)qs=qs.flatMap(x=>a.map(v=>f(x,v)))}; // one request per combination: values in a facet are either-or, facets narrow each other
+  if(arr(o.region).length)cross(arr(o.region),(x,v)=>({...x,state:v}));else cross(arr(o.country),(x,v)=>({...x,country:v,countryExact:true}));
+  cross(arr(o.lang),(x,v)=>({...x,language:v}));for(const f of ['genre','mood','era','topic'])cross(arr(o[f]),(x,v)=>({...x,t:[...x.t,v]}));
+  qs=qs.slice(0,12).map(({t,...x})=>({...x,...(t.length>1?{tagList:t.join(',')}:t.length?{tag:t[0],tagExact:true}:{}),limit:400}));
+  const https=location.protocol==='https:',want=new Set(['genre','mood','era','topic'].flatMap(f=>arr(o[f])));let raw=[],ok=false;
+  for(const h of [host,...API.filter(x=>x!==host)]){const rs=await Promise.allSettled(qs.map(p=>askApi(h,p)));raw=rs.flatMap(r=>r.value||[]);ok=rs.every(r=>r.status==='fulfilled');if(ok||raw.length)break}
+  if(!ok)moreDone.delete(k); // tune it again to try again
+  const got=raw.map(s=>{const z=fromApi(s,https);if(z)for(const t of (s.tags||'').toLowerCase().split(',').map(t=>t.trim()))if(want.has(t)&&!z.tags.includes(t))z.tags.push(t);return z}).filter(z=>z&&matchSel(z,o)); // a tag you filter by counts even past the six we keep
+  while(here()&&(drag||anim||flying||mapDragging||onbOpen()))await new Promise(r=>setTimeout(r,200)); // never move the scale under a finger
+  if(!here())return void moreDone.delete(k);
+  const seen=new Set(allStations.flatMap(s=>[s.id,twin(s),namesake(s)])),n=scope.list.length;addStations(uniq(settle(got,allStations),seen));const add=here()?scope.list.length-n:0;
+  track('filter_more',{filter:selLabel(o),results:add,failed:!ok});if(add>0&&!quiet)toast(`${add.toLocaleString()} more station${add===1?'':'s'} on the scale`)}
 /* names, tags and places that hold the words. a country among them narrows the rest (“jazz brazil”), and words in another order still match a name */
 async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),term=nw.join(' '),https=location.protocol==='https:';
   let c='';for(const n of new Set(allStations.map(s=>s.country)))if(n&&n.length>c.length&&(' '+term+' ').includes(' '+norm(n)+' '))c=n;
@@ -1450,9 +1467,7 @@ async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),t
   if(c){const cw=norm(c).split(/\s+/),i=nw.findIndex((w,k)=>cw.every((x,j)=>nw[k+j]===x)),rest=ws.filter((w,k)=>k<i||k>=i+cw.length).join(' '),cc={country:c,countryExact:true};
     if(rest)qs.push({...cc,name:rest},{...cc,tag:rest});else qs.push(cc)}
   else if(ws.length>1)qs.push({name:ws.filter(w=>!/^(radio|r[aá]dio|fm|am|the)$/i.test(w)).sort((a,b)=>b.length-a.length)[0]||raw,limit:300,all:true});
-  const ask=async(h,{all,...p})=>{const ctl=new AbortController(),stop=()=>ctl.abort(),to=setTimeout(stop,8000);signal.addEventListener('abort',stop);
-    try{const r=await fetch(h+'/json/stations/search?'+new URLSearchParams({hidebroken:true,order:'clickcount',reverse:true,limit:100,...p}),{signal:ctl.signal});if(!r.ok)throw 0;
-      return (await r.json()).map(s=>fromApi(s,https)).filter(o=>o&&(!all||nw.every(w=>hay(o).includes(w))))}finally{clearTimeout(to);signal.removeEventListener('abort',stop)}};
+  const ask=async(h,{all,...p})=>(await askApi(h,p,signal)).map(s=>fromApi(s,https)).filter(o=>o&&(!all||nw.every(w=>hay(o).includes(w))));
   let ok=false,got=[];for(const h of [host,...API.filter(x=>x!==host)]){const rs=await Promise.allSettled(qs.map(p=>ask(h,p)));if(signal.aborted)break;
     got=rs.flatMap(r=>r.value||[]);ok=rs.every(r=>r.status==='fulfilled');if(ok||got.length)break}
   const list=uniq(settle(got,allStations)).map(o=>({...o,orig:o.name}));
@@ -1607,7 +1622,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   clr.onclick=()=>{sfx.click();track('filter_clear',{facet:'all'});pick={};renderResults()};
   if(!keys.length){go.textContent='Tune all stations';go.onclick=()=>{sfx.click();track('tune_all');closeSheet();setScope(null)};return}
   const n=selCount(pick),isSaved=selIndex(pick)>=0;
-  if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>closeSheet()}
+  if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>{closeSheet();pickMore(normPick(pick))}} // if the rest didn't come in last time, ask again
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
@@ -1875,7 +1890,7 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   if(id&&!st&&!sample)st=await fetchStation(id); /* each visitor loads their own most-played list, so a shared station can be missing from it: fetch it on its own */
   const shown=st&&stations.includes(st)?st:null;
   if(!own){via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined})}
-  if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o)))setScope('pick',JSON.stringify(normPick(o)),selLabel(o));
+  if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o))){setScope('pick',JSON.stringify(normPick(o)),selLabel(o));pickMore(normPick(o),true)}
   if(shown){if(!own&&intro){intro.to(shown.x,shown.y,Math.max(intro.k,6));setTuned(shown);rebuildBand()}else if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
