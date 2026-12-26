@@ -1847,7 +1847,7 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   if(shown){if(!own&&intro){intro.to(shown.x,shown.y,Math.max(intro.k,6));setTuned(shown);rebuildBand()}else if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
-const placed=(o,rank)=>({...o,orig:o.orig||o.name,rank,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});
+const placed=(o,rank)=>({...o,...(o.told||(o.tags||[]).length?{}:{tags:tell(o.orig||o.name),told:true}),orig:o.orig||o.name,rank,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});
 /* put stations from outside this device's list on the map. one that was only standing in from My stations gets its details */
 function addStations(l){const at=new Map(allStations.map(s=>[s.id,s]));let add=0;
   for(const o of l){const s=at.get(o.id);if(s&&!s.thin)continue;if(s)Object.assign(s,o,{orig:o.orig||o.name,thin:false});else{const n=placed(o,allStations.length);allStations.push(n);at.set(o.id,n)}add++}
@@ -2062,16 +2062,30 @@ function useStations(arr,label){
     if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
   allStations=arr.map(placed);
   if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
-    for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',tags:[],langs:[],thin:true})}
+    for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',langs:[],thin:true})}
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
   if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0));setTimeout(()=>fetchStations(saved.map(z=>z.id)),5000)}
 }
+/* a third of the stations come without tags, so no filter ever finds them. many say what they play in their name: read it there, and only there. each word earned its place by matching the tags of stations that have both. the most telling come first, and four are enough */
+const TELL=[['smooth jazz','smooth jazz'],['jazz','jazz\\w*'],['blues','blues'],['soul','soul'],['funk','funk|funky'],['bossa nova','bossa|bossanova'],
+  ['classical','classical|clasical|classica|clasica|klassi[kc]\\w*|klasik\\w*|baro[cq]\\w+|mozart|opera|symphon\\w*|orchestr?a|bach|chopin|beethoven|classic fm'],['piano','piano'],
+  ['classic rock','classic rock'],['metal','metal|metalcore'],['punk','punk'],['indie','indie'],['alternative','alternative|alternativa'],['rock','rock|rocks|rok|рок|virgin radio'],
+  ['deep house','deep house'],['house','house'],['techno','techno'],['hardstyle','hardstyle'],['trance','\\w*trance'],['drum and bass','drum (?:and |n )?bass|dnb'],['disco','disco|italodisco'],['dance','dance|eurodance|dancefloor'],['electronic','electronic\\w*|electro|elektro|edm'],
+  ['hip hop','hip ?hop|rap|skyrock'],['reggaeton','reggaeton|regueton|perreo'],['reggae','reggae|dub'],['salsa','salsa'],['cumbia','cumbias?'],['bachata','bachata'],['merengue','merengue'],['vallenato','vallenatos?'],['tango','tango'],['samba','samba|pagode'],['sertanejo','sertanej\\w+'],['forro','forro'],['flamenco','flamenco'],['ranchera','rancheras?'],['latin','latin|latino|latina|tropical'],
+  ['country','country'],['folk','folk|folklor\\w*|narodn\\w*'],['schlager','schlager\\w*'],['manele','manele'],['bollywood','bollywood'],['anime','anime'],['soundtrack','soundtracks?'],['lofi','lo ?fi'],['lounge','lounge'],['ambient','ambient'],['instrumental','instrumentals?'],
+  ['christmas','christmas(?! island)|xmas|weihnacht\\w*|navidad'],['gospel','gospel'],['christian','christian|cristian[ao]|catholic|catolic[ao]|iglesia|evangel\\w*|jesus|cristo|biblia|bible|worship|radio maria|adventist\\w*|bbn'],['islam','quran|qur an|koran|coran|islam\\w*|القرا\\S*'],['religious','kirtan|gurbani|bhakti|devotional|gurdwara'],
+  ['sports','sports?|deportes|deportiv\\w+|futbol|football|esportes?|espn'],['news','news|noticias|nachrichten|novosti|новости|notizie'],['talk','talk'],['comedy','comedy|humor'],['kids','kids|kinder\\w*|children\\w*|infantil'],['culture','cultura|culture|kultur\\w*'],['university','universi\\w+|college|campus'],['community radio','community radio|comunitaria'],
+  ['sleep','sleep'],['meditation','meditation|yoga'],['relax','relax\\w*'],['chill','chill|chillout'],['romantic','romantic\\w*|baladas?|love songs?'],['workout','workout|fitness'],['party','party'],
+  ...[5,6,7,8,9].map(d=>[`19${d}0s`,`(?:19)?${d}0 ?s|${d}0er|(?:anos|annees|anni|lata) ${d}0`]),['2000s','2000 ?s|2000er|00s'],['oldies','oldies?|goldies|evergreens?|old time|recuerdo|nostalg\\w+|gold|clasicos|retro'],
+  ['pop','k ?pop|j ?pop|pop'],['hits','hits?|hitradio|hitz|exitos|sucessos|top 40|charts?|хиты?']].map(([t,p])=>[t,new RegExp(' (?:'+p+') ')]);
+function tell(name){const n=' '+norm(name).replace(/[^\p{L}\p{N}]+/gu,' ').replace(/little rock|round rock|good news/g,'')+' ',out=[];for(const [t,x] of TELL){if(x.test(n)&&out.push(t)>3)break}return out}
 /* one Radio Browser station as Welle keeps it, or null when it won't play here. without coordinates it's marked approx: settle() finds it a place */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
   const at=s.geo_lat!=null&&s.geo_long!=null&&isFinite(lat)&&isFinite(lon)&&(lat!==0||lon!==0);if(!url||s.hls===1)return null;if(https&&!url.startsWith('https:'))return null;
   const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
-  return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
+  const tags=(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6);
+  return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',...(tags.length?{tags}:{tags:tell(name),told:true})}}
 /* many popular stations have no coordinates. each settles near a place that already has a station, in its state when we know a few there, otherwise in its country: a disc round the middle would draw a blob on the map. its id picks the place, so it's the same every time, and one placed before stays where it was. no country, no place */
 function settle(l,base){let by=null;const key=(c,st)=>c+'|'+norm(st).trim();
   const index=()=>{by=new Map();for(const s of base)if(!s.approx&&s.country)for(const k of new Set([key(s.country,''),key(s.country,s.state)])){let a=by.get(k);if(!a)by.set(k,a=new Map());const p=s.lat.toFixed(1)+','+s.lon.toFixed(1);if(!a.has(p))a.set(p,s)} // each place once: a city full of stations doesn't draw them all in
