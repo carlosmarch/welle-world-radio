@@ -89,7 +89,7 @@ Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` t
 
 ## Data
 
-Stations come from the free, open [Radio Browser](https://www.radio-browser.info/) directory (the ~8,000 most played stations with a location, plus up to 6,000 popular ones without). Stations without coordinates are placed near other stations in their state or country, their menu says *approximate place*, and Nearby and Near you leave them out. They load in the background, so they appear from your second visit. Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
+Stations come from the free, open [Radio Browser](https://www.radio-browser.info/) directory (the ~8,000 most played stations with a location, plus up to 6,000 popular ones without). Stations without coordinates are placed near other stations in their state or country, their menu says *approximate place*, and Nearby and Near you leave them out. They load in the background, so they appear from your second visit. Christian stations are left out; one you had already added to My stations stays there. When a station has no tags, Welle reads them from its name where the name says what it plays (*Naxi Dance Radio*, *Baladas del Recuerdo*), so the filters and Tags find it too. Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
 
 When hosted over HTTPS, only `https` streams are kept, because browsers block plain `http` audio on secure pages. Some streams may still be offline or refuse to play in a browser.
 
