@@ -964,7 +964,7 @@ function paintBand(){
   for(let i=first-1;i<=last;i++){const x=Math.round(cx+(i+.5-pos)*S);bx.fillRect(x,base-6,1,6)}
   if(mode==='tags'){bx.globalAlpha=.7;for(let i=Math.max(1,first);i<=last;i++)if(gStart.has(i)){const x=Math.round(cx+(i-.5-pos)*S);bx.fillRect(x,base-14,1,18)}bx.globalAlpha=.35} // where one tag ends and the next begins
   for(let i=first;i<=last;i++){const s=list[i],x=cx+(i-pos)*S-bw/2;
-    const t=Math.pow(1-s.rank/N,1.6),hh=maxH*(.32+.68*t),me=s===tuned;
+    const t=Math.pow(Math.max(0,1-s.rank/N),1.6),hh=maxH*(.32+.68*t),me=s===tuned;
     bx.globalAlpha=me||(locked&&s===peek)?1:.4+t*.55;bx.fillStyle=me?C.or:C.ink;bx.fillRect(Math.round(x),base-hh,bw,hh);
     if(saved.some(z=>z.id===s.id)){bx.globalAlpha=1;bx.fillStyle=C.or;bx.beginPath();bx.arc(x+bw/2,base-hh-6,2.5,0,6.2832);bx.fill()}}
   const ntop=base-maxH-16;
@@ -1395,7 +1395,38 @@ function vSearch(term){ // one search box finds filter values and stations
   fm.sort((a,b)=>a.p-b.p||b.c-a.c);const top=fm.filter(m=>!m.on).slice(0,5);
   if(fm.length){sec('Use in filter');for(const m of fm)if(m.on||top.includes(m))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,m.on,FNAME[m.f]))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
-  sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match');const sk='search:'+out.map(s=>s.id).join(','),sl=`“${q.value.trim()}”`;for(const s of out)results.append(row(s,()=>playFrom(s,'list',sk,sl)))}
+  const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
+  const go=s=>{addStations(shown);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
+  for(const s of out)results.append(row(s,()=>go(s)));
+  if(!sample&&term.length>1)vFar(term,out,shown,go,h)}
+/* the rest of Radio Browser: this device holds only the most played, so a search also asks the whole catalogue and adds what it finds below. a station found there joins the map once you pick it */
+const farHits=new Map();let farT=0,farC=null,farOn='',farFill=null; // what each search found, for this visit; farOn: the search under way
+const farKey=s=>norm(s.orig||s.name)+'|'+s.lat.toFixed(1)+s.lon.toFixed(1);
+function vFar(term,out,shown,go,h){const st=el('div','sec','Searching all of Radio Browser…'),box=el('div');st.setAttribute('role','status');results.append(st,box);if(!out.length)h.hidden=true;
+  const fill=(hits,err)=>{if(!st.isConnected)return;const no=new Set([...out.map(s=>s.id),...hidden.map(x=>x.id)]),keys=new Set(out.map(farKey)),more=(hits||[]).filter(s=>!no.has(s.id)&&!keys.has(farKey(s))).slice(0,100);
+    st.textContent=more.length?`More stations · ${more.length>=100?'100+':more.length}`:err?'Couldn’t search all of Radio Browser. Try again in a moment':out.length?'':'No stations match';st.hidden=!st.textContent;
+    for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(row(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}};
+  if(farHits.has(term)){fill(farHits.get(term));return}
+  farFill=fill;if(farOn===term)return; // the list was redrawn while the search is out: the answer lands in the new one
+  clearTimeout(farT);if(farC)farC.abort();farOn=term;
+  farT=setTimeout(async()=>{const raw=q.value.trim();if(norm(raw)!==term){farOn='';return} // wait for a pause in the typing
+    const c=farC=new AbortController(),r=await farSearch(raw,c.signal);if(c!==farC||c.signal.aborted)return;farOn='';
+    if(r.ok)farHits.set(term,r.list);track('catalogue_search',{results:r.list.length,failed:!r.ok});farFill(r.list,!r.ok)},400)}
+/* names, tags and places that hold the words. a country among them narrows the rest (“jazz brazil”), and words in another order still match a name */
+async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),term=nw.join(' '),https=location.protocol==='https:';
+  let c='';for(const n of new Set(allStations.map(s=>s.country)))if(n&&n.length>c.length&&(' '+term+' ').includes(' '+norm(n)+' '))c=n;
+  const qs=[{name:raw},{tag:raw},{state:raw}];
+  if(c){const cw=norm(c).split(/\s+/),i=nw.findIndex((w,k)=>cw.every((x,j)=>nw[k+j]===x)),rest=ws.filter((w,k)=>k<i||k>=i+cw.length).join(' '),cc={country:c,countryExact:true};
+    if(rest)qs.push({...cc,name:rest},{...cc,tag:rest});else qs.push(cc)}
+  else if(ws.length>1)qs.push({name:ws.filter(w=>!/^(radio|r[aá]dio|fm|am|the)$/i.test(w)).sort((a,b)=>b.length-a.length)[0]||raw,limit:300,all:true});
+  const ask=async(h,{all,...p})=>{const ctl=new AbortController(),stop=()=>ctl.abort(),to=setTimeout(stop,8000);signal.addEventListener('abort',stop);
+    try{const r=await fetch(h+'/json/stations/search?'+new URLSearchParams({has_geo_info:true,hidebroken:true,order:'clickcount',reverse:true,limit:100,...p}),{signal:ctl.signal});if(!r.ok)throw 0;
+      return (await r.json()).map(s=>[s.clickcount||0,fromApi(s,https)]).filter(([,o])=>o&&(!all||nw.every(w=>hay(o).includes(w))))}finally{clearTimeout(to);signal.removeEventListener('abort',stop)}};
+  let ok=false,got=[];for(const h of [host,...API.filter(x=>x!==host)]){const rs=await Promise.allSettled(qs.map(p=>ask(h,p)));if(signal.aborted)break;
+    got=rs.flatMap(r=>r.value||[]);ok=rs.every(r=>r.status==='fulfilled');if(ok||got.length)break}
+  const ids=new Set(),keys=new Set(),list=[];
+  for(const [,o] of got.sort((a,b)=>b[0]-a[0])){const k=farKey(o);if(ids.has(o.id)||keys.has(k))continue;ids.add(o.id);keys.add(k);list.push({...o,orig:o.name})}
+  return{ok,list}}
 function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.filter(([v])=>norm(valLabel(f,v)).includes(term)):vs;
   if(!term){const o={...pick};delete o[f];if(f==='country')delete o.region;results.append(valRow(f,null,`Any ${FNAME[f].toLowerCase()}`,selCount(o),!cur.length))}
   sec(term?(list.length?`${list.length.toLocaleString()} ${list.length===1?'match':'matches'}`:'No matches'):`${vs.length.toLocaleString()} ${FPLURAL[f]} · ${cur.length?cur.length+' selected · ':''}pick any`);
@@ -1818,12 +1849,17 @@ async function openShared(){const ps=new URLSearchParams(location.search);if(!ps
   if(shown){if(!own&&intro){intro.to(shown.x,shown.y,Math.max(intro.k,6));setTuned(shown);rebuildBand()}else if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
+const placed=(o,rank)=>({...o,orig:o.orig||o.name,rank,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});
+/* put stations from outside this device's list on the map. one that was only standing in from My stations gets its details */
+function addStations(l){const at=new Map(allStations.map(s=>[s.id,s]));let add=0;
+  for(const o of l){const s=at.get(o.id);if(s&&!s.thin)continue;if(s)Object.assign(s,o,{orig:o.orig||o.name,thin:false});else{const n=placed(o,allStations.length);allStations.push(n);at.set(o.id,n)}add++}
+  if(add){applyCustom();if(tuned)refreshMeta()}}
 /* stations this device didn't load, looked up by id in one request per hundred */
-async function fetchStations(ids){const miss=[...new Set(ids)].filter(id=>!byId.get(id));let add=0;
+async function fetchStations(ids){const miss=[...new Set(ids)].filter(id=>{const s=byId.get(id);return !s||s.thin}),got=[];
   if(!sample)for(let i=0;i<miss.length;i+=100){const part=miss.slice(i,i+100);
     for(const h of [host,...API.filter(x=>x!==host)]){try{const r=await fetch(h+'/json/stations/byuuid?uuids='+part.map(encodeURIComponent).join(','));if(!r.ok)continue;
-      for(const s of await r.json()){const o=fromApi(s,location.protocol==='https:');if(o&&!byId.get(o.id)&&!allStations.some(z=>z.id===o.id)){allStations.push({...o,orig:o.name,rank:allStations.length,x:(o.lon+180)/360*BW,y:(90-o.lat)/180*BH});add++}}break}catch(e){}}}
-  if(add)applyCustom();return ids.map(id=>byId.get(id)).filter(Boolean)}
+      for(const s of await r.json()){const o=fromApi(s,location.protocol==='https:');if(o)got.push(o)}break}catch(e){}}}
+  addStations(got);return ids.map(id=>byId.get(id)).filter(Boolean)}
 /* sync: My stations, saved filters, custom names and hidden items packed into one private link. it rides after the #, so it never reaches a server or analytics. opening it merges, never overwrites.
    stations travel as ids only, so the link stays short enough for a QR code; the other device looks them up */
 const b64u={enc:b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
@@ -2026,10 +2062,12 @@ function useStations(arr,label){
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
     if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
-  allStations=arr.map((s,i)=>({...s,orig:s.name,rank:i,x:(s.lon+180)/360*BW,y:(90-s.lat)/180*BH}));
+  allStations=arr.map(placed);
+  if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
+    for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',tags:[],langs:[],thin:true})}
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
-  if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0))}
+  if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0));setTimeout(()=>fetchStations(saved.map(z=>z.id)),5000)}
 }
 /* one Radio Browser station as Welle keeps it, or null when it can't be on the map or won't play here */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
