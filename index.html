@@ -359,6 +359,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 /* the mini player: on phones the sheet covers the radio, so what's playing floats above the dock: its name (tap for the radio) and play/pause */
 .mini{flex:none;height:0;position:relative;z-index:1}
 .spage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding-top:inherit;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.1);pointer-events:none} /* the screen a back swipe slides away (pageOpen) */
+.tlay{position:absolute;overflow:hidden;pointer-events:none}.tlay>div{position:relative} /* the tab a sideways swipe slides away (tabOpen) */
+.sheet.tabbing{overflow:hidden}.sheet.tabbing .results{overflow-x:hidden}
 .sheet.paging{overflow:hidden}.sheet.paging .mini{z-index:3}
 .mini[hidden],.sheet:has(#q:focus) .mini{display:none}
 .mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:2px;padding:0 10px 0 6px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
@@ -1149,15 +1151,18 @@ function closeSheet(via){endGhosts();if(searching){searching=false;sheet.classLi
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser.
-   one level in (a settings screen, a facet's list), swipe right to go back: the screen follows the finger, as on the back arrow */
+   one level in (a settings screen, a facet's list), swipe right to go back: the screen follows the finger, as on the back arrow.
+   on the first screen, swipe left or right over the list for the next or previous tab */
 let sw=null;
-sheet.addEventListener('touchstart',e=>{sw=null;if(e.touches.length>1||e.target.closest('input,.menu,.ftabs'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,ly:t.clientY,lt:performance.now(),top:!side.matches&&(!!e.target.closest('.shead')||results.scrollTop<=0)}},{passive:true});
+sheet.addEventListener('touchstart',e=>{sw=null;if(e.touches.length>1||e.target.closest('input,.menu,.ftabs'))return;const t=e.touches[0];sw={x:t.clientX,y:t.clientY,on:0,v:0,lx:t.clientX,ly:t.clientY,lt:performance.now(),list:!!e.target.closest('.results'),top:!side.matches&&(!!e.target.closest('.shead')||results.scrollTop<=0)}},{passive:true});
 sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
   if(!sw.on){if(Math.hypot(dx,dy)<10)return;
     if(nav.length>1&&!searching&&dx>0&&dx>Math.abs(dy)*1.3)sw.on=2;
+    else if(sw.list&&e.cancelable&&Math.abs(dx)>Math.abs(dy)*1.3&&tabOpen(dx<0?1:-1))sw.on=3;
     else if(sw.top&&dy>0&&dy>=Math.abs(dx)*1.3)sw.on=1;else{sw=null;return}}
   e.preventDefault();const n=performance.now(),dt=Math.max(1,n-sw.lt);
   if(sw.on===2){if(!pg)pageOpen();sw.v=(t.clientX-sw.lx)/dt;sw.lx=t.clientX;sw.lt=n;pageX(Math.max(0,dx));return}
+  if(sw.on===3){sw.v=(t.clientX-sw.lx)/dt;sw.lx=t.clientX;sw.lt=n;tabX(dx);return}
   sw.v=(t.clientY-sw.ly)/dt;sw.ly=t.clientY;sw.lt=n;
   placeSheet(1-Math.max(0,dy)/sheet.offsetHeight,false)},{passive:false});
 /* a back swipe moves the whole screen, header and all, as on iOS: the screen itself slides right over the screen behind,
@@ -1176,8 +1181,33 @@ function pageEnd(go){if(!pg)return;const p=pg,done=()=>{p.lay.remove();sheet.cla
   else{nav.push(p.cur);renderResults();results.scrollTop=p.cur.st||0} // draw it again underneath before the moved one slides back over it
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
   pg=p;pageX(go?p.w:0,go?240:220);pg=null;setTimeout(done,go?240:220)}
+/* a sideways swipe over the list turns to the next tab: its list, drawn for real, comes in beside the one leaving, under a row of tabs that stays put.
+   the underline moves once letting go would change tab */
+let tp=null,tdone=null;
+const tabRow=()=>results.querySelector('.ftabs'),tabPane=()=>results.querySelector('.tpane');
+function tabSwap(set,st){const box=tabRow(),kids=[...results.children].filter(e=>e!==box),y=kids.length?kids[0].getBoundingClientRect().top:0,pad=getComputedStyle(results).paddingLeft; // what's on screen moves to a layer of its own, then the list is drawn again
+  for(const e of kids)e.style.transform='';const lay=el('div','tlay'),inn=el('div');lay.setAttribute('aria-hidden','true');inn.append(...kids);lay.append(inn);results.after(lay); // moved, not copied, as in pageOpen
+  set();renderResults();const nb=tabRow(),pane=el('div','tpane');pane.append(...[...results.children].filter(e=>e!==nb));results.append(pane);results.scrollTop=st;
+  const S=sheet.getBoundingClientRect(),R=results.getBoundingClientRect(),top=nb.getBoundingClientRect().bottom;
+  lay.style.cssText=`left:${R.left-S.left}px;top:${top-S.top}px;width:${R.width}px;height:${Math.max(0,R.bottom-top)}px`;inn.style.cssText=`top:${y-top}px;padding:0 ${pad}`;return lay}
+function tabOpen(dir){if(nav.length>1||searching||pg)return false;const box=tabRow(),a=box&&box.querySelector('.on'),to=a&&(dir>0?a.nextElementSibling:a.previousElementSibling);if(!to)return false;
+  if(tdone)tdone();const all=[...box.children];tp={dir,x:0,w:results.offsetWidth||1,seg,ftab,st:results.scrollTop,i:all.indexOf(a),j:all.indexOf(to),ev:to._ev};
+  sheet.classList.add('tabbing');tp.lay=tabSwap(to._set,0);tabX(0);return true}
+function tabMark(i){const box=tabRow();if(!box||box.children[i].classList.contains('on'))return;[...box.children].forEach((b,n)=>b.classList.toggle('on',n===i));tabReveal(box,true)}
+function tabX(x){const p=tp;if(!p)return;p.x=x=p.dir>0?Math.max(-p.w,Math.min(0,x)):Math.min(p.w,Math.max(0,x));
+  p.lay.style.transform=`translateX(${x}px)`;const n=tabPane();if(n)n.style.transform=`translateX(${x+p.dir*p.w}px)`;tabMark(Math.abs(x)>p.w*.35?p.j:p.i)}
+function tabEnd(v){const p=tp;if(!p)return;const f=-v*p.dir,go=f>.4||(f>-.4&&Math.abs(p.x)>p.w*.35); // f: the flick, forward or back
+  let from=p.x+p.dir*p.w,out=-p.dir*p.w;
+  if(go){tabMark(p.j);sfx.click();track(p.ev[0],{...p.ev[1],via:'swipe'})}
+  else{const l=p.lay;p.lay=tabSwap(()=>{seg=p.seg;ftab=p.ftab},p.st);l.remove();p.lay.style.transform=`translateX(${from}px)`;out=-out;from=p.x} // the tab you were on is drawn again, and the other one leaves
+  tp=null;if(seg!=='mine')endGhosts();
+  const n=tabPane(),t=setTimeout(()=>tdone&&tdone(),240);tdone=()=>{clearTimeout(t);tdone=null;p.lay.remove();sheet.classList.remove('tabbing');if(n){n.style.transition='';n.style.transform=''}};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){tdone();return}
+  if(n)n.style.transform=`translateX(${from}px)`;sheet.offsetWidth;
+  for(const e of [p.lay,n])if(e)e.style.transition='transform 240ms cubic-bezier(.2,.8,.2,1)';p.lay.style.transform=`translateX(${out}px)`;if(n)n.style.transform='translateX(0)'}
 const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const {on,v}=sw;sw=null;
   if(on===2){if(!pg)return;const x=parseFloat(pg.lay.style.transform.slice(11))||0;pageEnd(v>.4||(v>-.4&&x>pg.w*.35));return}
+  if(on===3)return tabEnd(v);
   (v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
 sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
 pull.addEventListener('click',()=>sheetOpen&&nav[0].v!=='settings'?closeSheet():openSheet());
@@ -1376,18 +1406,20 @@ const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><cir
   region:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   mine:'<path d="M7 8l10-5"/><rect x="3" y="8" width="18" height="13" rx="2.5"/><circle cx="15.5" cy="14.5" r="3"/><path d="M6.5 12.5h3M6.5 16.5h3"/>',popular:'<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
+function tabReveal(box,smooth){const a=box.querySelector('.on');if(!a)return;const l=a.getBoundingClientRect().left-box.getBoundingClientRect().left,r=l+a.offsetWidth,d=l<16?l-16:r>box.clientWidth-32?r-box.clientWidth+32:0;
+  if(d)box.scrollBy({left:d,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
 function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist');box.setAttribute('aria-label','Show');
-  const tab=(k,label,on,badge,mute,go)=>{const b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
+  const tab=(k,label,on,badge,mute,set,ev)=>{const b=el('button','ftab'+(on?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',on?'true':'false');
     b.innerHTML='<span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true">'+FICO[k]+'</svg></span>';if(badge)b.firstChild.append(el('em',mute?'m':null,badge>99?'99+':badge));b.append(el('span',null,label));
-    b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();go();renderResults();results.scrollTop=0};box.append(b);return b};
-  const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k;track('tab_select',{tab:k})})};
+    b._set=set;b._ev=ev; // a swipe between tabs uses them too (tabOpen)
+    b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();set();track(...ev);renderResults();results.scrollTop=0};box.append(b);return b};
+  const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k},['tab_select',{tab:k}])};
   list('mine');
-  for(const [f,label] of fs){const n=arr(pick[f]).length,b=tab(f,label,seg==='all'&&f===ftab,n,false,()=>{seg='all';ftab=f;track('facet_open',{facet:f})});if(n)b.setAttribute('aria-label',`${label}: ${facetLabel(f,pick[f])}`)}
+  for(const [f,label] of fs){const n=arr(pick[f]).length,b=tab(f,label,seg==='all'&&f===ftab,n,false,()=>{seg='all';ftab=f},['facet_open',{facet:f}]);if(n)b.setAttribute('aria-label',`${label}: ${facetLabel(f,pick[f])}`)}
   for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off')list(k);
   box.addEventListener('scroll',()=>{ftabX=box.scrollLeft},{passive:true});
   box.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&box.scrollWidth>box.clientWidth){e.preventDefault();box.scrollLeft+=e.deltaY}},{passive:false}); // a mouse wheel scrolls the row sideways
-  requestAnimationFrame(()=>{box.scrollLeft=ftabX;const a=box.querySelector('.on');if(!a)return;const l=a.getBoundingClientRect().left-box.getBoundingClientRect().left,r=l+a.offsetWidth;
-    if(l<16)box.scrollLeft+=l-16;else if(r>box.clientWidth-32)box.scrollLeft+=r-box.clientWidth+32;ftabX=box.scrollLeft});
+  requestAnimationFrame(()=>{box.scrollLeft=ftabX;tabReveal(box);ftabX=box.scrollLeft});
   return box}
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
@@ -1579,7 +1611,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
-function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';renderHead();
+function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole sheet to the search; Cancel, Esc or leaving it empty gives it back */

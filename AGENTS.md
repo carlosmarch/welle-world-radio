@@ -118,6 +118,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
 | **Sheet** (phones) | — | Swipe down from the header, or from the list at its top, to close; it follows the finger | — | `Esc` |
+| **Sheet, its tabs** (`.ftabs`) | Show that tab | Swipe left or right over the list (touch) for the next or previous tab: the two lists follow the finger side by side under the row, which stays put; the underline moves once letting go would change tab, a flick or a release past a third does, and the first and last tabs stop there (`tabOpen()`, `tabX()`, `tabEnd()`, `.tlay`) | — | `Tab` then `Enter` |
 | **Sheet, one level in** (a Settings screen, a facet's list) | Back arrow | Swipe right to go back, as on iOS: the whole screen, header included, follows the finger over the screen behind, which comes in from a little to the left; a flick or a release past a third goes back (`pageOpen()`, `pageX()`, `pageEnd()`, `.spage`) | — | `Esc` |
 | **Mini player** (`#mini`, sheet on phones) | The name closes the sheet back to the radio; ⊕ saves; the button plays or pauses | — | — | `S`, `space` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
