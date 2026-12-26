@@ -2060,13 +2060,20 @@ function useStations(arr,label){
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
     if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
-  allStations=arr.map(placed);
+  allStations=arr.filter(s=>sample||!creed(s.name,(s.tags||[]).join())).map((s,i)=>placed({...s,tags:secular(s.tags||[])},i)); // a list kept from before still holds the ones left out since
   if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
     for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',langs:[],thin:true})}
   applyCustom();
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
   if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0));setTimeout(()=>fetchStations(saved.map(z=>z.id)),5000)}
 }
+/* christian stations are left out of Welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel. one you saved yourself stays in My stations */
+const CREED=/ (?:christ|christian(?!sand|sund|shavn)\w*|christlich\w*|chretien\w*|kristiligt?|kristen|cristian[ao]s?|cristao?|cristaos|crestin\w*|catholi\w+|catoli\w+|cattolic\w+|katholi\w+|katoli\w+|worship|evangeli\w+|iglesia|igreja|eglise|chiesa|kirkkoradio|jesus (?:is|christ|alive|radio)|(?:de|con) jesus|jesucristo\w*|yeshua|cristo rey|bible|ebible|biblias?|biblica|adventist\w*|baptist\w*|pentecost\w*|maranatha|radio mar(?:ia|yja)|maria radio|sancta maria|vatican\w*|ewtn|bbn|k ?love|air ?1|ortodox\w*|orthodox church|ancient faith|adoracion|alabanza|louvor|praise|православ\w*|христиан\S*|bendicion|true life in god|god s blessing|sermonaudio|hour of prayer|voice of zion|adora a dios|radio (?:mater|kolbe|trinitas|fe angola|notre dame)|villa immacolata|hope fm kenya|cielos abiertos|good news today|良友\S*) /u,
+  SECULAR=/ (?:blues|rock|country|bluegrass|swing|folk|jazz|pop|rnb|r b|soul|funk|reggae|hits|oldies|dance|hip hop|afrobeats?|news|sertanejo|classical) /;
+const flat=t=>' '+norm(t).replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+function creed(name,tags){const n=flat(name),t=flat(tags);if(/ (?:islam\w*|quran|jewish|torah|hebrew) /.test(t+n))return false;if(CREED.test(n)||/ gospel /.test(n))return true;
+  if(/ (?:christmas|xmas|weihnacht\w*|navidad) /.test(n)||/ community access /.test(t))return false;return CREED.test(t)||/ orthodox /.test(t)||/ gospel /.test(t)&&!SECULAR.test(t)}
+const secular=l=>l.filter(t=>!CREED.test(flat(t))); // the ones that stay don't bring the tag back as a filter
 /* a third of the stations come without tags, so no filter ever finds them. many say what they play in their name: read it there, and only there. each word earned its place by matching the tags of stations that have both. the most telling come first, and four are enough */
 const TELL=[['smooth jazz','smooth jazz'],['jazz','jazz\\w*'],['blues','blues'],['soul','soul'],['funk','funk|funky'],['bossa nova','bossa|bossanova'],
   ['classical','classical|clasical|classica|clasica|klassi[kc]\\w*|klasik\\w*|baro[cq]\\w+|mozart|opera|symphon\\w*|orchestr?a|bach|chopin|beethoven|classic fm'],['piano','piano'],
@@ -2074,17 +2081,17 @@ const TELL=[['smooth jazz','smooth jazz'],['jazz','jazz\\w*'],['blues','blues'],
   ['deep house','deep house'],['house','house'],['techno','techno'],['hardstyle','hardstyle'],['trance','\\w*trance'],['drum and bass','drum (?:and |n )?bass|dnb'],['disco','disco|italodisco'],['dance','dance|eurodance|dancefloor'],['electronic','electronic\\w*|electro|elektro|edm'],
   ['hip hop','hip ?hop|rap|skyrock'],['reggaeton','reggaeton|regueton|perreo'],['reggae','reggae|dub'],['salsa','salsa'],['cumbia','cumbias?'],['bachata','bachata'],['merengue','merengue'],['vallenato','vallenatos?'],['tango','tango'],['samba','samba|pagode'],['sertanejo','sertanej\\w+'],['forro','forro'],['flamenco','flamenco'],['ranchera','rancheras?'],['latin','latin|latino|latina|tropical'],
   ['country','country'],['folk','folk|folklor\\w*|narodn\\w*'],['schlager','schlager\\w*'],['manele','manele'],['bollywood','bollywood'],['anime','anime'],['soundtrack','soundtracks?'],['lofi','lo ?fi'],['lounge','lounge'],['ambient','ambient'],['instrumental','instrumentals?'],
-  ['christmas','christmas(?! island)|xmas|weihnacht\\w*|navidad'],['gospel','gospel'],['christian','christian|cristian[ao]|catholic|catolic[ao]|iglesia|evangel\\w*|jesus|cristo|biblia|bible|worship|radio maria|adventist\\w*|bbn'],['islam','quran|qur an|koran|coran|islam\\w*|القرا\\S*'],['religious','kirtan|gurbani|bhakti|devotional|gurdwara'],
+  ['christmas','christmas(?! island)|xmas|weihnacht\\w*|navidad'],['islam','quran|qur an|koran|coran|islam\\w*|القرا\\S*'],['religious','kirtan|gurbani|bhakti|devotional|gurdwara'],
   ['sports','sports?|deportes|deportiv\\w+|futbol|football|esportes?|espn'],['news','news|noticias|nachrichten|novosti|новости|notizie'],['talk','talk'],['comedy','comedy|humor'],['kids','kids|kinder\\w*|children\\w*|infantil'],['culture','cultura|culture|kultur\\w*'],['university','universi\\w+|college|campus'],['community radio','community radio|comunitaria'],
   ['sleep','sleep'],['meditation','meditation|yoga'],['relax','relax\\w*'],['chill','chill|chillout'],['romantic','romantic\\w*|baladas?|love songs?'],['workout','workout|fitness'],['party','party'],
   ...[5,6,7,8,9].map(d=>[`19${d}0s`,`(?:19)?${d}0 ?s|${d}0er|(?:anos|annees|anni|lata) ${d}0`]),['2000s','2000 ?s|2000er|00s'],['oldies','oldies?|goldies|evergreens?|old time|recuerdo|nostalg\\w+|gold|clasicos|retro'],
   ['pop','k ?pop|j ?pop|pop'],['hits','hits?|hitradio|hitz|exitos|sucessos|top 40|charts?|хиты?']].map(([t,p])=>[t,new RegExp(' (?:'+p+') ')]);
-function tell(name){const n=' '+norm(name).replace(/[^\p{L}\p{N}]+/gu,' ').replace(/little rock|round rock|good news/g,'')+' ',out=[];for(const [t,x] of TELL){if(x.test(n)&&out.push(t)>3)break}return out}
+function tell(name){const n=flat(name).replace(/little rock|round rock|good news/g,''),out=[];for(const [t,x] of TELL){if(x.test(n)&&out.push(t)>3)break}return out}
 /* one Radio Browser station as Welle keeps it, or null when it won't play here. without coordinates it's marked approx: settle() finds it a place */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
   const at=s.geo_lat!=null&&s.geo_long!=null&&isFinite(lat)&&isFinite(lon)&&(lat!==0||lon!==0);if(!url||s.hls===1)return null;if(https&&!url.startsWith('https:'))return null;
-  const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
-  const tags=(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6);
+  const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name||creed(name,s.tags))return null;
+  const tags=secular((s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean)).slice(0,6);
   return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',...(tags.length?{tags}:{tags:tell(name),told:true})}}
 /* many popular stations have no coordinates. each settles near a place that already has a station, in its state when we know a few there, otherwise in its country: a disc round the middle would draw a blob on the map. its id picks the place, so it's the same every time, and one placed before stays where it was. no country, no place */
 function settle(l,base){let by=null;const key=(c,st)=>c+'|'+norm(st).trim();
