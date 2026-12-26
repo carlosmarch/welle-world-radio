@@ -1401,9 +1401,8 @@ function vSearch(term){ // one search box finds filter values and stations
   if(!sample&&term.length>1)vFar(term,out,shown,go,h)}
 /* the rest of Radio Browser: this device holds only the most played, so a search also asks the whole catalogue and adds what it finds below. a station found there joins the map once you pick it */
 const farHits=new Map();let farT=0,farC=null,farOn='',farFill=null; // what each search found, for this visit; farOn: the search under way
-const farKey=s=>norm(s.orig||s.name)+'|'+s.lat.toFixed(1)+s.lon.toFixed(1);
 function vFar(term,out,shown,go,h){const st=el('div','sec','Searching all of Radio Browser…'),box=el('div');st.setAttribute('role','status');results.append(st,box);if(!out.length)h.hidden=true;
-  const fill=(hits,err)=>{if(!st.isConnected)return;const no=new Set([...out.map(s=>s.id),...hidden.map(x=>x.id)]),keys=new Set(out.map(farKey)),more=(hits||[]).filter(s=>!no.has(s.id)&&!keys.has(farKey(s))).slice(0,100);
+  const fill=(hits,err)=>{if(!st.isConnected)return;const no=new Set([...out.map(s=>s.id),...hidden.map(x=>x.id)]),keys=new Set(out.flatMap(s=>[twin(s),namesake(s)])),more=(hits||[]).filter(s=>!no.has(s.id)&&!keys.has(twin(s))).slice(0,100);
     st.textContent=more.length?`More stations · ${more.length>=100?'100+':more.length}`:err?'Couldn’t search all of Radio Browser. Try again in a moment':out.length?'':'No stations match';st.hidden=!st.textContent;
     for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(row(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}};
   if(farHits.has(term)){fill(farHits.get(term));return}
@@ -1420,12 +1419,11 @@ async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),t
     if(rest)qs.push({...cc,name:rest},{...cc,tag:rest});else qs.push(cc)}
   else if(ws.length>1)qs.push({name:ws.filter(w=>!/^(radio|r[aá]dio|fm|am|the)$/i.test(w)).sort((a,b)=>b.length-a.length)[0]||raw,limit:300,all:true});
   const ask=async(h,{all,...p})=>{const ctl=new AbortController(),stop=()=>ctl.abort(),to=setTimeout(stop,8000);signal.addEventListener('abort',stop);
-    try{const r=await fetch(h+'/json/stations/search?'+new URLSearchParams({has_geo_info:true,hidebroken:true,order:'clickcount',reverse:true,limit:100,...p}),{signal:ctl.signal});if(!r.ok)throw 0;
-      return (await r.json()).map(s=>[s.clickcount||0,fromApi(s,https)]).filter(([,o])=>o&&(!all||nw.every(w=>hay(o).includes(w))))}finally{clearTimeout(to);signal.removeEventListener('abort',stop)}};
+    try{const r=await fetch(h+'/json/stations/search?'+new URLSearchParams({hidebroken:true,order:'clickcount',reverse:true,limit:100,...p}),{signal:ctl.signal});if(!r.ok)throw 0;
+      return (await r.json()).map(s=>fromApi(s,https)).filter(o=>o&&(!all||nw.every(w=>hay(o).includes(w))))}finally{clearTimeout(to);signal.removeEventListener('abort',stop)}};
   let ok=false,got=[];for(const h of [host,...API.filter(x=>x!==host)]){const rs=await Promise.allSettled(qs.map(p=>ask(h,p)));if(signal.aborted)break;
     got=rs.flatMap(r=>r.value||[]);ok=rs.every(r=>r.status==='fulfilled');if(ok||got.length)break}
-  const ids=new Set(),keys=new Set(),list=[];
-  for(const [,o] of got.sort((a,b)=>b[0]-a[0])){const k=farKey(o);if(ids.has(o.id)||keys.has(k))continue;ids.add(o.id);keys.add(k);list.push({...o,orig:o.name})}
+  const list=uniq(settle(got,allStations)).map(o=>({...o,orig:o.name}));
   return{ok,list}}
 function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.filter(([v])=>norm(valLabel(f,v)).includes(term)):vs;
   if(!term){const o={...pick};delete o[f];if(f==='country')delete o.region;results.append(valRow(f,null,`Any ${FNAME[f].toLowerCase()}`,selCount(o),!cur.length))}
@@ -1549,7 +1547,7 @@ function locate(quiet){if(geoSt==='off'||geoSt==='asking')return;geoSt='asking';
   navigator.geolocation.getCurrentPosition(p=>{const{latitude:la,longitude:lo}=p.coords;here={x:(lo+180)/360*BW,y:(90-la)/180*BH};geoSt='on';if(!quiet)track('location_use',{granted:true});renderResults()},
     e=>{geoSt=e.code===1?'denied':'ask';if(!quiet){track('location_use',{granted:false});toast(e.code===1?'Location is off for Welle · Nearby still lists stations near this one':'Couldn’t find your location · try again')}renderResults()},{maximumAge:6e5,timeout:12e3})}
 function nearPool(at){const c=at||tuned||viewCenter(),cl=Math.cos(((90-c.y/BH*180)*Math.PI)/180)||1;
-  return stations.map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
+  return stations.filter(s=>!s.approx).map(s=>{const dx=(s.x-c.x)*cl,dy=s.y-c.y;return[dx*dx+dy*dy,s]}).sort((a,b)=>a[0]-b[0]).slice(0,100).map(a=>a[1])}
 function surprise(){const pool=scope&&scope.list.length?scope.list:stations.slice(0,1500);if(!pool.length)return;track('surprise_me',{filtered:!!scope});via='random';let s; // tuned to a filter: pick from it, else from the most played
   do s=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&tuned&&s.id===tuned.id);
   closeSheet();haltMotion();powerUp();
@@ -1814,7 +1812,7 @@ function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.
   for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
 function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP(s)});try{getSelection().removeAllRanges()}catch(e){}const mine=saved.some(z=>z.id===s.id);
-  showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country].filter(Boolean).join(' · '));
+  showMenu(s.name,[s.state&&s.state!==s.country?s.state:'',s.country,s.approx?'approximate place':''].filter(Boolean).join(' · '));
   const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave(s)},'',mine);
   item('Share',()=>{closeMenu();share(s,s===tuned?tunedPick():null)},'','share');
@@ -1859,7 +1857,7 @@ async function fetchStations(ids){const miss=[...new Set(ids)].filter(id=>{const
   if(!sample)for(let i=0;i<miss.length;i+=100){const part=miss.slice(i,i+100);
     for(const h of [host,...API.filter(x=>x!==host)]){try{const r=await fetch(h+'/json/stations/byuuid?uuids='+part.map(encodeURIComponent).join(','));if(!r.ok)continue;
       for(const s of await r.json()){const o=fromApi(s,location.protocol==='https:');if(o)got.push(o)}break}catch(e){}}}
-  addStations(got);return ids.map(id=>byId.get(id)).filter(Boolean)}
+  addStations(settle(got,allStations));return ids.map(id=>byId.get(id)).filter(Boolean)}
 /* sync: My stations, saved filters, custom names and hidden items packed into one private link. it rides after the #, so it never reaches a server or analytics. opening it merges, never overwrites.
    stations travel as ids only, so the link stays short enough for a QR code; the other device looks them up */
 const b64u={enc:b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
@@ -2069,29 +2067,42 @@ function useStations(arr,label){
   $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
   if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0));setTimeout(()=>fetchStations(saved.map(z=>z.id)),5000)}
 }
-/* one Radio Browser station as Welle keeps it, or null when it can't be on the map or won't play here */
+/* one Radio Browser station as Welle keeps it, or null when it won't play here. without coordinates it's marked approx: settle() finds it a place */
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
-  if(!url||s.hls===1||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))return null;if(https&&!url.startsWith('https:'))return null;
+  const at=s.geo_lat!=null&&s.geo_long!=null&&isFinite(lat)&&isFinite(lon)&&(lat!==0||lon!==0);if(!url||s.hls===1)return null;if(https&&!url.startsWith('https:'))return null;
   const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name)return null;
-  return {id:s.stationuuid,name,url,lat,lon,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
-/* the station list stays on the device (Cache Storage, not localStorage: it's a few megabytes). a return visit starts from it at once and fetches a fresh copy in the background for next time; missing or older than a week, it waits for the network as before, and still falls back to it when the network fails */
-const SKEY='stations-v1',SAGE=7*864e5,nst0=a=>a.length.toLocaleString()+' stations';
+  return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',tags:(s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean).slice(0,6)}}
+/* many popular stations have no coordinates. each settles near a place that already has a station, in its state when we know a few there, otherwise in its country: a disc round the middle would draw a blob on the map. its id picks the place, so it's the same every time, and one placed before stays where it was. no country, no place */
+function settle(l,base){let by=null;const key=(c,st)=>c+'|'+norm(st).trim();
+  const index=()=>{by=new Map();for(const s of base)if(!s.approx&&s.country)for(const k of new Set([key(s.country,''),key(s.country,s.state)])){let a=by.get(k);if(!a)by.set(k,a=new Map());const p=s.lat.toFixed(1)+','+s.lon.toFixed(1);if(!a.has(p))a.set(p,s)} // each place once: a city full of stations doesn't draw them all in
+    for(const [k,a] of by)by.set(k,[...a.values()])};
+  return l.map(s=>{if(!s.approx||isFinite(s.lat))return s;const was=byId.get(s.id);if(was&&isFinite(was.lat))return{...s,lat:was.lat,lon:was.lon};if(!s.country)return null;if(!by)index();
+    const st=s.state&&by.get(key(s.country,s.state)),a=st&&st.length>2?st:by.get(key(s.country,''));if(!a)return null;
+    const n=i=>parseInt(s.id.replace(/-/g,'').slice(i,i+6),16)/2**24||0,c=a[n(0)*a.length|0],t=n(6)*2*Math.PI,q=.5*n(20);
+    return{...s,lat:c.lat+q*Math.sin(t),lon:c.lon+q*Math.cos(t)/Math.max(.2,Math.cos(c.lat*Math.PI/180))}}).filter(Boolean)}
+/* one entry per station, most played first. the same name in the same spot is a repeat, and so is one without a place when its country already has that name */
+const twin=s=>norm(s.orig||s.name)+'|'+(s.approx?s.country:s.lat.toFixed(1)+s.lon.toFixed(1)),namesake=s=>norm(s.orig||s.name)+'|'+s.country;
+function uniq(l,seen=new Set()){const out=[];for(const ap of [false,true])for(const s of l){if(!!s.approx!==ap||seen.has(s.id)||seen.has(twin(s)))continue;seen.add(s.id).add(twin(s)).add(namesake(s));out.push(s)}return out.sort((a,b)=>b.clicks-a.clicks)}
+/* the station list stays on the device (Cache Storage, not localStorage: it's a few megabytes). a return visit starts from it at once and, once a day, fetches a fresh copy in the background for next time; missing or older than a week, it waits for the network as before, and still falls back to it when the network fails */
+const SKEY='stations-v1',SAGE=7*864e5,FRESH=864e5,nst0=a=>a.length.toLocaleString()+' stations';
 async function keptStations(){try{const r=await(await caches.open('welle')).match(SKEY);const k=r&&await r.json();return k&&Array.isArray(k.list)&&k.list.length?k:null}catch(e){return null}}
-async function keepStations(list){try{await(await caches.open('welle')).put(SKEY,new Response(JSON.stringify({t:Date.now(),list}),{headers:{'content-type':'application/json'}}))}catch(e){}}
-async function fetchAll(){const q='/json/stations/search?has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=8000',https=location.protocol==='https:';
-  for(const h of d3.shuffle(API.slice())){
-    try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch(h+q,{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const j=await r.json();host=h;
-      const seen=new Set(),out=[];
-      for(const s of j){const o=fromApi(s,https);if(!o)continue;
-        const key=o.name.toLowerCase()+'|'+o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(key))continue;seen.add(key);out.push(o)}
-      if(out.length)return{out,h:h.replace(/^https?:\/\//,'')}}
-    catch(e){}}
+async function keepStations(list,all){ // all: with the stations that have no coordinates
+  try{await(await caches.open('welle')).put(SKEY,new Response(JSON.stringify({t:Date.now(),all,list}),{headers:{'content-type':'application/json'}}))}catch(e){}}
+async function fetchList(geo,limit,wait){const q=`/json/stations/search?has_geo_info=${geo}&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`,https=location.protocol==='https:';
+  for(const h of d3.shuffle(API.slice())){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),wait);
+    try{const r=await fetch(h+q,{signal:ctl.signal});if(!r.ok)continue;const j=await r.json();host=h;
+      const out=j.map(s=>fromApi(s,https)).filter(s=>s&&!s.approx===geo);if(out.length)return{out:geo?uniq(out):out,h:h.replace(/^https?:\/\//,'')}}
+    catch(e){}finally{clearTimeout(to)}}
   return null}
+const fetchAll=()=>fetchList(true,8000,8000);
+/* for next time: the popular stations without coordinates are seven more megabytes, so they never hold up a start */
+async function fetchRest(list){if(!list){const r=await fetchList(true,8000,6e4);if(!r)return;list=r.out}
+  const r=await fetchList(false,6000,6e4);if(r)await keepStations(uniq(list.concat(settle(r.out,list))),true)} // no answer: what's kept stays, and the next visit tries again
 async function loadStations(){
   if(!DEMO){const kept=await keptStations(),age=kept?Date.now()-kept.t:0;
     if(kept&&age<SAGE){track('stations_loaded',{count:kept.list.length,source:'device',age_h:Math.round(age/36e5)});useStations(kept.list,nst0(kept.list));
-      setTimeout(()=>fetchAll().then(r=>r&&keepStations(r.out)),6000);return} // a beat after the entrance, so it doesn't compete with it
-    const r=await fetchAll();if(r){track('stations_loaded',{count:r.out.length,api_host:r.h,source:'network'});keepStations(r.out);useStations(r.out,nst0(r.out));return}
+      if(!kept.all||age>FRESH)setTimeout(()=>fetchRest(),6000);return} // a beat after the entrance, so it doesn't compete with it
+    const r=await fetchAll();if(r){track('stations_loaded',{count:r.out.length,api_host:r.h,source:'network'});keepStations(r.out,false);useStations(r.out,nst0(r.out));setTimeout(()=>fetchRest(r.out),6000);return}
     if(kept){track('stations_loaded',{count:kept.list.length,source:'device',age_h:Math.round(age/36e5)});useStations(kept.list,nst0(kept.list));return} // the network failed: last week's list beats sample stations
   }
   track('stations_load_failed',{demo:!!DEMO});sample=true;try{gtag('set',{station_source:'sample'})}catch(e){} // every later event says the sound was generated, so sample listening never passes for real radio
