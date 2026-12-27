@@ -113,7 +113,6 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pbtn.main{width:60px;height:60px;background:var(--ink);color:var(--bg)}
 .pbtn.main svg{width:26px;height:26px;stroke:none}
-.pbtn.main .pa,.pbtn.main.playing .pl{display:none}.pbtn.main.playing .pa{display:block}
 .pbtn.lock{position:absolute;right:0;top:6px}
 .pbtn.rand{position:absolute;left:0;top:6px}
 .pbtn.lock svg,.pbtn.rand svg{fill:none}
@@ -158,7 +157,14 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .qplay{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--ink);color:var(--bg);transition:opacity .15s}
 .qplay:active{transform:scale(.95)}
 .qplay svg{width:20px;height:20px;fill:currentColor}
-.qplay .pa,.qplay.playing .pl{display:none}.qplay.playing .pa{display:block}
+/* play and pause turn into each other: one shrinks away on a quarter turn as the other grows in; pressed, the button gives and springs back */
+.qplay path,.pbtn.main path{transform-origin:12px 12px;transition:opacity .15s,transform .34s cubic-bezier(.2,.8,.2,1.4)}
+.qplay .pa,.pbtn.main .pa{opacity:0;transform:rotate(-90deg) scale(.3)}
+.qplay.playing .pl,.pbtn.main.playing .pl{opacity:0;transform:rotate(90deg) scale(.3)}
+.qplay.playing .pa,.pbtn.main.playing .pa{opacity:1;transform:none}
+.qplay.pop,.pbtn.main.pop{animation:playPop .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes playPop{0%{transform:scale(.88)}50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.qplay path,.pbtn.main path{transition:opacity .15s}.qplay .pa,.qplay.playing .pl,.pbtn.main .pa,.pbtn.main.playing .pl{transform:none}.qplay.pop,.pbtn.main.pop{animation:none}}
 .device .qplay{scale:calc(1 - var(--dp));transform-origin:calc(50% + 50% * var(--dp)) 50%;margin-left:calc(-56px * var(--dp))} /* it shrinks away as the deck comes up, under the finger too, and save slides into its place (44 + the row's gap) */
 .device.anim .qplay{transition:opacity .15s,scale .3s cubic-bezier(.2,.8,.2,1),transform-origin .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
 .device.deckon .qplay{visibility:hidden;pointer-events:none}
@@ -901,7 +907,9 @@ audio.addEventListener('pause',listenHold); // the system can pause us too: a ca
 audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#band,#map'))powerUp()},{capture:true}); // only the instrument wakes the sound: the scale and the map (play buttons do it themselves); opening the filter or settings stays quiet
-function togglePause(){if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
+/* the play buttons give and spring back, whichever way you pressed play */
+function playPop(){for(const b of [$('playBtn'),$('qplay'),$('mplay')]){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.onanimationend=()=>b.classList.remove('pop')}}
+function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
 ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;openMenu()},480)});
@@ -1113,7 +1121,7 @@ function stepTune(d){ // prev/next always change station, locked or not
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 $('mname').onclick=()=>closeSheet('mini');
-playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
+playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){playPop();sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(DC*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
