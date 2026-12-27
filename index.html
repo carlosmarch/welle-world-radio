@@ -1322,6 +1322,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
 function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k],k==='me'&&here||null)} // near you: start on the closest
+function tuneFound(){const {st,label}=found,k='search:'+st.map(s=>s.id).join(',');addRecent(q.value);closeSheet();track('search_tune',{count:st.length,tab:seg});addStations(st.filter(s=>!byId.has(s.id)));setScope('list',k,label)} // everything the search shows
 function tunePick(o,quiet){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet);pickMore(o,quiet)}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
@@ -1424,6 +1425,7 @@ function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist'
   box.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&box.scrollWidth>box.clientWidth){e.preventDefault();box.scrollLeft+=e.deltaY}},{passive:false}); // a mouse wheel scrolls the row sideways
   requestAnimationFrame(()=>{box.scrollLeft=ftabX;tabReveal(box);ftabX=box.scrollLeft});
   return box}
+let found=null; // what the search shows, for the dock's Tune button; null when nothing is typed
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){const on=has(f,v);if(!c&&!on)continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,on,p:i===0?0:1})}
@@ -1431,6 +1433,7 @@ function vSearch(term){ // one search box finds filter values and stations
   if(fm.length){sec('Use in filter');for(const m of fm)if(m.on||top.includes(m))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,m.on,FNAME[m.f]))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
+  found={st:shown,label:sl}; // the catalogue's matches join it as they land
   const go=s=>{addStations(shown);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
   for(const s of out)results.append(row(s,()=>go(s)));
   if(!sample&&term.length>1)vFar(term,out,shown,go,h)}
@@ -1439,7 +1442,8 @@ const farHits=new Map();let farT=0,farC=null,farOn='',farFill=null; // what each
 function vFar(term,out,shown,go,h){const st=el('div','sec','Searching all of Radio Browser…'),box=el('div');st.setAttribute('role','status');results.append(st,box);if(!out.length)h.hidden=true;
   const fill=(hits,err)=>{if(!st.isConnected)return;const no=new Set([...out.map(s=>s.id),...hidden.map(x=>x.id)]),keys=new Set(out.flatMap(s=>[twin(s),namesake(s)])),more=(hits||[]).filter(s=>!no.has(s.id)&&!keys.has(twin(s))).slice(0,100);
     st.textContent=more.length?`More stations · ${more.length>=100?'100+':more.length}`:err?'Couldn’t search all of Radio Browser. Try again in a moment':out.length?'':'No stations match';st.hidden=!st.textContent;
-    for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(row(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}};
+    for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(row(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}
+    if(more.length)renderDock()};
   if(farHits.has(term)){fill(farHits.get(term));return}
   farFill=fill;if(farOn===term)return; // the list was redrawn while the search is out: the answer lands in the new one
   clearTimeout(farT);if(farC)farC.abort();farOn=term;
@@ -1488,6 +1492,7 @@ function vList(k,term){
     if(ghosts.length){const gm=new Map(ghosts.map(g=>[g.z.id,byId.get(g.z.id)||g.z])),sm=new Map(all.map(s=>[s.id,s])),o=new Set(ghostOrder); /* unchecked rows keep their place until you leave */
       all=[...all.filter(s=>!o.has(s.id)),...ghostOrder.map(id=>sm.get(id)||gm.get(id)).filter(Boolean)]}
     const st=all.filter(hit),n=st.filter(s=>saved.some(z=>z.id===s.id)).length;
+    if(term)found={st:st.filter(s=>saved.some(z=>z.id===s.id)),label:`“${q.value.trim()}”`};
     if(sf.length){sec(`Saved filters · ${sf.length}`);sf.forEach(z=>results.append(selRow(z)))}
     if(st.length){sec(`Stations · ${n}`);st.forEach(s=>results.append(srow(s)))}
     if(!sf.length&&!st.length)results.append(el('div','empty',term?'No matches.':'Nothing here yet. Long-press a station’s name (or press S) to add it, or save a filter.'));return}
@@ -1496,6 +1501,7 @@ function vList(k,term){
   const pool=k==='popular'?stations:k==='trending'?trendPool():k==='near'?nearPool():k==='me'?(here?nearPool(here):[]):stations.filter(s=>matchSel(s,pick));
   const out=[];for(const s of pool){if(hit(s)){out.push(s);if(out.length>=100)break}}
   const head={popular:'Most played first',trending:'Rising now',me:'Closest to you',near:tuned?'Closest to this station':'Closest to the map centre',match:(selLabel(pick)||'All stations')+' · most played first'}[k];
+  if(term&&k!=='match')found={st:out,label:`“${q.value.trim()}”`};
   if(k==='me'&&!here)return; // nothing to list until we know where you are
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   const lp=k==='match'?null:listPool(k),lk=lp&&k+':'+lp.map(s=>s.id).join(','),ok=lk&&k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
@@ -1613,6 +1619,9 @@ function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCent
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
+  if(found&&v.v==='home'&&(seg!=='all'||!keys.length||tk===selKey(pick))){const n=found.st.length;dock.hidden=!n;if(!n)return; // a search tunes what it found, unless you're building a filter from it
+    const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='list'&&scope.list.length===n&&found.st.every(s=>scope.ids.has(s.id));go.classList.toggle('tuned',on);
+    go.textContent=`${on?'Tuned ·':'Tune'} ${nst(n)}`;go.onclick=on?()=>closeSheet():()=>{sfx.click();tuneFound()};return}
   if(v.v==='home'&&seg==='mine'){const n=listStations('saved').length;dock.hidden=!n;if(!n)return; // My stations is a bucket too: tune the scale to just them
     const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='saved';go.classList.toggle('tuned',on);
     if(on){go.textContent=`Tuned · ${nst(n)}`;go.onclick=()=>closeSheet()}else{go.textContent=`Tune ${nst(n)}`;go.onclick=()=>{sfx.click();tuneSaved()}}return}
@@ -1629,7 +1638,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
-function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';renderHead();
+function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';found=null;renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole sheet to the search; Cancel, Esc or leaving it empty gives it back */
