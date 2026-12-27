@@ -147,7 +147,13 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
 #meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.inner.held .rrow>button{opacity:0}
+/* while the scale is held the name, save and play sink out of its way; let go and they come back up one after the other, the two buttons with a small pop */
+.inner.held .rrow>button{opacity:0;transform:translateY(12px);transition:opacity .15s,transform .15s}
+.inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:translateY(12px) scale(.5)}
+.inner.resurf .rrow>button{transition:opacity .25s ease var(--bd,.05s),transform .45s cubic-bezier(.2,.8,.2,1) var(--bd,.05s)}
+.inner.resurf .rrow>.sbtn,.inner.resurf .rrow>.qplay{--bd:.12s;transition-timing-function:ease,cubic-bezier(.2,.8,.2,1.4)}
+.inner.resurf .rrow>.qplay{--bd:.19s}
+@media(prefers-reduced-motion:reduce){.inner.held .rrow>button,.inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:none}.inner.resurf .rrow>button{--bd:0s}.inner.resurf .rrow>.sbtn,.inner.resurf .rrow>.qplay{--bd:0s}}
 /* play/pause beside the name, so it's never hidden behind the handle; the deck has its own while open */
 .qplay{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--ink);color:var(--bg);transition:opacity .15s}
 .qplay:active{transform:scale(.95)}
@@ -953,7 +959,8 @@ function rebuildBand(quiet,also){
 function syncBand(){syncPeek();const a=anchor(),vt=a?a.name+(a!==tuned?' (not tuned)':''):'No station';if(drag||anim){band.setAttribute('aria-valuetext',vt);return}const i=a?list.indexOf(a):-1;if(i>=0)pos=i;paintBand();band.setAttribute('aria-valuetext',vt)}
 let focus=0,focusTo=0,focusRaf=0,rise=0,riseTo=0; // rise: the scale rests low and rises under the pointer
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-function setFocus(v){focusTo=v;document.querySelector('.inner').classList.toggle('held',!!v);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
+let backT=0; // resurf: only while the controls return, so their usual transitions are left alone
+function setFocus(v){focusTo=v;const c=document.querySelector('.inner').classList;clearTimeout(backT);c.toggle('held',!!v);c.toggle('resurf',!v);if(!v)backT=setTimeout(()=>c.remove('resurf'),700);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
 function setHover(v){riseTo=v;if(RM.matches){rise=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
 function stepFocus(){focusRaf=0;focus+=(focusTo-focus)*.25;if(Math.abs(focusTo-focus)<.01)focus=focusTo;rise+=(riseTo-rise)*.18;if(Math.abs(riseTo-rise)<.01)rise=riseTo;paintBand();if(focus!==focusTo||rise!==riseTo)focusRaf=requestAnimationFrame(stepFocus)}
 const spe=()=>SP*(1+1.6*focus); // spacing grows while held: more finger travel per station
