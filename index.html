@@ -94,8 +94,8 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* --foot: room under the scale; on phones it's deeper so a swipe on the band never brushes the system's home gesture */
 :root{--foot:16px}
 .device{position:relative;z-index:3;background:var(--body);padding:22px max(4vw,16px) calc(var(--foot) + env(safe-area-inset-bottom))}
-/* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock. --dy is how far it's open, --dc the controls' height */
-.device{--dy:0px;--dc:106px}
+/* the deck: a handle on top of the bottom panel; slide it up for prev · play · next and the scale lock. --dy is how far it's open, --dc the controls' height, --dp how much of the controls shows, 0 to 1 */
+.device{--dy:0px;--dc:106px;--dp:0}
 .dgrip{position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;border:0;padding:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;z-index:2;
   transform:translateY(calc(var(--dy) * -1))}
 .dgrip:active{cursor:grabbing}
@@ -151,7 +151,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .qplay:active{transform:scale(.95)}
 .qplay svg{width:20px;height:20px;fill:currentColor}
 .qplay .pa,.qplay.playing .pl{display:none}.qplay.playing .pa{display:block}
-.device.deckon .qplay{display:none}
+.device .qplay{scale:calc(1 - var(--dp));transform-origin:calc(50% + 50% * var(--dp)) 50%;margin-left:calc(-56px * var(--dp))} /* it shrinks away as the deck comes up, under the finger too, and save slides into its place (44 + the row's gap) */
+.device.anim .qplay{transition:opacity .15s,scale .3s cubic-bezier(.2,.8,.2,1),transform-origin .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+.device.deckon .qplay{visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.device.anim .qplay{transition:opacity .15s}}
 /* station locked and the needle elsewhere: say so, and offer Tune or Back */
 #meta b{font-weight:500;color:var(--ink)}
 /* save: one icon everywhere: a plus in a ring, and once saved an orange disc with a check */
@@ -1059,14 +1062,14 @@ let deckH=0,deckL=0,deckOpen=false;const DC=106;
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
   $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=sub(s)}}
 function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
-function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px')}
+function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/DC));device.classList.toggle('deckon',deckH>=DC)}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
 function deckStops(){if(!scope||dlist.hidden)return [0,DC];const c=document.querySelector('.ctl'),full=Math.max(DC,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.min(380,innerHeight*.48);
   return mid<full-80?[0,DC,mid,full]:[0,DC,full]}
 const DSIZE=(l,n)=>l===1?'controls':l===n-1?'full':'list';
 function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?DSIZE(l,S.length):'closed'})}
-  deckL=l;deckOpen=open;placeDeck(S[l],true);device.classList.toggle('deckon',open);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
+  deckL=l;deckOpen=open;placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
 function openList(){setLevel(Math.max(deckL,Math.min(2,deckStops().length-1)))} // a station picked from a list: show the rest of it
 {let g=null;
@@ -1122,7 +1125,7 @@ function setLock(v){if(v===locked)return;
   if(tuned){$('meta').textContent=lm;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800)}}
 function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
   dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
-if(store.get('deck',false)){deckOpen=true;deckL=1;device.classList.add('deckon');placeDeck(DC,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
+if(store.get('deck',false)){deckOpen=true;deckL=1;placeDeck(DC,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
 
 /* ---------- saved ---------- */
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
