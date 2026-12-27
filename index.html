@@ -134,11 +134,12 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
 .readout{transition:opacity .15s;display:grid;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
 .top{display:flex;align-items:center;gap:10px}
-.led{width:9px;height:9px;border-radius:50%;background:var(--land);flex:none;transition:background .2s}
-.led.on{background:var(--or);box-shadow:0 0 8px var(--or);animation:breathe 2.4s ease-in-out infinite} /* calmer than the loading blink, so the two never read alike */
+.led{position:relative;width:9px;height:9px;border-radius:50%;background:var(--land);flex:none;transition:background .2s}
+.led.on{background:var(--or);box-shadow:0 0 8px var(--or)}
+.led.on::before,.led.on::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--or);opacity:0;animation:ledRing 2.4s cubic-bezier(.2,.6,.3,1) infinite}.led.on::after{animation-delay:1.2s} /* the dot stays lit and sends out rings, like the tuned tag; only loading blinks */
 .led.wait{background:var(--or);animation:pulse 1s infinite}
-@keyframes pulse{50%{opacity:.25}}@keyframes breathe{50%{opacity:.4}}
-@media(prefers-reduced-motion:reduce){.led.on,.led.wait{animation:none}}
+@keyframes pulse{50%{opacity:.25}}@keyframes ledRing{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.led.wait,.led.on::before,.led.on::after{animation:none}}
 #name{font-size:26px;font-weight:500;line-height:1.15;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* a new station: its name's letters rise from below and fade in, one after another */
 #name .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}

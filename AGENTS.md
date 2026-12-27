@@ -156,7 +156,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 | --- | --- |
 | **Interface sounds** (`sfx`) | Quiet and mechanical, using Web Audio oscillators only: `tick` (detent), `grab`, `drop`, `save`/`unsave` (rising/falling triangle pair), `click`. Keep them tiny (gain ≈ 0.02–0.09, under 150 ms). |
 | **Haptics** | `navigator.vibrate(8–12)` on save and when a menu opens, wrapped in `try`. |
-| **LED** (`.led`) | Grey when idle, blinking orange while loading (1 s), glowing orange with a calm pulse while playing (2.4 s). Steady with reduced motion. |
+| **LED** (`.led`) | Grey when idle, blinking orange while loading (1 s), steady orange with a glow while playing, with thin rings spreading from it (one every 1.2 s). No blink or rings with reduced motion. |
 | **Toasts** | Confirmations and Undo. `role="status"`, `aria-live="polite"`. |
 | **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. |
 
