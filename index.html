@@ -147,9 +147,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 #name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
 #meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* while the scale is held the name, save and play sink out of its way; let go and they come back up one after the other, the two buttons with a small pop */
+/* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other, the two buttons with a small pop */
 .inner.held .rrow>button{opacity:0;transform:translateY(12px);transition:opacity .15s,transform .15s}
-.inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:translateY(12px) scale(.5)}
+.inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:scale(.5)}
 .inner.resurf .rrow>button{transition:opacity .25s ease var(--bd,.05s),transform .45s cubic-bezier(.2,.8,.2,1) var(--bd,.05s)}
 .inner.resurf .rrow>.sbtn,.inner.resurf .rrow>.qplay{--bd:.12s;transition-timing-function:ease,cubic-bezier(.2,.8,.2,1.4)}
 .inner.resurf .rrow>.qplay{--bd:.19s}
