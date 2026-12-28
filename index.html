@@ -1758,7 +1758,7 @@ function knotter(){const PI=Math.PI,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<
       R=d*Math.tan(th/2),h=R/sin(th/2),bx=u[0]+v[0],by=u[1]+v[1],bl=Math.hypot(bx,by),o=[b[0]+bx/bl*h,b[1]+by/bl*h],p=[b[0]+u[0]*d,b[1]+u[1]*d],q=[b[0]+v[0]*d,b[1]+v[1]*d],a0=Math.atan2(p[1]-o[1],p[0]-o[0]);let da=Math.atan2(q[1]-o[1],q[0]-o[0])-a0;if(da>PI)da-=2*PI;if(da<-PI)da+=2*PI;return{o,R,a0,da,p,q}}),
       parts=sg.flatMap((g,i)=>{const e=sg[(i+1)%n].p;return[[Math.abs(g.da*g.R),t=>[g.o[0]+g.R*cos(g.a0+g.da*t),g.o[1]+g.R*sin(g.a0+g.da*t)]],[Math.hypot(e[0]-g.q[0],e[1]-g.q[1]),t=>[g.q[0]+(e[0]-g.q[0])*t,g.q[1]+(e[1]-g.q[1])*t]]]}),L=parts.reduce((a,b)=>a+b[0],0);
     return t=>{let d=(t%1)*L;for(const [l,f] of parts){if(d<=l)return f(l?d/l:0);d-=l}return parts[0][1](0)}};
-  const box=(w,h,x=0,y=0,a=0)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(p=>{const q=rot(p,a);return[q[0]+x,q[1]+y]}),ring=(x,y,r,q=r)=>t=>[x+r*cos(t*2*PI),y+q*sin(t*2*PI)],open=f=>Object.assign(f,{o:1}),round=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>[a*cos(i*PI/4),b*sin(i*PI/4)]),
+  const box=(w,h,x=0,y=0,a=0)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(p=>{const q=rot(p,a);return[q[0]+x,q[1]+y]}),ring=(x,y,r,q=r)=>t=>[x+r*cos(t*2*PI),y+q*sin(t*2*PI)],open=f=>Object.assign(f,{o:1}),
     twist=(R,a,n,d)=>t=>{const h=t*2*PI*d,q=R+a*cos(n*h/d+.4);return[q*cos(h),q*sin(h)]}, // a ring of strands plaited round it
     petals=(a,k,b)=>t=>{const h=t*2*PI+.13;return[a*cos(h)+b*cos(k*h),a*sin(h)+b*sin(k*h)]}, // loops round a middle
     liss=(a,b,w)=>t=>{const h=t*2*PI+.12;return[w*sin(a*h),w*sin(b*h)]},coil=(p,w,n)=>open(t=>{const a=(t-.5)*2*PI*n;return[p*a-w*sin(a),-w*cos(a)]});
@@ -1770,8 +1770,6 @@ function knotter(){const PI=Math.PI,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<
     offbeat:{r:.13,c:[ring(0,-.32,.54),ring(-.29,.2,.54),ring(.29,.2,.54)]},sway:{r:.12,c:[liss(3,2,.86)]},pluck:{r:.075,c:[liss(4,3,.86)]},hatch:{r:.07,c:[liss(5,4,.9)]},bend:{r:.155,a:[0,.5],c:[coil(.27,.78,1.7)]},
     wave:{r:.19,c:[t=>{const a=t*2*PI+.7;return[.8*sin(a),.55*sin(2*a)]}]},climb:{r:.1,a:[-.6,.3],c:[coil(.09,.36,3.6)]},rush:{r:.085,a:[0,.4],c:[0,1.3].map(q=>open(t=>{const x=t*3-1.5;return[x,.5*sin(x*6.5+q)]}))},braid:{r:.15,c:[1,-1].map(d=>open(t=>{const x=t*3.2-1.6;return[x,d*.36*sin(x*3)]}))},
     glow:{r:.14,a:[0,.6],c:[ring(0,0,.95,.36)],b:[[0,0,0,.55]]},ball:{r:.2,c:[],b:[[-.38,-.3,0,.52],[.5,.3,0,.36],[.42,-.62,0,.2],[-.45,.62,0,.27]]},
-    /* places: a ball, or a few, with a tube round or through them. s: where to look, so a ball always shows */
-    orbit:{r:.17,c:[ring(0,0,.64,.42)],b:[[0,0,0,.36]],s:round(.4,.27)},string:{r:.12,c:[open(t=>{const x=t*3.6-1.8;return[x,.3*sin(x*2.6)]})],b:[-1.21,-.6,0,.6,1.21].map((x,i)=>[x,.3*sin(x*2.6),0,i%2?.36:.24]),s:[[-.85,0],[-.35,-.1],[.35,.1],[.85,0]]},moons:{r:.14,c:[t=>{const a=t*2*PI+.7;return[.95*sin(a),.62*sin(2*a)]}],b:[[-.62,0,0,.3],[.62,0,0,.3]],s:[-1,1].flatMap(i=>round(.25,.25).map(([x,y])=>[x+i*.62,y]))},halo:{r:.15,c:[ring(0,0,.88,.7),ring(0,0,.5,.36)],b:[[0,0,0,.26]],s:round(.3,.22)},
     print:{r:.13,a:[0,.1],c:[poly([[-1.1,-.8],[.8,-.8],[.8,-.3],[-.8,-.3],[-.8,.2],[.8,.2],[.8,.7],[-1.1,.7]],.25)]},turns:{r:.15,c:[ring(-.32,-.12,.6,.42),ring(.32,.12,.6,.42)]},lanes:{r:.12,c:[poly(box(1,.72),.6),poly(box(.68,.4),.36)]},
     stairs:{r:.13,a:[0,.12],c:[poly([[-.9,.8],[-.9,.3],[-.35,.3],[-.35,-.2],[.2,-.2],[.2,-.7],[.9,-.7],[.9,.8]],.18)]},disc:{r:.115,c:[ring(0,0,.4),ring(0,0,.68),ring(0,0,.96)],b:[[0,0,0,.2]]},sends:{r:.125,c:[ring(0,.3,.3),ring(0,.12,.62),ring(0,-.08,.96)]},
     scale:{r:.105,a:[0,0],c:[-.7,-.25,.55,.1,.8,-.45,.3].map((h,i)=>open(t=>[(i-3)*.3,h+t*2]))}};
@@ -1792,7 +1790,7 @@ function knotter(){const PI=Math.PI,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<
   return({S,k,c})=>{const n=S*S,Z=new Float32Array(n).fill(-9),NX=new Float32Array(n),NY=new Float32Array(n),B=new Uint8Array(n);
     k.forEach(({f,p,g},ki)=>{const back=ki<k.length-1,dz=back?-1:0;
       if(g){const [h,R]=inflate(g,S);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x;if(g[i]<128)continue;const dx=(h[x<S-1?i+1:i]-h[x?i-1:i])/2,dy=(h[y<S-1?i+S:i]-h[y?i-S:i])/2,l=Math.hypot(dx,dy,1);Z[i]=h[i]/S*2;NX[i]=-dx/l;NY[i]=-dy/l;B[i]=0}return}
-      const F=K[f],w=weave(F),m=.46/F.r,an=F.a?F.a[0]+(p[0]-.5)*2*F.a[1]:p[0]*2*PI,spots=F.s||(w.x.length?w.x:F.b&&!w.z.length?F.b:w.z.flatMap(z=>z.filter((_,i)=>i%150===75))),at=rot(spots[p[1]*spots.length|0],an),fx=at[0]+(p[2]-.5)*.8/m,fy=at[1]+(p[3]-.5)*.8/m;
+      const F=K[f],w=weave(F),m=.46/F.r,an=F.a?F.a[0]+(p[0]-.5)*2*F.a[1]:p[0]*2*PI,spots=w.x.length?w.x:F.b&&!w.z.length?F.b:w.z.flatMap(z=>z.filter((_,i)=>i%150===75)),at=rot(spots[p[1]*spots.length|0],an),fx=at[0]+(p[2]-.5)*.8/m,fy=at[1]+(p[3]-.5)*.8/m;
       const put=(x,y,z,r)=>{const q=r*m*S/2,X=((x-fx)*m+1)*S/2,Y=((y-fy)*m+1)*S/2;if(X<-q||Y<-q||X>S+q||Y>S+q)return;z=z*m+dz;r*=m;for(let j=Math.max(0,Math.ceil(Y-q)),J=Math.min(S-1,Y+q);j<=J;j++){const b=(j-Y)/q,e=q*Math.sqrt(1-b*b);for(let i=Math.max(0,Math.ceil(X-e)),I=Math.min(S-1,X+e);i<=I;i++){const a=(i-X)/q,h=z+r*Math.sqrt(Math.max(0,1-a*a-b*b)),o=j*S+i;if(h>Z[o]){Z[o]=h;NX[o]=a;NY[o]=b;B[o]=back?1:0}}}};
       const pr=rot([1,0],an),co=pr[0],si=pr[1],step=1.1/(m*S/2);
       for(const pts of w.z)for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],s=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let u=0;u<s;u++){const t=u/s,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;put(x*co-y*si,x*si+y*co,a[2]+(b[2]-a[2])*t,F.r)}}
@@ -1822,8 +1820,17 @@ const glyphC=document.createElement('canvas'),glyphX=glyphC.getContext('2d',{wil
 /* a letter or two numerals, big enough to run off the cover, as a shape for the knotter to round off */
 function glyphMask(t,S,p){glyphC.width=glyphC.height=S;glyphX.textAlign='center';glyphX.textBaseline='alphabetic';glyphX.font=`600 ${S*2.1}px "Inter Tight",Helvetica,Arial,sans-serif`;const m=glyphX.measureText(t),w=Math.max(0,m.width-S)*.3,h=Math.max(0,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent-S)*.4;
   glyphX.fillText(t,S/2+(p[1]-.5)*w,S/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2+(p[2]-.5)*h);const d=glyphX.getImageData(0,0,S,S).data,g=new Uint8Array(S*S);for(let i=0;i<g.length;i++)g[i]=d[i*4+3];return g}
+/* a country or a region is a flat map in dots of one size: the land whose nearest station is one of its own, so the whole shape fills in without needing its borders. mixed with a genre, only the dots nearest to that genre stay full */
+const maps=new Map();function dotMap(f,c,n,g0){const key=[f,c,n,g0,stations.length,!!mask].join('|'),kept=maps.get(key);if(kept)return kept;const own=s=>f==='region'?s.state===c:s.country===c,st=stations.filter(own),g=new Float32Array(n*n);if(!st.length)return g;
+  const rx=st.map(s=>s.x).sort((a,b)=>a-b)[st.length>>1],xs=st.map(s=>s.x+nearOff(s.x,rx)).sort((a,b)=>a-b),ys=st.map(s=>s.y).sort((a,b)=>a-b),lo=Math.round(xs.length*.1),hi=xs.length-1-lo; // start from the box most of its stations fit in, so a far island doesn't shrink the rest, then step back until few dots touch the edge
+  let cx=(xs[lo]+xs[hi])/2,cy=(ys[lo]+ys[hi])/2,w=Math.max(4,(xs[hi]-xs[lo])*1.1,(ys[hi]-ys[lo])*1.1);
+  for(let go=0;go<12;go++){g.fill(0);const q=w/n,x0=cx-w/2,y0=cy-w/2,near=stations.map(s=>[s.x+nearOff(s.x,cx),s.y,s]).filter(([x,y])=>Math.abs(x-cx)<w*1.5&&Math.abs(y-cy)<w*1.5);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=x0+(i+.5)*q,y=y0+(j+.5)*q,my=Math.floor(y*MH/BH);let b=null,d=1e9;for(const [a,e,s] of near){const k=(a-x)**2+(e-y)**2;if(k<d){d=k;b=s}}
+    if(b&&own(b)&&(Math.sqrt(d)<q*.75||mask&&my>=0&&my<MH&&mask[my*MW+Math.floor(wrapX(x)*MW/BW)]))g[j*n+i]=!g0||vals(b,'genre').includes(g0)?1:.28}
+    let e=[0,0,0,0];for(let i=0;i<n;i++){e[0]+=!!g[i*n];e[1]+=!!g[i*n+n-1];e[2]+=!!g[i];e[3]+=!!g[n*n-n+i]}if(Math.max(...e)<=n*.2)break;const t=w*.07;cx+=(e[1]>n*.2?t:0)-(e[0]>n*.2?t:0);cy+=(e[3]>n*.2?t:0)-(e[2]>n*.2?t:0);if(go<11)w*=Math.min(...e)>n*.6?1.5:1.14}
+  maps.set(key,g);if(maps.size>200)maps.delete(maps.keys().next().value);return g}
 /* a value's knot, and the numbers that say which part of it to show */
-const knotOf=(f,v)=>f==='saved'?'scale':f==='country'||f==='region'?['orbit','string','moons','halo'][hseed(v+'o')*4|0]:f==='mood'?(MSPEED[v]||4)<3.2?['wave','sends','sway','swirl','glow'][hseed(v+'m')*5|0]:(MSPEED[v]||4)<6.2?'bend':'rush':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),nums=t=>['a','b','c','d'].map(x=>hseed(t+x)),
+const knotOf=(f,v)=>f==='saved'?'scale':f==='mood'?(MSPEED[v]||4)<3.2?['wave','sends','sway','swirl','glow'][hseed(v+'m')*5|0]:(MSPEED[v]||4)<6.2?'bend':'rush':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),nums=t=>['a','b','c','d'].map(x=>hseed(t+x)),
   letterOf=(f,v)=>f==='lang'?glyphOf(v):f==='era'&&v!=='oldies'?v.replace(/^\d\d(?=\d\d)|s$/g,''):'';
 /* pictures are made one at a time, the last asked for first, and kept: by what they show, their size and their colours */
 const knots=(()=>{const kept=new Map(),want=new Map();let wk=null,run=null,busy=null;
@@ -1836,9 +1843,11 @@ const grain=document.createElement('canvas');{grain.width=grain.height=192;const
 const playsOf=s=>{for(const f of ['genre','mood','topic','era']){const v=vals(s,f).find(v=>!GENERIC.has(v));if(v)return knotOf(f,v)}return famOf(s.name)};
 function paintCover(c){const e=c.parentNode;if(!e||!C.tnight)return;const w=Math.round(e.clientWidth*dpr);if(!w)return;const vs=c._vs,S=w<=180?176:300,id=vs.map(([f,v])=>f+':'+(v.id||v)).join('+'),h=hseed(id+'~'),land=vs.find(([f])=>/country|region/.test(f)),gi=vs.find(([f])=>f==='genre'),
     front=land||vs.find(([f])=>f!=='genre')||vs[0],back=vs.find(z=>z===gi&&z!==front)||vs.find(z=>z!==front&&!/country|region/.test(z[0])),col=c._or?'ttuned':h>(C.night?.22:.5)?'tnight':'tpaper';
+  const done=()=>{c.classList.remove('off');if(c._or&&!c._sig&&c._up)c.classList.add('rise');c._sig=id+w+col};
+  if(land){const n=e.clientWidth<80?11:17,g=dotMap(...land,n,gi&&gi[1]),k=C[col],css=(a,o=1)=>`rgba(${a},${o})`,q=w*.86/n,x=(c.width=c.height=w,c.getContext('2d'));x.fillStyle=css(k[col==='ttuned'?3:4]);x.fillRect(0,0,w,w);for(let i=0;i<g.length;i++)if(g[i]){x.fillStyle=css(k[col==='tpaper'?0:col==='ttuned'?1:2],g[i]);x.beginPath();x.arc(w*.07+(i%n+.5)*q,w*.07+((i/n|0)+.5)*q,q*.36,0,7);x.fill()}return done()}
   const layer=([f,v])=>{if(f==='spot')return{f:playsOf(v),p:nums(v.id)};const t=letterOf(f,v),p=nums(f+v);return t?{g:glyphMask(t,S,p),p}:{f:knotOf(f,v),p}};
   knots(id,S,col,()=>(back?[back,front]:[front]).map(layer),c,pic=>{if(!c.isConnected||!c._in)return;c.width=c.height=w;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(pic,0,0,w,w);
-    x.globalCompositeOperation='overlay';x.globalAlpha=col==='tnight'?.28:.2;x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,w,w);x.globalAlpha=1;x.globalCompositeOperation='source-over';c.classList.remove('off');if(c._or&&!c._sig&&c._up)c.classList.add('rise');c._sig=id+w+col})}
+    x.globalCompositeOperation='overlay';x.globalAlpha=col==='tnight'?.28:.2;x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,w,w);x.globalAlpha=1;x.globalCompositeOperation='source-over';done()})}
 /* the tuned cover has a second picture on it, in orange; it rises only on a cover you were already looking at */
 function lightCovers(){for(const e of hbody.querySelectorAll('.cvr')){const on=e.parentNode.classList.contains('now'),o=e.children[1],b=e.firstChild;if(!!o===on)continue;if(o){o.remove();continue}const c=el('canvas','off');c._vs=b._vs;c._or=true;c._in=b._in;c._up=!!b._sig;e.append(c);if(c._in)paintCover(c)}}
 /* only covers near the screen hold a picture; the rest give theirs back */
@@ -1981,7 +1990,7 @@ function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,
 
 /* ---------- data ---------- */
 function buildMask(drawFn){const oc=document.createElement('canvas');oc.width=MW;oc.height=MH;const c=oc.getContext('2d');c.beginPath();drawFn(c);c.fill();
-  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw()}
+  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw();paintCovers()}
 function landLite(){buildMask(c=>{for(const ring of LANDLITE)ring.forEach(([lon,lat],i)=>c[i?'lineTo':'moveTo']((lon+180)/360*MW,(90-lat)/180*MH))})}
 async function loadLand(){
   if(DEMO){landLite();return}
@@ -2447,7 +2456,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['3.0.0','2026-12-28','New covers','Browse on the Genres chip, each genre a close-up of big soft tubes, with the tuned one in orange',['Every tag has a new cover: a close-up of a knot of soft, lit tubes, one knot for each family of music'],['The cover of what you tune turns orange','A station’s cover comes from the music it plays'],[]],
+  ['3.0.0','2026-12-28','New covers','Browse on the Genres chip, each genre a close-up of big soft tubes, with the tuned one in orange',['Every tag has a new cover: a close-up of a knot of soft, lit tubes, one knot for each family of music'],['The cover of what you tune turns orange','Countries are simple maps in dots, and a station’s cover comes from the music it plays'],[]],
   ['2.1.5','2026-12-28','One player',0,[],['On phones Settings opens above the player itself, so the scale, save and play stay where they are']],
   ['2.1.4','2026-12-28','The cover stays in view',0,[],['A song’s cover sits beside the station’s name, and grows when you open the player','The mini player in Settings shows it too, and looks like the player in Browse']],
   ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
