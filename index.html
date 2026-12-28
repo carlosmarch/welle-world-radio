@@ -26,6 +26,16 @@
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Welle">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+/* the theme, set before the first paint: an installed iOS app draws its own status bar, and picks its colour as the page starts.
+   the bar follows the phone, not the page, so a dark Welle asks for the black one; a light one leaves the tag out */
+window.applyTheme=t=>{const r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else{t='auto';r.removeAttribute('data-theme')}
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.setAttribute('content',dark?'#161616':'#ffffff');
+  let b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');
+  if(!dark)b&&b.remove();else if(!b){b=document.createElement('meta');b.name='apple-mobile-web-app-status-bar-style';b.content='black';document.head.append(b)}};
+{let t='auto';try{t=JSON.parse(localStorage.getItem('welle.theme'))}catch(e){}applyTheme(t)}
+</script>
 <!-- Google Analytics 4: set GA_ID to your Measurement ID (Admin → Data streams → Web) -->
 <script>
 window.GA_ID='G-7MLNNQN18K';
@@ -72,7 +82,7 @@ if(/^G-[A-Z0-9]+$/.test(GA_ID)&&GA_ID!=='G-XXXXXXXXXX'){
   --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;touch-action:manipulation} /* an app, not a page: a quick second tap (next, next) never zooms the page; pinch and scroll still work, and the map, scale and handle keep their own gestures */
-html,body{height:100%}
+html,body{height:100%}html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* an app, not a page: a long press never selects text or opens the callout; only fields stay selectable */
@@ -1385,10 +1395,8 @@ function ghostToast(){if(!ghosts.length)return hideToast();const n=ghosts.length
   toast(n===1?`Removed ${names[ghosts[0].z.id]||ghosts[0].z.name} from My stations`:`Removed ${nst(n)} from My stations`,()=>{const gs=ghosts;ghosts=[];for(const g of gs)if(!saved.some(x=>x.id===g.z.id))saved.splice(backAt(g.z.id),0,g.z);savedNow()},true)}
 function endGhosts(){if(!ghosts.length)return;ghosts=[];ghostOrder=[];hideToast()}
 /* appearance: auto follows the device; light and dark are remembered */
+/* applyTheme() is in <head>, so the page never starts in the wrong colours */
 const THEMES=[['auto','Auto'],['light','Light'],['dark','Dark']];
-function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
-  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.setAttribute('content',dark?'#161616':'#ffffff')}
 function appearance(){results.append(el('div','sec','Appearance'));const box=el('div','seg');box.setAttribute('role','group');box.setAttribute('aria-label','Appearance');
   const cur=store.get('theme','auto');
   for(const [k,label] of THEMES){const b=el('button',null,label);b.setAttribute('aria-pressed',k===cur);
@@ -2492,6 +2500,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.6','2026-12-29','Dark to the top',0,[],[],['The installed app on iPhone no longer shows a white strip above a dark Welle']],
   ['2.2.5','2026-12-29','Show all within reach',0,[],['On phones Show all sits at the right edge again']],
   ['2.2.4','2026-12-29','Covers that show they’re playing',0,[],['In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it','With a mouse, a cover shows a play button instead of underlining its name','Show all sits right after the title']],
   ['2.2.3','2026-12-28','Edge to edge',0,[],['On wide screens the search box and the lists in Browse use the whole width']],
