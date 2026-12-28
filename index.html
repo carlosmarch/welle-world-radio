@@ -2452,7 +2452,8 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.1.1','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
+  ['2.1.2','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
+  ['2.1.1','2026-12-28','Straight to Browse',0,[],['The clip in What’s new shows the new covers'],['Open Browse closes the player’s list, so the page is in view']],
   ['2.1.0','2026-12-28','Every release in one place',0,['What’s new lists every version of Welle, with pictures']],
   ['2.0.1','2026-12-28','Clearer covers','Covers of topics, each with a small picture of its own',[],['Covers say what they are: a pattern for each family of genres, a small picture for each topic','A genre mixed with a country shows that country in the genre’s pattern']],
   ['2.0.0','2026-12-28','Browse','Browse with Jazz and France picked, and covers for more tags',['Browse, in place of Tags and the filters: search, your stations and every kind of radio on one page','Tap tags to mix them','Suggestions that learn from what you save and play, only on this device','A List button in the player'],['The player slides from closed to controls to list, in Browse too','Lock sits in the player on the map, Random in Browse']],
@@ -2484,7 +2485,7 @@ function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('a
   return w}
 const newsOpen=()=>!!newsFrom;
 /* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
-function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
+function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');else if(deckL)setLevel(0,true);if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
   const t=newsTheme(),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
   if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
