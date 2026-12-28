@@ -365,6 +365,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .rsec{display:flex;align-items:center;justify-content:space-between}
 .rclr{border:0;background:none;color:var(--mute);font:500 13px "Inter Tight",sans-serif;cursor:pointer;padding:4px 0 4px 8px}
 .rclr:hover{color:var(--ink)}
+.row.say{align-items:flex-start;padding-top:12px;padding-bottom:12px}.row.say :is(b,small){white-space:normal}.row.say small{margin-top:2px;line-height:1.4}.row.say .chev{align-self:center} /* what's new: a sentence each, so it wraps */
+div.row.say{cursor:default}div.row.say:hover{background:none}div.row.say:hover .ic{stroke:var(--mute)}
 .hint{font-size:13px;color:var(--mute);padding:10px 12px 2px}
 .empty{color:var(--mute);font-size:15px;padding:12px;line-height:1.5}
 .back{height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;cursor:pointer;flex:none}
@@ -1445,7 +1447,7 @@ let searching=false; // search mode (enterSearch): header and tabs step aside
 let seg='all'; // what Home shows: the filter (all) or one list
 const SEGS=[['all','All'],['mine','My stations'],['songs','Songs'],['popular','Popular'],['trending','Trending'],['near','Nearby'],['me','Near you']];
 const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',mine:'My stations',songs:'Songs',match:'Matching stations'};
-const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device'}; // settings and the screens it opens: no search box
+const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device',news:'What’s new'}; // settings and the screens it opens: no search box
 const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||(seg==='songs'?'Songs':'Find stations');
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
@@ -1623,6 +1625,10 @@ function vList(k,term){
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
+  news:'<path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
+  note:'<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  cover:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>',
+  find:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
   sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
@@ -1679,6 +1685,7 @@ function vSettings(){sPair=0; // the pairing code shows again only when asked
   else if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
   else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(sy)}
   sec('Help');
+  if(!sample){const nw=icoRow('button','news','What’s new',NAPI?'Songs, covers and a wider search':'A wider search',chev());nw.onclick=()=>openNews('settings');results.append(nw)}
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
@@ -1686,6 +1693,23 @@ function vSettings(){sPair=0; // the pairing code shows again only when asked
     linkRow('gh','Star on GitHub','Welle is open source','https://github.com/carlosmarch/welle-world-radio','github'),
     linkRow('data','Station data','From Radio Browser, the free open directory','https://www.radio-browser.info/','radio_browser'))}
 /* the screens Settings opens */
+/* what's new: the latest additions, for people who already know Welle. a toast points to it on up to three visits, until it's opened; Settings keeps it. for the next announcement, rewrite vNews() and raise NEWS */
+const NEWS=1,NEWSN=3;
+function openNews(from){store.set('news',{v:NEWS,n:NEWSN});track('news_open',{source:from});if(sheetOpen)return push({v:'news'});openSheet('settings');nav.push({v:'news'});renderResults()}
+function vNews(){const say=(ico,label,sub,key,go)=>{const r=icoRow(go?'button':'div',ico,label,sub,go&&chev());r.classList.add('say');if(go)r.onclick=()=>{track('news_try',{item:key});go()};results.append(r)};
+  if(NAPI){sec('The song');
+    say('note','See the song playing','Artist and title sit under the station’s name and on the lock screen, when the station sends them.');
+    say('cover','Slide up for the cover','It shows above the controls when there is one. Tap it to find the song on Spotify or Deezer.');
+    say('songs','Look back at what you heard','Songs you hear for 20 seconds or more stay in the Songs tab, only on this device.','songs',()=>{sfx.click();openSongs()});
+    results.append(el('div','hint','To read the song, a small service is told which station is playing. It keeps nothing.'))}
+  sec('More to find');
+  say('find','Search all of Radio Browser','Results go past the stations Welle loads. Try a style and a place, like “jazz brazil”.','search',()=>{sfx.click();nav=[{v:'home'}];seg='all';q.value='';renderResults();enterSearch();q.focus()});
+  say('tune','Tune a whole search','The orange button under the results puts everything found on the scale.');
+  say('data','More stations on the map','Up to 6,000 popular ones with no exact location now sit near others in their region or country.')}
+function maybeNews(){const seen=()=>{const z=store.get('news',{});return z.v===NEWS?z.n:0};if(sample||viaShare||!store.get('toured',false)||seen()>=NEWSN)return;
+  const go=()=>{const n=seen();if(n>=NEWSN)return;if(intro||sheetOpen||tourOpen()||document.hidden||menu.classList.contains('show')||$('toast').classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800); // after the way home, and never over something else
+    store.set('news',{v:NEWS,n:n+1});track('news_show',{time:n+1});toast(NAPI?'Welle now shows the song':'Search now goes further',()=>openNews('toast'),false,'What’s new')};
+  setTimeout(go,1500)}
 function showAllRow(label,fn){const b=el('button','row act');const t=el('span','t');t.append(el('b',null,label));b.append(t);b.onclick=fn;return b}
 function vHidden(){if(!hidden.length){results.append(el('div','empty','Nothing hidden. Long-press a station name to hide it.'));return}
   hiddenSection();const n=hidden.length;
@@ -1758,7 +1782,7 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
 function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';found=null;renderHead();
-  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
+  if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else if(v.v==='news')vNews();else vHome(term);
   renderDock();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole sheet to the search; Cancel, Esc or leaving it empty gives it back */
 function enterSearch(){if(searching||view().v!=='home')return;searching=true;sheet.style.setProperty('--sh',$('shead').offsetHeight+'px');sheet.classList.add('searching');$('qc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
@@ -1967,7 +1991,7 @@ function applyCustom(){
   rebuildBand();draw();
 }
 let toastT=0;
-function toast(msg,undo,stay){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,'Undo');u.onclick=()=>{sfx.click();track('undo',{message:msg});undo();t.classList.remove('show')};t.append(u)}
+function toast(msg,undo,stay,label){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,label||'Undo');u.onclick=()=>{if(!label){sfx.click();track('undo',{message:msg})}undo();t.classList.remove('show')};t.append(u)}
   const mp=$('mini').querySelector('.mpill'),under=(mp.offsetParent?mp:dock.hidden?$('grip'):dock).getBoundingClientRect(),edge=sheetOpen?(under.height?under.top:innerHeight):deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
   t.classList.add('show');clearTimeout(toastT);if(!stay)toastT=setTimeout(()=>{t.classList.remove('show');if(ghosts.length)setTimeout(ghostToast,300)},4500)} /* a passing toast gives the My stations one its place back */
 function hideToast(){clearTimeout(toastT);$('toast').classList.remove('show')}
@@ -2241,7 +2265,7 @@ function useStations(arr,label){
     setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
-    if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
+    if(!intro)enterApp();maybeTour();maybeNews()},450);return} // on the way home the controls rise in mid-zoom
   allStations=arr.filter(s=>sample||!creed(s.name,(s.tags||[]).join())).map((s,i)=>placed({...s,tags:secular(s.tags||[])},i)); // a list kept from before still holds the ones left out since
   if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
     for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',langs:[],thin:true})}
@@ -2411,6 +2435,7 @@ addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
   const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
+if(!store.get('toured',false))store.set('news',{v:NEWS,n:NEWSN}); // on a first visit all of it is new
 readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
 </script>
