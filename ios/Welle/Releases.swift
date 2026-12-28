@@ -1,6 +1,6 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows. 2.2.4 leaves out what the app doesn't have: the play button under a mouse, and *Show all* by the title. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil

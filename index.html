@@ -439,6 +439,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .hsec h2{flex:0 1 auto;margin:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbody .hall{flex:none;height:44px;margin:-4px 0;padding:3px 8px 0;background:none;color:var(--mute);font-size:14px;font-weight:500;border-radius:12px}
 .hall:hover{color:var(--ink)}.hsec>:is(h2,.hall)+:is(.hgo,.hbtn,.qplay){margin-left:auto}
+@media(max-width:899.98px){.hbody .hsec .hall{margin:-4px -8px -4px auto}} /* no arrows there: it takes their place at the edge */
 .hbody .hgo{display:none;flex:none;width:36px;height:36px;border-radius:50%;background:none;place-items:center}
 .hgo svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hgo:hover{background:var(--sunk)}.hgo:hover svg{stroke:var(--ink)}
 .shelf{display:flex;gap:14px;margin:0 calc(var(--hg)*-1);padding:4px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 var(--hg);touch-action:pan-x pan-y}
@@ -2491,6 +2492,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.5','2026-12-29','Show all within reach',0,[],['On phones Show all sits at the right edge again']],
   ['2.2.4','2026-12-29','Covers that show they’re playing',0,[],['In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it','With a mouse, a cover shows a play button instead of underlining its name','Show all sits right after the title']],
   ['2.2.3','2026-12-28','Edge to edge',0,[],['On wide screens the search box and the lists in Browse use the whole width']],
   ['2.2.2','2026-12-28','Easier to spot',0,[],['The search box in Browse has a search icon']],

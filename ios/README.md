@@ -34,7 +34,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
-- **Show all** in Browse stays at the right edge; on the web (2.2.4) it follows the title. The play button that covers show under a mouse there isn't in the app either.
+- **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - The design system opens in Safari.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
