@@ -31,6 +31,8 @@
 window.GA_ID='G-7MLNNQN18K';
 /* automatic sync: the address of the sync worker (sync/ in the repo). empty turns live sync off and keeps the one-time copy */
 window.SYNC_API=window.SYNC_API||'https://welle-sync.carlosmarchinfo.workers.dev';
+/* the song line: the address of the title reader (now/ in the repo). empty turns it off */
+window.NOW_API=window.NOW_API??'https://welle-now.carlosmarchinfo.workers.dev';
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
 // the station's own name, never a custom one: renames are personal and would split one station into many rows
@@ -862,6 +864,7 @@ function syncPeek(){const p=peeking(),b=$('lockBtn');if(!b||b.classList.contains
   b.setAttribute('aria-label',p?'Unlock and tune to the station under the needle':locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');b.title=p?'Tune (L or Enter)':'Lock the station (L)'}
 function refreshMeta(){syncPeek();const s=tuned;if(!s)return;
   if(peeking()){const m=$('meta');m.textContent='Needle on ';m.append(el('b',null,peek.name));return}
+  const sg=songOf(s);if(sg){const m=$('meta');m.textContent='';m.append(el('b',null,sg),s.country?' · '+s.country:'');return}
   $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 /* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
 const MS='mediaSession' in navigator?navigator.mediaSession:null;
@@ -872,7 +875,8 @@ function nowPlaying(s){if(!MS)return;
   if(s.art)art.unshift({src:s.art});
   const where=[s.city||(s.state&&s.state!==s.country?s.state:''),s.country].filter(Boolean).join(', ');
   const tag=(s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t));
-  MS.metadata=new MediaMetadata({title:s.name,artist:where||'Welle',album:tag?title(tag):'Welle — world radio',artwork:art})}
+  const sg=songOf(s); // with a song the station takes the second line: iOS shows only two
+  MS.metadata=new MediaMetadata({title:sg||s.name,artist:sg?s.name:where||'Welle',album:tag?title(tag):'Welle — world radio',artwork:art})}
 function mediaStep(d){if(!list.length)return;
   if(!document.hidden){bandStep(d);via='media_key';return}            // in the background there are no frames to glide through: jump straight there
   powerUp();haltMotion();const i=idxAt((tuned?Math.max(0,list.indexOf(tuned)):pos)+d);pos=i;lastIdx=i;
@@ -889,24 +893,52 @@ let via='start',pend=null,pendT=0;
 const heard=s=>{const p=pend;if(!p||p.s!==s)return;pend=null;clearTimeout(pendT);if(play.last!==s.id){play.last=s.id;track('station_play',{...stP(s),source:p.via,load_ms:Date.now()-p.t,view_mode:mode,filtered:!!scope,locked})}};
 const liveSt=()=>live&&(byId.get(live)||(tuned&&tuned.id===live?tuned:null));
 function play(s){
-  if(!s)return;live=s.id;listenStop('change');pend={s,t:Date.now(),via};clearTimeout(pendT);
+  if(!s)return;live=s.id;songStop();listenStop('change');pend={s,t:Date.now(),via};clearTimeout(pendT);
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');heard(s);listenStart(s);return}
   stopSynth();led('wait');audio.src=s.url;
   pendT=setTimeout(()=>{if(pend&&pend.s===s&&live===s.id)track('stream_error',{...stP(s),reason:'timeout',source:pend.via})},15000); // never errors, never sounds: a stream that hangs
   audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;pend=null;clearTimeout(pendT);track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
-function stopAll(){live=null;pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
+function stopAll(){live=null;songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
 function led(st){$('led').className=$('mled').className='led'+(st?' '+st:'')}
-audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s)}});
+audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
-audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
+audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;songStop();pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#band,#map'))powerUp()},{capture:true}); // only the instrument wakes the sound: the scale and the map (play buttons do it themselves); opening the filter or settings stays quiet
 /* the play buttons give and spring back, whichever way you pressed play */
 function playPop(){for(const b of [$('playBtn'),$('qplay'),$('mplay')]){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.onanimationend=()=>b.classList.remove('pop')}}
 function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
+
+/* ---------- the song: what the station says it's playing ---------- */
+/* <audio> hides the titles inside a stream, so a small worker (now/) reads them. it's asked only while something plays, and only told the station's id */
+const NAPI=String(window.NOW_API||'').replace(/\/+$/,'');
+let song=null,songT=0,songId=null; // song: {id,t}, songId: the station being asked about
+const songOf=s=>song&&s&&song.id===s.id&&on&&!paused?song.t:'';
+function songStop(){clearTimeout(songT);songId=null;song=null}
+function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))return;songStop();songId=s.id;let miss=0,fail=0;
+  const next=ms=>{songT=setTimeout(ask,ms)};
+  async function ask(){
+    if(audio.paused){next(5000);return} // paused from outside: a call, another app
+    let r=null;try{const q=await fetch(NAPI+'/v1/'+s.id,{signal:AbortSignal.timeout(12000)});if(q.ok)r=await q.json()}catch(e){}
+    if(songId!==s.id)return;
+    if(!r){if(++fail<3)next(60000);else setSong(s,'');return} // the reader is down: leave it until the next station
+    fail=0;const t=tidySong(r.t,s);setSong(s,t);if(r.no)return;
+    miss=t?0:miss+1;next(miss>3?120000:30000)}
+  next(1500)} // a moment first, so skipping along the scale asks nothing
+function setSong(s,t){if((song?song.t:'')===t)return;song=t?{id:s.id,t}:null;if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
+/* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
+const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",'#39':"'",'#039':"'",lt:'<',gt:'>'};
+function tidySong(x,s){if(typeof x!=='string')return '';
+  const ih=x.match(/^(.*?) - text="(.*?)" song_spot="(\w)"/);if(ih){if(ih[3]!=='M')return '';x=ih[1]+' - '+ih[2]} // iHeart stations: M is music, the rest talk and ads
+  const t=x.replace(/\.(mp3|m4a|wav|flac)$/i,'').replace(/&(amp|quot|apos|#0?39|lt|gt);/g,(m,k)=>ENT[k]).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+  if(t.length>160||t.includes('\ufffd')||/^[{[<]/.test(t)||/https?:|www\.|\w\.(com|net|org|info|fm|ru|de)\b/i.test(t))return '';
+  const i=t.search(/ [-–—˗] /);if(i<1)return '';const a=t.slice(0,i).trim(),b=t.slice(i+3).trim(),flat=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const fa=flat(a),fb=flat(b),me=[s.name,s.orig].filter(Boolean).map(flat);
+  if(!fa||!fb||fa===fb||!/\p{L}/u.test(a+b)||NOSONG.test(a)||NOSONG.test(b)||me.includes(fa)||me.includes(fb))return '';
+  return a+' – '+b}
 /* tap the name to pause, long-press it to save */
 const ro=$('readout');let lpT=0,lpFired=false;
 ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;openMenu()},480)});
@@ -1074,7 +1106,7 @@ const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lo
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
-  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=sub(s)}}
+  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}}
 function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/DC));device.classList.toggle('deckon',deckH>=DC)}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
