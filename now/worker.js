@@ -1,9 +1,9 @@
 /* welle now: reads the title a station sends inside its stream (icy metadata), which a browser's <audio> never shows.
-   GET /v1/<station id>  → {t:"Artist - Title"} · {} when the station says there's none right now · {miss:why} when it couldn't be read this time, which says nothing about the song · {no:true} when the station never sends one, or greets each connection with an ad (always 200, so a browser console stays clean)
-   it takes only radio browser ids, never an address, so nobody can use it to fetch other things. nothing is stored or logged; a few answers stay in memory for a moment so listeners of one station share them */
+   GET /v1/<station id>  → {t:"Artist - Title", a: its cover's id on deezer's image server, when there is one} · {} when the station says there's none right now · {miss:why} when it couldn't be read this time, which says nothing about the song · {no:true} when the station never sends one, or greets each connection with an ad (always 200, so a browser console stays clean)
+   it takes only radio browser ids, never an address, so nobody can use it to fetch other things. deezer is asked for the cover by song alone, never told a station or a listener. nothing is stored or logged; a few answers stay in memory for a moment so listeners of one station share them */
 const API = ['de1', 'fi1', 'de2'].map(h => `https://${h}.api.radio-browser.info`), UA = 'Welle/1.0';
 const WAIT = 8000, FRESH = 12e3, HOUR = 36e5, MAXGAP = 131072, BLOCKS = 3;
-const urls = new Map(), songs = new Map();
+const urls = new Map(), songs = new Map(), covers = new Map();
 const keep = (m, k, v) => { if (m.size > 2000) m.clear(); m.set(k, { v, t: Date.now() }); return v };
 const recent = (m, k, ms) => { const e = m.get(k); return e && Date.now() - e.t < ms ? e.v : undefined };
 
@@ -21,6 +21,7 @@ export default {
     let r;
     try { const url = await address(id[1], stop.signal); r = url ? await title(url, stop.signal) : url === null ? { no: true } : { miss: 'lookup' } } catch (e) { r = { miss: stop.signal.aborted ? 'slow' : 'connect' } }
     clearTimeout(timer); stop.abort(); // the stream never ends by itself: hang up
+    if (r.t) { const a = await cover(r.t); if (a) r.a = a }
     return json(r.miss ? r : keep(songs, id[1], r), 200, cors) // a miss isn't kept, so the next ask tries again
   }
 };
@@ -60,6 +61,24 @@ async function title(url, signal) {
       left = gap; len = -1
     }
   }
+}
+
+/* the song's cover on deezer: only when both artist and title match, since a wrong cover is worse than none. '' when there's none, undefined when it couldn't be asked */
+const flat = s => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), bare = s => s.replace(/\([^)]*\)?|\[[^\]]*\]?/g, ' ').replace(/\s(feat|ft|featuring)\b.*/i, ' ').replace(/\s+/g, ' ').trim();
+const names = s => [s, ...s.split(/\s*(?:[,;&/+]|\b(?:feat|ft|featuring|vs|x|and|with)\b\.?)\s*/i)].map(flat).filter(Boolean);
+async function cover(raw) {
+  const ih = raw.match(/^(.*?) - text="(.*?)" song_spot="(\w)"/); if (ih && ih[3] !== 'M') return '';
+  const t = (ih ? ih[1] + ' - ' + ih[2] : raw).replace(/&#(\d{1,6});/g, (m, n) => n < 1114112 ? String.fromCodePoint(+n) : '').replace(/&amp;/g, '&').replace(/&(apos|quot);/g, "'");
+  const i = t.search(/ [-–—˗] /); if (i < 1) return '';
+  const who = names(t.slice(0, i).replace(/\([^)]*\)?|\[[^\]]*\]?/g, ' ')), song = bare(t.slice(i + 3)), want = flat(song); if (!who.length || !want) return '';
+  const key = who[0] + '|' + want, had = recent(covers, key, HOUR * 24); if (had !== undefined) return had;
+  try {
+    const q = bare(t.slice(0, i)) + ' ' + song, r = await fetch('https://api.deezer.com/search?limit=8&q=' + encodeURIComponent(q), { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(2500), cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '300-599': 0 } } });
+    if (!r.ok) { await r.body?.cancel(); return }
+    const l = (await r.json()).data; if (!Array.isArray(l)) return; // asked too often
+    const hit = l.find(x => { const b = flat(bare(x.title || '')); return /^[0-9a-f]{32}$/.test(x.album?.md5_image || '') && (b === want || want.length > 5 && b.length > 5 && (b.startsWith(want) || want.startsWith(b))) && names(x.artist?.name || '').some(n => who.includes(n)) });
+    return keep(covers, key, hit ? hit.album.md5_image : '')
+  } catch (e) {}
 }
 
 /* most send utf-8, older ones latin-1; other old alphabets can't be told apart, and come out as a run of accented letters: better no title than that */
