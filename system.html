@@ -350,7 +350,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <div class="stage" style="margin-top:12px"><button class="scope"><span>Rock · Germany</span><span style="margin-left:-4px">· 67</span><span class="x">×</span></button><span class="note" style="margin:0"><code>.scope</code>: the tuned filter, under the scale</span></div>
 
   <h3>Deck · <code>.deck .dart .pbtn</code></h3>
-  <p class="note">While a song's cover is known it's always in view: 44px beside the station's name (<code>.sart</code>, <code>.mart</code> in the mini player), or centred above the controls while they're open (<code>.dart</code>). In Songs it sits beside the song (<code>.cov</code>, 44px).</p>
+  <p class="note">While a song's cover is known it's always in view: 44px beside the station's name (<code>.sart</code>), or centred above the controls while they're open (<code>.dart</code>). In Songs it sits beside the song (<code>.cov</code>, 44px).</p>
   <div class="stage sunk">
     <div class="deck"><div class="dbtns">
       <button class="pbtn lock tuning" aria-pressed="true"><span class="cap">Tune</span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
@@ -384,11 +384,10 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   for(const e of document.querySelectorAll('[data-cover]')){const mix=e.dataset.cover==='mix';let h='';for(let j=0;j<n;j++)for(let i=0;i<n;i++){const on=mix&&(N80[j-6]||'')[i-4]==='#',r=mix?on?1:.15+.6*F.slant(i/8-1,j/8-1):.1+.9*F[e.dataset.cover](i/8-1,j/8-1);h+=`<circle cx="${i+1.75}" cy="${j+1.75}" r="${(r*.47).toFixed(2)}" fill="var(${mix?on?'--dot':'--land':r>.16?'--dot':'--land'})"/>`}
     e.innerHTML=`<svg viewBox="0 0 19.5 19.5" style="display:block;width:100%" aria-hidden="true">${h}</svg>`}}</script>
 
-  <h3>Rows, search and sheet · <code>.shead .qbox .row .mini .seg</code></h3>
+  <h3>Rows, search and sheet · <code>.shead .qbox .row .seg</code></h3>
   <div class="stage col" style="max-width:460px">
     <div class="shead" style="padding:0;min-height:48px"><h4 class="htitle">Settings</h4><button class="hbtn">Done</button></div>
     <div class="qbox" style="width:100%;margin:0 0 8px"><div class="qin"><input id="bq" type="search" placeholder="What do you want to listen to?"></div></div>
-    
     <div class="results">
       <div class="sec">Stations</div>
       <button class="row now"><i></i><span class="t"><b>Folk 104.3 FM</b><small>Lyon · France</small></span><span class="n">64k</span></button>
@@ -396,7 +395,6 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
       <button class="row on"><span class="ck">✓</span><span class="t"><b>Deep House</b></span><span class="n">418</span></button>
       <button class="row"><span class="ck"></span><span class="t"><b>Ambient</b></span><span class="n">203</span></button>
     </div>
-    <div class="mini" style="display:block;height:74px"><div class="mpill" style="left:0;right:0"><button class="mname"><span class="mt" style="margin-left:6px"><span class="top"><span class="led on"></span><b>Folk 104.3 FM</b></span><small>Auvergne-Rhône-Alpes · France · Folk</small></span></button><button class="sbtn" aria-label="Add to My stations"><span class="sv" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button><button class="qplay playing" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
     <div class="seg"><button aria-pressed="true">Auto</button><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button></div>
   </div>
 
