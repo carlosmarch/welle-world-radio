@@ -1,5 +1,5 @@
 /* welle now: reads the title a station sends inside its stream (icy metadata), which a browser's <audio> never shows.
-   GET /v1/<station id>  → {t:"Artist - Title"} · {} when there's no title right now · {no:true} when the station never sends one (always 200, so a browser console stays clean)
+   GET /v1/<station id>  → {t:"Artist - Title"} · {} when there's no title right now · {no:true} when the station never sends one, or greets each connection with an ad (always 200, so a browser console stays clean)
    it takes only radio browser ids, never an address, so nobody can use it to fetch other things. nothing is stored or logged; a few answers stay in memory for a moment so listeners of one station share them */
 const API = ['de1', 'fi1', 'de2'].map(h => `https://${h}.api.radio-browser.info`), UA = 'Welle/1.0';
 const WAIT = 8000, FRESH = 12e3, HOUR = 36e5, MAXGAP = 131072, BLOCKS = 3;
@@ -52,7 +52,10 @@ async function title(url, signal) {
       if (len < 0) { len = value[i++] * 16; meta = new Uint8Array(len); at = 0 }
       const n = Math.min(len - at, value.length - i); meta.set(value.subarray(i, i + n), at); at += n; i += n;
       if (at < len) continue;
-      if (len) { const m = text(meta).match(/StreamTitle='(.*?)'(?:;|$)(?=\s*(?:\w+=|$))/s), t = m && m[1].trim(); return t ? { t: t.slice(0, 300) } : {} }
+      if (len) {
+        const x = text(meta); if (/adw_ad='true'/.test(x)) return { no: true }; // this station plays an ad to every new connection: we'd hear only ads, and set one off each time we asked
+        const m = x.match(/StreamTitle='(.*?)'(?:;|$)(?=\s*(?:\w+=|$))/s), t = m && m[1].trim(); return t ? { t: t.slice(0, 300) } : {}
+      }
       if (++seen >= BLOCKS) return {};
       left = gap; len = -1
     }

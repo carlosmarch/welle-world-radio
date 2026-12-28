@@ -930,12 +930,12 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
   next(1500)} // a moment first, so skipping along the scale asks nothing
 function setSong(s,t){if((song?song.t:'')===t)return;song=t?{id:s.id,t}:null;if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
 /* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
-const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id)$/i,ENT={amp:'&',quot:'"',apos:"'",'#39':"'",'#039':"'",lt:'<',gt:'>'};
+const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",'#39':"'",'#039':"'",lt:'<',gt:'>'};
 function tidySong(x,s){if(typeof x!=='string')return '';
   const ih=x.match(/^(.*?) - text="(.*?)" song_spot="(\w)"/);if(ih){if(ih[3]!=='M')return '';x=ih[1]+' - '+ih[2]} // iHeart stations: M is music, the rest talk and ads
   const t=x.replace(/\.(mp3|m4a|wav|flac)$/i,'').replace(/&(amp|quot|apos|#0?39|lt|gt);/g,(m,k)=>ENT[k]).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\ufeff]/g,' ').replace(/\s+/g,' ').trim();
   if(t.length>160||t.includes('\ufffd')||/^[{[<]/.test(t)||/https?:|www\.|\w\.(com|net|org|info|fm|ru|de)\b/i.test(t))return '';
-  const i=t.search(/ [-–—] /);if(i<1)return '';const a=t.slice(0,i).trim(),b=t.slice(i+3).trim(),flat=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const i=t.search(/ [-–—˗] /);if(i<1)return '';const a=t.slice(0,i).trim(),b=t.slice(i+3).trim(),flat=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const fa=flat(a),fb=flat(b),me=[s.name,s.orig].filter(Boolean).map(flat);
   if(!fa||!fb||fa===fb||!/\p{L}/u.test(a+b)||NOSONG.test(a)||NOSONG.test(b)||me.includes(fa)||me.includes(fb))return '';
   return a+' – '+b}
