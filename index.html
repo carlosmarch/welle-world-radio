@@ -546,10 +546,8 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
 .nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .nbody>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
-.nclip{flex:1 0 auto;position:relative;min-height:min(272px,72vw);margin:0 0 12px;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk) center/cover;cursor:pointer}
+.nclip{flex:1 0 auto;position:relative;min-height:min(272px,72vw);margin:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk) center/cover;cursor:pointer}
 .nclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.nclip video.on{opacity:1}
-.nbody .row{flex:none;min-height:44px;padding:4px 0;cursor:default}.nbody .row:hover{background:none}.nbody .row:hover .ic{stroke:var(--mute)}
-.nbody .row b{white-space:normal;font-size:15px;font-weight:400}
 .nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom))}
 .nfoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.nfoot .go{flex:1;font-size:16px}
 @media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(720px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
@@ -591,7 +589,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <div class="ncard" id="ncard" role="dialog" aria-modal="true" aria-labelledby="ntitle" tabindex="-1">
     <div class="nhead" id="nhead"><span>What’s new</span><button class="nx" id="nx" aria-label="Close what’s new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="nbody" id="nbody"></div>
-    <div class="nfoot"><button class="tbtn go" id="ngo">Hear it in Browse</button></div>
+    <div class="nfoot"><button class="tbtn go" id="ngo">Open Browse</button></div>
   </div></div>
 <div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
   <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
@@ -1552,8 +1550,6 @@ function vList(k,term){
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   news:'<path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
-  note:'<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-  find:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
   sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
@@ -2386,22 +2382,18 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 /* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. For the next announcement, rewrite vNews() and raise NEWS ---------- */
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null;
 const newsOpen=()=>!!newsFrom;
-/* the clip shows it and the button does it: hip hop, then United States, and a station from New York plays. the clip is silent; the music is the station itself, live, after a tap (scene in demo/news) */
-const NDEMO={id:'ca5cec21-ea5d-4271-ad24-18c0650d1c1e',pick:{genre:['hip hop'],country:['The United States Of America']}};
-function hearNews(){closeNews('hear');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');const o=normPick(NDEMO.pick),s=byId.get(NDEMO.id);
-  if(s&&stations.includes(s)){playFrom(s,'pick',JSON.stringify(o),selLabel(o));pickMore(o,true)}else if(selCount(o))tunePick(o)} // gone from the list: the nearest one in the same mix
-function vNews(){nbody.textContent='';const h=el('h2',null,'Tap two tags, hear New York');h.id='ntitle';
-  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Play Hip Hop 49, a station from New York, in Browse');c.onclick=hearNews;c.style.backgroundImage=`url(media/news-${t}.webp)`;
+/* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
+function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
+function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
+  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
   if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
-  nbody.append(h,el('p',null,'That’s Browse, beside Map. Each tag you tap narrows the scale.'),c);
-  const say=(ico,t)=>nbody.append(icoRow('div',ico,t));
-  say('mine','My stations and filters moved to Browse');if(NAPI)say('note','See the song playing, with its cover');say('find','Search all of Radio Browser')}
+  nbody.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c)}
 function openNews(from){if(newsOpen())return;newsFrom=from;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
   clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;ncard.focus({preventScroll:true})}
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
   newsT=setTimeout(()=>{news.hidden=true;nbody.textContent=''},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
 $('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
-$('ngo').onclick=hearNews;
+$('ngo').onclick=newsGo;
 /* swipe down to put it away, from the top or from the list once it's scrolled up */
 let nw=null;
 ncard.addEventListener('touchstart',e=>{const t=e.touches[0];nw=e.touches.length>1||side.matches?null:{x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:nbody.scrollTop<=0||!!e.target.closest('.nhead')}},{passive:true});
