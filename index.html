@@ -539,21 +539,20 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nhead::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--land)}
 .nx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .nx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.nbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
+.nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
 .nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .nbody>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
-.nmix{margin:0 0 12px;padding:16px;border-radius:20px;background:var(--sunk);cursor:pointer}
+.nmix{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;margin:0 0 12px;padding:20px 16px;border-radius:20px;background:var(--sunk);cursor:pointer}
 .nmix .cs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .nmix .cvr{background:light-dark(#e9e7e1,#2c2c2c)}
 .nmix .cs b{display:block;margin-top:8px;font-size:14px;line-height:18px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
 .nmix .now b{color:var(--ink)}
-.nmix .nn{margin-top:12px;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.nbody .row{align-items:flex-start;padding:10px 0;cursor:default}.nbody .row:hover{background:none}.nbody .row:hover .ic{stroke:var(--mute)}
-.nbody .row :is(b,small){white-space:normal}.nbody .row small{margin-top:2px;font-size:14px;line-height:1.4}
-.nbody .hint{padding:8px 0 0}
-.nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.nmix .nn{margin-top:20px;text-align:center;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.nbody .row{flex:none;min-height:44px;padding:4px 0;cursor:default}.nbody .row:hover{background:none}.nbody .row:hover .ic{stroke:var(--mute)}
+.nbody .row b{white-space:normal;font-size:15px;font-weight:400}
+.nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom))}
 .nfoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.nfoot .go{flex:1;font-size:16px}
-@media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(820px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
+@media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(720px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
   .news.out .ncard{opacity:0;transform:translateY(24px);transition:opacity .28s,transform .28s cubic-bezier(.2,.8,.2,1)}}
 @keyframes newsIn{from{opacity:0;transform:translateY(24px)}}
 @media(prefers-reduced-motion:reduce){.nveil,.ncard{animation:onbIn .2s ease}.news.out .ncard{transform:none;opacity:0;transition:opacity .2s}}
@@ -592,7 +591,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <div class="ncard" id="ncard" role="dialog" aria-modal="true" aria-labelledby="ntitle" tabindex="-1">
     <div class="nhead" id="nhead"><span>What’s new</span><button class="nx" id="nx" aria-label="Close what’s new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="nbody" id="nbody"></div>
-    <div class="nfoot"><button class="tbtn" id="nno">Not now</button><button class="tbtn go" id="ngo"></button></div>
+    <div class="nfoot"><button class="tbtn go" id="ngo"></button></div>
   </div></div>
 <div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
   <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
@@ -2392,23 +2391,19 @@ function newsMix(){let best=[],top=0;for(const g of [...tops('genre').slice(0,3)
     if(top>4)break} // enough left to be worth it
   return top>1?best:[]}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Mix a genre, a mood and a place');h.id='ntitle';
-  nbody.append(h,el('p',null,'Browse now sits beside Map. Tap a tag, then another: each one narrows what’s tuned.'));
+  nbody.append(h,el('p',null,'That’s Browse, beside Map. Each tag you tap narrows the scale.'));
   const mix=newsMix();if(mix.length>1){const box=el('div','nmix'),cs=el('div','cs'),nn=el('div','nn');box.setAttribute('aria-hidden','true');
     const cards=mix.map(([f,v])=>{const c=el('div'),o={[f]:[v]},p=cover(o);coverIO.unobserve(p);c.append(p,el('b',null,cardName(o)));cs.append(c);return c}); // its own picture: Browse's observer would empty it
     box.append(cs,nn);box.onclick=()=>$('ngo').click();nbody.append(box);
     const step=i=>{cards.forEach((c,k)=>c.classList.toggle('now',k<i));nn.textContent=i?nst(mix[i-1][2]):nst(stations.length);if(!RM.matches)newsT=setTimeout(()=>step(i<cards.length?i+1:0),i===cards.length?3200:i?1300:900)};
     step(RM.matches?cards.length:0)}
-  const say=(ico,label,sub)=>nbody.append(icoRow('div',ico,label,sub));
-  say('mine','My stations, filters and search moved','The filter button is gone. They’re all in Browse now.');
-  say('tune','Suggestions that fit you','For you follows what you save and play. What it learns stays on this device.');
-  if(NAPI)say('note','See the song playing','Artist, title and cover, when the station sends them. Songs, in Browse, keeps the ones you’ve heard.');
-  say('find','Search all of Radio Browser','Past the stations Welle loads. Try a style and a place, like “jazz brazil”.');
-  if(NAPI)nbody.append(el('div','hint','To read the song, a small service is told which station is playing. It keeps nothing.'))}
+  const say=(ico,t)=>nbody.append(icoRow('div',ico,t));
+  say('mine','My stations and filters moved to Browse');if(NAPI)say('note','See the song playing, with its cover');say('find','Search all of Radio Browser')}
 function openNews(from){if(newsOpen())return;newsFrom=from;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
   $('ngo').textContent=mode==='tags'?'Keep browsing':'Open Browse';clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;paintCovers();ncard.focus({preventScroll:true})}
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
   newsT=setTimeout(()=>{news.hidden=true;nbody.textContent=''},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
-$('nx').onclick=()=>closeNews('close');$('nno').onclick=()=>closeNews('not_now');$('nveil').onclick=()=>closeNews('veil');
+$('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
 $('ngo').onclick=()=>{closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags')};
 /* swipe down to put it away, from the top or from the list once it's scrolled up */
 let nw=null;
