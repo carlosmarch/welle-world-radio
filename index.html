@@ -114,7 +114,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .dart button{height:calc(100% - 24px);aspect-ratio:1;margin-top:6px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transition:transform .15s}.dart button:active{transform:scale(.97)}.dart button:focus-visible{outline-offset:-2px}
 .dart img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;background:var(--sunk);animation:artIn .34s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dart{transition:height .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
-.sart{--s:calc(var(--sp,0) * 44px);flex:none;width:var(--s);height:var(--s);margin-right:calc((var(--sp,0) - 1) * 12px);padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--sunk);opacity:var(--sp,0);cursor:pointer}:is(.sart,.mart) img{display:block;width:100%;height:100%;object-fit:cover}
+.sart{--s:calc(var(--sp,0) * 44px);flex:none;width:var(--s);height:var(--s);margin-right:calc((var(--sp,0) - 1) * 12px);padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--sunk);opacity:var(--sp,0);cursor:pointer}.sart img{display:block;width:100%;height:100%;object-fit:cover}
 .device.anim .sart{transition:width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
 @media(prefers-reduced-motion:reduce){.dart{transform:none}.device.anim .dart{transition:opacity .2s}.device.anim .sart{transition:opacity .2s}}
 @keyframes artIn{from{opacity:0;transform:scale(.94)}}
@@ -272,7 +272,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .row.act b{color:var(--or);font-weight:600}
 .krow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px}.krow .t{flex:1;font-size:15px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;z-index:9}
-/* the sheet: full height, one column, a header that says where you are and how to get back.
+/* the sheet: one column, a header that says where you are and how to get back.
    on phones it rises from below, on desktop it slides in from the right; closed, it parks 80px past the edge so its shadow (50px blur) never hazes the map. */
 .sheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);
   box-shadow:0 18px 50px rgba(0,0,0,.18);transform:translateY(calc(100% + 80px));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
@@ -357,21 +357,11 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 /* the sheet's big orange button (sync) */
 .tune{flex:1;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--or);color:#fff;font:600 16px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tune:disabled{opacity:.4;cursor:default}
-/* the mini player: on phones the sheet covers the radio, so what's playing floats at its foot: its name (tap for the radio) and play/pause */
-.mini{flex:none;height:0;position:relative;z-index:1}
 .spage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding-top:inherit;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.1);pointer-events:none} /* the screen a back swipe slides away (pageOpen) */
-.sheet.paging{overflow:hidden}.sheet.paging .mini{z-index:3}
-.mini[hidden]{display:none}
-.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:12px;padding:0 10px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
-.mname{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:12px;padding:0;border:0;border-radius:10px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
-.mart{flex:none;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--sunk)}.mart[hidden]{display:none}.mart[hidden]+.mt{margin-left:6px}
-/* laid out like the bar in Browse (.device.slim): the light and the name, and the song or the place under both */
-.mt{flex:1;min-width:0;display:grid;gap:1px}.mt b,.mt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mt .top b{font-weight:500;font-size:17px;line-height:1.15;letter-spacing:-.01em}.mt small{font-size:13px;line-height:18px;color:var(--mute)}.mt small b{font-weight:500;color:var(--ink)}
-@keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
-@media(prefers-reduced-motion:reduce){.mpill{animation:miniFade .15s}}@keyframes miniFade{from{opacity:0}}
-@media(max-width:899.98px){.sheet.hasmini .results{padding-bottom:96px}}
-.grip{height:12px;flex:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box} /* no handle: just room above the home gesture */
+.sheet.paging{overflow:hidden}.grip{display:none}
+/* on phones the sheet stops where the player starts (--pan is its height) and slides up from behind it, so the radio stays at hand. on a very short screen it covers it, or there'd be no room left */
+@media(max-width:899.98px) and (min-height:480px){.device{z-index:10}.sheet{height:calc(100vh - var(--pan,0px));height:calc(100dvh - var(--pan,0px))}}
+@media(max-width:899.98px) and (max-height:479.98px){.grip{display:block;flex:none;height:12px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}} /* no handle: just room above the home gesture */
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
 .menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
@@ -468,8 +458,6 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 @media(min-width:900px){
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
   .results{padding:4px 8px 24px}
-  .grip{display:none}
-  .mini{display:none}
   .scrim{background:rgba(0,0,0,.08)}
 }
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}}
@@ -589,7 +577,6 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 <div class="sheet gone" id="sheet" role="dialog" aria-label="Settings" aria-hidden="true">
   <div class="shead" id="shead"></div>
   <div class="results" id="results"></div>
-  <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="mart" id="mart" aria-hidden="true" hidden></span><span class="mt"><span class="top"><span class="led" id="mled"></span><b id="mtitle"></b></span><small id="mmeta"></small></span></button><button class="sbtn" id="msave" aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
   <div class="grip" id="grip" aria-hidden="true"></div>
 </div>
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-labelledby="otitle" hidden>
@@ -789,6 +776,7 @@ function resize(){
   draw();rebuildBand();
 }
 new ResizeObserver(resize).observe(win);
+new ResizeObserver(()=>document.documentElement.style.setProperty('--pan',$('device').offsetHeight+'px')).observe($('device')); // the sheet stops above the player
 let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
 const gc=document.createElement('canvas'),gx=gc.getContext('2d'),cellC=document.createElement('canvas'),cellX=cellC.getContext('2d');
 let dotPat=null,patKey='';
@@ -883,11 +871,11 @@ function riseName(t){const n=$('name');clearTimeout(nameTimer);if(RM.matches||!t
   n.textContent='';n.append(el('span','sr',t),w);
   nameTimer=setTimeout(()=>{if(n.contains(w))n.textContent=t},500+cs.length*step+50)}
 /* the save button beside the name */
-function syncSave(pop){for(const b of [$('saveBtn'),$('msave')]){if(!b)continue;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
+function syncSave(pop){for(const b of [$('saveBtn')]){if(!b)continue;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
   b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
   const lab=on?'Saved in My stations. Tap to remove':'Add to My stations';b.setAttribute('aria-label',lab);b.title=lab+' (S)';
   if(pop){ic.classList.remove('pop');void ic.offsetWidth;ic.classList.add('pop')}
-  if(pop&&on&&b.offsetParent)burst(b)}} // the scale's ⊕ and the mini player's stay in step; only the one on screen bursts
+  if(pop&&on&&b.offsetParent)burst(b)}}
 function burst(b){const n=10;for(let k=0;k<n;k++){const d=el('span','burst'),a=(k/n)*Math.PI*2+Math.random()*.4,r=22+Math.random()*12;
   d.style.cssText=`--x:${(Math.cos(a)*r).toFixed(1)}px;--y:${(Math.sin(a)*r).toFixed(1)}px;--s:${(4+Math.random()*3).toFixed(1)}px;--dl:${Math.round(Math.random()*60)}ms`;
   if(k%3===2)d.style.background='var(--ink)';b.append(d);setTimeout(()=>d.remove(),800)}}
@@ -935,7 +923,7 @@ function play(s){
 }
 function hush(){live=null;songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();led('')} // pausing keeps the stream on the element: without one, iOS drops the lock screen's player and its play button goes dead. playing again loads it afresh, so it's live
 function stopAll(){hush();audio.removeAttribute('src');audio.load()}
-function led(st){$('led').className=$('mled').className='led'+(st?' '+st:'')}
+function led(st){$('led').className='led'+(st?' '+st:'')}
 audio.addEventListener('playing',()=>{if(paused)return;led('on');msState('playing');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',()=>{listenHold();if(audio.paused)msState('paused')}); // the system can pause us too: a call, another app's audio
@@ -943,7 +931,7 @@ audio.addEventListener('error',()=>{if(on&&!paused&&audio.getAttribute('src')){c
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#band,#map'))powerUp()},{capture:true}); // only the instrument wakes the sound: the scale and the map (play buttons do it themselves); opening the filter or settings stays quiet
 /* the play buttons give and spring back, whichever way you pressed play */
-function playPop(){for(const b of [$('playBtn'),$('qplay'),$('mplay')]){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.onanimationend=()=>b.classList.remove('pop')}}
+function playPop(){for(const b of [$('playBtn'),$('qplay')]){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.onanimationend=()=>b.classList.remove('pop')}}
 function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);hush()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 
 /* ---------- the song: what the station says it's playing ---------- */
@@ -973,7 +961,7 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
     miss=t?0:miss+1;next(miss>3?120000:30000)}
   next(1500)} // a moment first, so skipping along the scale asks nothing
 function setSong(s,t,a=''){if((song?song.t:'')===t){if(!song||song.a===a)return;song.a=a;if(Date.now()-song.at>2e4)keepSong(s,song)} // same song, its cover came later
-  else{clearTimeout(keepT);song=t?{id:s.id,t,a,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
+  else{clearTimeout(keepT);song=t?{id:s.id,t,a,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();songsNow();try{nowPlaying(s)}catch(e){}}
 /* the songs you've heard, newest first, only on this device: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
 let songs=store.get('songs',[]),keepT=0;const SONGMAX=500,songLast=new Map(); // songLast: the last one kept from each station, so leaving and coming back (or removing it) doesn't add it again
 const songParts=t=>{const i=t.indexOf(' – ');return {a:t.slice(0,i),b:t.slice(i+3)}},sameSong=(x,s,t)=>x.s===s&&x.a+' – '+x.b===t;
@@ -995,7 +983,7 @@ ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTi
 for(const ev of ['pointerup','pointerleave','pointercancel'])ro.addEventListener(ev,()=>clearTimeout(lpT));
 ro.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
-ro.onclick=()=>{if(lpFired){lpFired=false;return}if(mode==='tags'){sfx.click();setMode('map')}else togglePause()}; // in Browse the bar leads back to the radio
+ro.onclick=()=>{if(lpFired){lpFired=false;return}if(mode==='tags'){if(sheetOpen)closeSheet('player');else sfx.click();setMode('map')}else togglePause()}; // in Browse the bar leads back to the radio
 let flyTok=0,fly=null; // fly: where a flight is headed, so a resize mid-flight (the sheet closing) can start it again rather than cut it short
 function flyTo(s,k,rebuild,again){
   if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
@@ -1156,14 +1144,11 @@ const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lo
 let deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
 let artA='',artFor=null,artOk=false,artT=''; // the song's cover: which, whose station, whether it has loaded, and its song
 const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,innerHeight*.4-96))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
-/* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
-let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
-  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;const m=$('mmeta'),sg=songOf(s);if(sg)m.replaceChildren(el('b',null,sg),s.country?' · '+s.country:'');else m.textContent=sub(s)}songsNow()}
-function syncDeck(){homeNow();markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
+function syncDeck(){homeNow();markDeckList();songsNow();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
-  const box=$('dart'),sm=$('sart'),mi=$('mart'),none=()=>{artOk=false;box.hidden=mi.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
-  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());mi.replaceChildren(i.cloneNode());artName();box.hidden=mi.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
+  const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;box.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
+  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
 function artHold(b){b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu)}
 function artName(){for(const b of [$('dart').firstChild,$('sart')])if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
 /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
@@ -1218,14 +1203,13 @@ function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
-$('mname').onclick=()=>closeSheet('mini');
-playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){playPop();sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
+playBtn.onclick=$('qplay').onclick=()=>{if(!on){playPop();sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
 function hintDeck(force){if(deckOpen||mode==='tags'||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(deckC()*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
-$('saveBtn').onclick=()=>{powerUp();toggleSave()};$('msave').onclick=()=>{powerUp();toggleSave(tuned,'mini')};
+$('saveBtn').onclick=()=>{powerUp();toggleSave()};
 $('randBtn').onclick=()=>{sfx.click();surprise()};$('listBtn').onclick=()=>setLevel(deckL>1?1:2);
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));via='lock_tune';powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 /* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
@@ -1263,9 +1247,9 @@ function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);s
   clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0){if(sheet.classList.contains('gone')){gone(false);sheet.offsetWidth}} // back in layout at the closed spot first, so it still slides inelse if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
   else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(){const was=sheetOpen;endGhosts();sheetOpen=true;useHost();track('settings_open');if(!was)sfx.click();nav=[{v:'settings'}];
-  placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded()}
-function closeSheet(via){q.blur();if(!sheetOpen)return;sfx.click();track('sheet_close',typeof via==='string'?{via}:{});sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();syncMini();useHost();if(browsing())renderResults()}
+function openSheet(){const was=sheetOpen;endGhosts();sheetOpen=true;useHost();track('settings_open');if(!was)sfx.click();nav=[{v:'settings'}];if(deckL&&!side.matches)setLevel(0,true);
+  placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded()}
+function closeSheet(via){q.blur();if(!sheetOpen)return;sfx.click();track('sheet_close',typeof via==='string'?{via}:{});sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();useHost();if(browsing())renderResults()}
 function syncExpanded(){$('cog').setAttribute('aria-expanded',sheetOpen?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser.
@@ -1283,7 +1267,7 @@ sheet.addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.c
 /* a back swipe moves the whole screen, header and all, as on iOS: the screen itself slides right over the screen behind,
    which is drawn for real and comes in from a little to the left. let go short of a third and it slides back */
 let pg=null;
-const pgParts=()=>[...sheet.children].filter(e=>e.id!=='mini'&&!e.classList.contains('spage'));
+const pgParts=()=>[...sheet.children].filter(e=>!e.classList.contains('spage'));
 function pageOpen(){const cur=view();cur.st=results.scrollTop;const lay=el('div','spage');lay.setAttribute('aria-hidden','true');
   for(const e of pgParts()){const c=e.cloneNode(false);c.removeAttribute('id');c.append(...e.childNodes);lay.append(c);if(e===results)c._st=cur.st} // moved, not copied: the finger's own element must stay in the page or its touchend never comes
   sheet.append(lay);for(const c of lay.children)if(c._st)c.scrollTop=c._st;sheet.classList.add('paging');
@@ -2007,7 +1991,7 @@ function applyCustom(){
 }
 let toastT=0;
 function toast(msg,undo,stay){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,'Undo');u.onclick=()=>{sfx.click();track('undo',{message:msg});undo();t.classList.remove('show')};t.append(u)}
-  const mp=$('mini').querySelector('.mpill'),under=(mp.offsetParent?mp:$('grip')).getBoundingClientRect(),edge=sheetOpen?(under.height?under.top:innerHeight):deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
+  const edge=sheetOpen&&side.matches?innerHeight:deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
   t.classList.add('show');clearTimeout(toastT);if(!stay)toastT=setTimeout(()=>{t.classList.remove('show');if(ghosts.length)setTimeout(ghostToast,300)},4500)} /* a passing toast gives the My stations one its place back */
 function hideToast(){clearTimeout(toastT);$('toast').classList.remove('show')}
 function hideStation(s){if(!s)return;track('station_hide',stP(s));hidden.unshift({id:s.id,name:s.orig||s.name,country:s.country});store.set('hidden',hidden);sfx.unsave();
@@ -2054,7 +2038,7 @@ async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s
   try{await navigator.clipboard.writeText(url);track('share_done',{method:'copy'});toast(`Link copied · ${what}`)}catch(e){toast('Couldn’t copy the link. Try again from the menu')}}
 /* a shared link: tune its filter, fly to its station, then tidy the address bar. Sound still waits for a tap */
 /* the address bar follows the station and the tuned filter, so the browser's own share button and copy link send it too */
-let urlT=0;function syncUrl(){clearTimeout(urlT);urlT=setTimeout(()=>{if(sample||!stations.length)return;const u=tuned?shareUrl(tuned,tunedPick()):location.origin+location.pathname;
+let urlT=0;let shareT=0;function syncUrl(){if(sheetOpen&&view().v==='settings'){clearTimeout(shareT);shareT=setTimeout(()=>{if(sheetOpen&&view().v==='settings'&&!sheet.classList.contains('paging'))renderResults()},300)} /* the player stays at hand in Settings, so what Share offers can change under it */clearTimeout(urlT);urlT=setTimeout(()=>{if(sample||!stations.length)return;const u=tuned?shareUrl(tuned,tunedPick()):location.origin+location.pathname;
   try{if(u!==location.href.split('#')[0])history.replaceState(history.state,'',u.replace(location.origin,'')+location.hash)}catch(e){}},600)}
 let viaShare=false; /* opened from a shared link: the station comes first, the tour can wait for the next visit */
 async function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
@@ -2453,6 +2437,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.1.5','2026-12-28','One player',0,[],['On phones Settings opens above the player itself, so the scale, save and play stay where they are']],
   ['2.1.4','2026-12-28','The cover stays in view',0,[],['A song’s cover sits beside the station’s name, and grows when you open the player','The mini player in Settings shows it too, and looks like the player in Browse']],
   ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
   ['2.1.2','2026-12-28','Quieter topics','Covers of topics, each a pattern of dots',[],['Topics have patterns for covers, like genres, in place of small pictures']],
@@ -2467,7 +2452,7 @@ const RELEASES=[
   ['1.9.0','2026-12-15','Swipe to go back','*A Settings screen swiped away to the right',['Swipe right to go back in Settings'],['The first visit stays quiet until you touch the scale, the map or play']],
   ['1.8.1','2026-12-14','Steadier loading',0,[],[],['Stations load from live Radio Browser servers only']],
   ['1.8.0','2026-12-13','Start with what you like','What do you like to hear?, with genres to pick',['Pick what you like to hear on the first visit'],['Search moves to the top, with Cancel and an × to clear']],
-  ['1.7.0','2026-12-08','Mini player','The mini player at the bottom of Settings',['What’s playing stays at hand in Settings on phones, with save'],['Settings rises from below on phones']],
+  ['1.7.0','2026-12-08','Mini player','The player at the foot of Settings',['What’s playing stays at hand in Settings on phones, with save'],['Settings rises from below on phones']],
   ['1.6.0','2026-12-05','Long-press any station','A station’s menu: add to My stations, share, rename, hide',['The menu to save, share, rename or hide opens from every list']],
   ['1.5.0','2026-12-04','The list in the player','The player open on its list of stations',['The player lists the stations you’ve tuned','Long-press one to save, share, rename or hide it']],
   ['1.4.0','2026-12-03','Lists on the scale','Popular, Trending, Nearby and Near you, with a play button',['Tune the scale to My stations, Popular, Trending or Nearby','Near you, once you allow your location']],
