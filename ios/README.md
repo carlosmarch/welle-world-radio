@@ -30,6 +30,10 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 
 The deck (previous · play · next, Random, Lock), the sheet (search, filters, My stations list, Settings), the tag view, rename and hide, the tour, sample stations with generated sound, and analytics.
 
+## Behind the web app
+
+- Tag covers: since 3.0.0 the web app draws each tag as a close-up of a knot of tubes, orange when tuned. Not here yet.
+
 ## Files
 
 | File | Purpose |
