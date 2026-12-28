@@ -1,0 +1,366 @@
+import SwiftUI
+import CoreLocation
+
+/* browse: what there is to hear, on one page. your lists, the search and a shelf for each kind of tag. a tap turns the scale into that tag, worldwide.
+   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the needle from cover to cover */
+@MainActor @Observable final class Browse {
+    enum Tab: String, Codable, CaseIterable {
+        case all, mine, songs, stations, genre, mood, era, topic, lang, country, region
+        var name: String {
+            switch self {
+            case .all: "All"; case .mine: "My stations"; case .songs: "Songs"; case .stations: "Stations"; case .genre: "Genres"; case .mood: "Moods"
+            case .era: "Decades"; case .topic: "Topics"; case .lang: "Languages"; case .country: "Countries"; case .region: "Regions"
+            }
+        }
+        var facet: Facet? { Facet(rawValue: rawValue) }
+    }
+    enum Lists: String {
+        case popular, trending, near, me, you, mine, songs
+        var name: String {
+            switch self {
+            case .popular: "Popular"; case .trending: "Trending"; case .near: "Nearby"; case .me: "Near you"; case .you: "For you"; case .mine: "My stations"; case .songs: "Songs"
+            }
+        }
+    }
+    enum Place { case ask, asking, on, denied }
+
+    struct Card: Identifiable { let pick: Pick; var count: Int; var name: String?; var pic: Pick?; var id: String { pick.key } }
+    struct Section { let f: Facet; var total = 0; var cards: [Card] = [] }
+    struct Page { var tiles: [CoverOf] = [], you: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
+    struct Found { var tags: [(tag: Tag, count: Int)] = [], stations: [Station] = [], far: [Station] = [], state: Far = .none; enum Far { case none, asking, done, failed } }
+
+    @ObservationIgnored weak var radio: Radio!
+    var tab: Tab = { let t = Store.get("tagTab", Tab.all); return t == .region ? .all : t }()
+    var st: Lists = .popular       // which list the stations chip shows
+    var page = Page()
+    var secs: [Facet: Section] = [:]
+    var found = Found()
+    var searching = false
+    var query = ""
+    var typed = false              // since the box was tapped: until then every recent search shows
+    var geo: Place = .ask
+    var opened = 0                 // the page comes in afresh once for each
+    @ObservationIgnored var here: (x: Double, y: Double)?
+    @ObservationIgnored let where_ = Whereabouts()
+    @ObservationIgnored var sig = ""
+    @ObservationIgnored var homeN = 0
+    @ObservationIgnored var farHits: [String: [Station]] = [:]
+    @ObservationIgnored var farTask: Task<Void, Never>?
+    @ObservationIgnored var findTask: Task<Void, Never>?
+    @ObservationIgnored var moreTask: Task<Void, Never>?
+    @ObservationIgnored var lateTask: Task<Void, Never>?
+    @ObservationIgnored var tapped: Facet?   // the shelf under the finger
+    @ObservationIgnored var scroll = ScrollGrip()
+    static let shelfH: CGFloat = 26 + 36 + 10 + 4 + 148 + 8 + 20 + 18 + 4
+
+    var term: String { Txt.norm(query.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    var seg: Lists? { switch tab { case .stations: st; case .mine: .mine; case .songs: .songs; default: nil } }
+    var isList: Bool { searching || seg != nil }
+
+    /* ---------- when to draw ---------- */
+    func open() { sig = ""; refresh(); if radio.mode == .tags { opened += 1 } }
+    func stale() { sig = ""; refresh() }
+    /* drawn again only when the tags themselves change, never for the few stations a tuned filter fetches */
+    func refresh() {
+        guard radio.mode == .tags, !radio.stations.isEmpty else { return }
+        if searching { find(); return }
+        if seg != nil { return } // lists are read straight from the radio
+        let n = radio.stations.count
+        if abs(Double(n - homeN)) > Double(homeN) * 0.3 { homeN = n }
+        let s = "\(tab.rawValue)|\(homeN)|\(radio.hiddenTags.count)|\(radio.tuned != nil)"
+        if s == sig { return }
+        sig = s
+        draw()
+    }
+    private func draw() {
+        let r = radio!, S = r.stations
+        if let f = tab.facet { fill([f]); return }
+        let by = Tags.counts(S, hidden: r.htSet)
+        func vals(_ f: Facet) -> [(v: String, c: Int)] { by[f]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) } }
+        var p = Page(), seen = Set<String>()
+        func add(_ o: Pick) { if p.tiles.count < 6, !seen.contains(o.key), S.contains(where: { o.fits($0) }) { seen.insert(o.key); p.tiles.append(.pick(o)) } }
+        if !r.listing(.saved, "").isEmpty { p.tiles.append(.mine) }
+        r.lately.prefix(3).forEach(add)
+        r.sels.prefix(2).forEach(add)
+        r.seed()
+        let kinds: [Facet] = [.genre, .mood, .country, .era, .lang, .topic], my = Dictionary(uniqueKeysWithValues: kinds.map { ($0, r.taste.tops($0, by[$0]!, S.count)) })
+        var likes: [(t: Tag, n: Double, i: Int)] = []
+        for f in kinds { for v in my[f]!.prefix(3) { let t = Tag(f: f, v: v); likes.append((t: t, n: r.taste.liked(t.key), i: likes.count)) } }
+        let mine: [Tag] = likes.sorted { a, b in a.n != b.n ? a.n > b.n : a.i < b.i }.map { $0.t }
+        for t in mine { add(Pick(t.f, t.v)) } // what you like, most first
+        for i in 0..<3 { for f in [Facet.genre, .country, .mood] { let v = vals(f); if i < v.count { add(Pick(f, v[i].v)) } } } // a first visit starts on the biggest ones
+        if !mine.isEmpty { p.you = r.taste.forYou(S, saved: r.savedIDs, hidden: r.htSet, tagged: [Facet.genre, .mood, .era, .topic].contains { !my[$0]!.isEmpty }) }
+        let g = my[.genre]!, day = Int(Date().timeIntervalSince1970 / 86400)
+        let g0 = r.pick[.genre].first ?? (g.isEmpty ? nil : g[day % min(3, g.count)]) ?? r.tuned.flatMap { r.groupOf[$0.id] }.map { r.groups[$0].t }.flatMap { $0.isEmpty ? nil : $0 } ?? vals(.genre).first?.v
+        if let g0 {
+            let k = Tags.kin(g0, S, hidden: r.htSet).prefix(13).map { Card(pick: Pick(Facet.kind($0.v), $0.v), count: $0.c) }
+            if k.count > 2 { p.like = Txt.title(g0); p.feat = k[0]; p.lands = lands(k[0].pick); p.kin = Array(k.dropFirst()) }
+        }
+        p.popular = Array(pool(.popular).prefix(14)); p.trending = Array(pool(.trending).prefix(14))
+        if let c = r.tuned?.country, !c.isEmpty {
+            p.land = Pick.land(c)
+            p.air = Tags.counts(S, Pick(.country, c), hidden: r.htSet)[.genre]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) }.prefix(12)
+                .map { Card(pick: Pick([.genre: [$0.v], .country: [c]]), count: $0.c, name: Txt.title($0.v), pic: Pick(.genre, $0.v)) }
+        }
+        let fav = Set(r.taste.o), kindsInOrder: [Facet] = [.mood, .genre, .era, .country, .region, .lang, .topic]
+        func liked(_ f: Facet) -> Bool { fav.contains(f == .region ? .country : f) }
+        p.order = kindsInOrder.filter(liked) + kindsInOrder.filter { !liked($0) } // the kinds you picked in onboarding come first
+        page = p
+        fill(p.order)
+        recount()
+    }
+    private func lands(_ o: Pick) -> String {
+        var m = Tally()
+        for s in radio.stations where !s.country.isEmpty && o.fits(s) { m.add(s.country) }
+        return m.ranked.prefix(3).map { Pick.land($0.v) }.joined(separator: ", ")
+    }
+
+    /* a kind of tag, in the tuned mix: the picked one first, then the ones you like, then what would leave something. a shelf on the all page, a grid on its own */
+    private func fill(_ fs: [Facet]) {
+        let r = radio!, some = !r.pick.isEmpty, all = tab == .all, by = Tags.counts(r.stations, r.pick, hidden: r.htSet), wide = all ? some ? Tags.counts(r.stations, hidden: r.htSet) : by : [:]
+        for f in fs {
+            if f == .region, r.pick[.country].isEmpty { secs[f] = nil; continue }
+            var vs = by[f]!.ranked.filter { $0.c > (some ? 0 : 1) && !Words.generic.contains($0.v) }
+            let lit = r.pick[f]
+            for v in lit.reversed() { let i = vs.firstIndex { $0.v == v }; let z = i.map { vs.remove(at: $0) } ?? (v: v, c: 0); vs.insert(z, at: 0) }
+            if all {
+                let t = r.taste.tops(f, wide[f]!, r.stations.count).filter { !lit.contains($0) }.prefix(4).compactMap { v in vs.first { $0.v == v } }
+                vs.removeAll { z in t.contains { $0.v == z.v } }
+                vs.insert(contentsOf: t, at: lit.count)
+            }
+            secs[f] = Section(f: f, total: vs.count, cards: vs.prefix(all ? 14 : 120).map { Card(pick: Pick(f, $0.v), count: $0.c) })
+        }
+    }
+    /* what each tag would leave, on every cover and row. one that would leave nothing shows its own count, because a tap starts over with it */
+    private func recount() {
+        let r = radio!, m = Tags.counts(r.stations, r.pick, hidden: r.htSet), a = r.pick.isEmpty ? m : Tags.counts(r.stations, hidden: r.htSet)
+        func n(_ t: Tag) -> Int { let c = m[t.f]![t.v] ?? 0; return c > 0 ? c : a[t.f]![t.v] ?? 0 }
+        func again(_ c: Card) -> Card { var c = c; let t = c.pick.tags; if t.count == 1 { c.count = n(t[0]) }; return c }
+        for f in secs.keys { secs[f]!.cards = secs[f]!.cards.map(again) }
+        page.kin = page.kin.map(again)
+        found.tags = found.tags.map { ($0.tag, n($0.tag)) }
+    }
+    /* the mix changed: the shelf under the finger stays as it is, the others are drawn again around it, and what you tapped doesn't move */
+    func tuned() {
+        guard radio.mode == .tags, !radio.stations.isEmpty else { return }
+        defer { tapped = nil }
+        if isList { recount(); return }
+        if tab == .region, radio.pick[.country].isEmpty { go(.country, quiet: true); return }
+        let fs = tab == .all ? page.order : tab.facet.map { [$0] } ?? [], keep = tapped, above = keep.flatMap(fs.firstIndex(of:)).map { Array(fs[..<$0]) } ?? []
+        func up() -> Int { above.filter { !(secs[$0]?.cards.isEmpty ?? true) }.count }
+        let was = up()
+        fill(fs.filter { $0 != keep })
+        recount()
+        if up() != was { scroll.shift(CGFloat(up() - was) * Browse.shelfH) }
+    }
+
+    /* ---------- chips ---------- */
+    var tabs: [Tab] { Tab.allCases.filter { $0 != .region || !radio.pick[.country].isEmpty } }
+    func go(_ t: Tab, quiet: Bool = false) {
+        guard t != tab else { return }
+        if !quiet { radio.tones.click(); radio.touchedAt = Date() }
+        radio.endGhosts()
+        tab = t
+        if t != .region { Store.set("tagTab", t) }
+        sig = ""; scroll.top()
+        radio.halt(); refresh(); opened += 1
+        if t == .stations, st == .me, geo == .ask, where_.allowed { locate(quiet: true) }
+    }
+    func show(_ l: Lists) {
+        guard l != st || tab != .stations else { return }
+        st = l
+        if tab != .stations { go(.stations) } else { radio.tones.click(); scroll.top() }
+        if l == .me, geo == .ask, where_.allowed { locate(quiet: true) } // allowed before: find you without asking again
+    }
+
+    /* ---------- one rule for every cover ----------
+       a tag of another kind narrows what's tuned, one of the same kind takes its place, and a lit one goes. a mix nothing plays starts over with the tag you tapped */
+    func tap(_ t: Tag, shelf: Facet? = nil) {
+        let r = radio!, lit = r.pick.has(t), was = r.paused
+        var o = r.pick
+        if lit { o[t.f] = o[t.f].filter { $0 != t.v } } else { o[t.f] = [t.v] }
+        if t.f == .country, !o[.region].isEmpty { // a region belongs to its country
+            let c = Set(o[.country]), ok = Set(r.stations.filter { c.contains($0.country) }.map(\.state))
+            o[.region] = c.isEmpty ? [] : o[.region].filter(ok.contains)
+        }
+        if !lit, !r.stations.contains(where: { o.fits($0) }) { o = Pick(t.f, t.v) }
+        r.tones.click(); r.touchedAt = Date()
+        tapped = shelf
+        if o.isEmpty { r.setScope(nil) } else { r.setScope(.pick, key: o.key, label: o.label, pick: o) }
+        moreTask?.cancel(); lateTask?.cancel()
+        if !o.isEmpty {
+            moreTask = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { r.more(o, quiet: true) } } // the rest of its stations once the tapping pauses
+            lateTask = Task { try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled, r.scope?.kind == .pick, r.pick.key == o.key { keep(o) } } // lately keeps only what you stay with
+        }
+        if !lit { wake(was) }
+    }
+    private func wake(_ was: Bool) { if !radio.on { radio.powerUp() } else if was, radio.paused { radio.togglePause() } }
+    private func keep(_ o: Pick) {
+        radio.lately = Array(([o] + radio.lately.filter { $0.key != o.key }).prefix(8)); Store.set("lately", radio.lately)
+        radio.learn { $0.like(o, 4) }
+    }
+    func isNow(_ c: CoverOf) -> Bool {
+        switch c {
+        case .mine: return radio.scope?.kind == .saved
+        case .spot(let s): return radio.tuned == s
+        case .pick(let o): let t = o.tags; return t.count == 1 ? radio.pick.has(t[0]) : radio.scope?.kind == .pick && radio.pick.key == o.key
+        }
+    }
+    /* my stations and ready-made mixes tune as they are; lit, a tap lets go of them */
+    func tuneCard(_ c: CoverOf) {
+        let r = radio!, was = r.paused
+        r.tones.click()
+        switch c {
+        case .mine: if isNow(c) { r.setScope(nil); return }; r.tuneSaved()
+        case .pick(let o): if r.scope?.kind == .pick, r.pick.key == o.key { r.setScope(nil); return }; keep(o); r.tune(o)
+        case .spot: return
+        }
+        wake(was)
+    }
+    func tapCard(_ c: CoverOf, shelf: Facet? = nil) {
+        if case .pick(let o) = c, o.tags.count == 1 { tap(o.tags[0], shelf: shelf) } else { tuneCard(c) }
+    }
+    func holdCard(_ c: CoverOf) { if case .pick(let o) = c { radio.cardMenu(o) } }
+    /* a station's card: a tap tunes the scale to its list, as from the list itself; on the one playing it pauses */
+    func tapStation(_ s: Station, _ l: Lists) {
+        if radio.tuned == s { radio.togglePause(); return }
+        radio.tones.click()
+        let p = pool(l)
+        radio.playFrom(s, .list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: l.name)
+    }
+
+    /* ---------- lists ---------- */
+    /* what a list shows is what tunes */
+    func pool(_ l: Lists) -> [Station] {
+        switch l {
+        case .popular: return Array(radio.stations.prefix(100))
+        case .trending: return Array(trend.prefix(100))
+        case .near: let c = radio.tuned.map { ($0.x, $0.y) } ?? (Geo.wrap(radio.cx), radio.cy); return near(c.0, c.1)
+        case .me: return here.map { near($0.x, $0.y) } ?? []
+        case .you: return page.you
+        case .mine: return radio.listing(.saved, "")
+        case .songs: return []
+        }
+    }
+    private var trend: [Station] { radio.stations.enumerated().filter { $0.element.clicktrend > 0 }.sorted { $0.element.clicktrend != $1.element.clicktrend ? $0.element.clicktrend > $1.element.clicktrend : $0.offset < $1.offset }.map(\.element) }
+    private func near(_ x: Double, _ y: Double) -> [Station] {
+        let l = cos((90 - y * 180) * .pi / 180), cl = l == 0 ? 1 : l
+        return radio.stations.filter { !$0.approx }.map { s -> (Double, Station) in let dx = (s.x - x) * cl, dy = (s.y - y) / 2; return (dx * dx + dy * dy, s) }.sorted { $0.0 < $1.0 }.prefix(100).map(\.1)
+    }
+    var listOn: Bool { guard let sc = radio.scope, let seg else { return false }; return seg == .mine ? sc.kind == .saved : sc.kind == .list && sc.key.hasPrefix(seg.rawValue + ":") }
+    func playList() {
+        guard let l = seg else { return }
+        if listOn { radio.togglePause(); return }
+        let was = radio.paused
+        if l == .mine { radio.tuneSaved() } else {
+            let p = pool(l)
+            radio.setScope(.list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: l.name, at: l == .me ? here : nil) // near you: start on the closest
+        }
+        wake(was)
+    }
+    /* a list narrowed by what you typed. tapping one tunes the whole list, or just the matches when the search reaches past it */
+    func rows(_ l: Lists) -> [Station] {
+        let ws = words
+        if ws.isEmpty { return pool(l) }
+        let all = l == .popular ? radio.stations : l == .trending ? trend : pool(l)
+        return Array(all.lazy.filter { Browse.hit($0.hay, ws) }.prefix(100))
+    }
+    func pickRow(_ s: Station, _ l: Lists, _ shown: [Station]) {
+        let p = pool(l)
+        radio.playFrom(s, .list, key: l.rawValue + ":" + (p.contains(s) ? p : shown).map(\.id).joined(separator: ","), label: l.name)
+    }
+    func head(_ l: Lists) -> String { switch l { case .popular: "Most played first"; case .trending: "Rising now"; case .me: "Closest to you"; default: radio.tuned != nil ? "Closest to this station" : "Closest to the map centre" } }
+
+    func locate(quiet: Bool = false) {
+        guard geo != .asking else { return }
+        geo = .asking
+        where_.find { [weak self] a in
+            guard let self else { return }
+            switch a {
+            case .at(let c): here = ((c.longitude + 180) / 360, (90 - c.latitude) / 180); geo = .on
+            case .denied: geo = .denied; if !quiet { radio.tell("Location is off for Welle · Nearby still lists stations near this one") }
+            case .failed: geo = .ask; if !quiet { radio.tell("Couldn’t find your location · try again") }
+            }
+        }
+    }
+
+    /* ---------- search ---------- */
+    var words: [String] { term.split(separator: " ").map(String.init) }
+    nonisolated static func hit(_ hay: String, _ ws: [String]) -> Bool { ws.allSatisfy { w in has(hay, w) } }
+    /* byte by byte: thousands of names go by on every keystroke */
+    nonisolated static func has(_ hay: String, _ w: String) -> Bool {
+        var h = hay, n = w
+        return h.withUTF8 { a in n.withUTF8 { b in
+            if b.isEmpty { return true }
+            if a.count < b.count { return false }
+            let f = b[0]
+            outer: for i in 0...(a.count - b.count) where a[i] == f { for j in 1..<max(1, b.count) where a[i + j] != b[j] { continue outer }; return true }
+            return false
+        } }
+    }
+    func enterSearch() { typed = false; guard !searching else { return }; searching = true; found = Found(); scroll.top() }
+    func leaveSearch() { guard searching else { return }; searching = false; query = ""; farTask?.cancel(); radio.hideKeyboard(); sig = ""; scroll.top(); refresh() }
+    func typing() {
+        if !query.isEmpty { typed = true; if !searching { searching = true } }
+        findTask?.cancel()
+        findTask = Task { try? await Task.sleep(for: .milliseconds(80)); if !Task.isCancelled { find(); scroll.top() } }
+    }
+    func find() {
+        let t = term
+        guard searching, seg == nil, !t.isEmpty else { found = Found(); farTask?.cancel(); return }
+        let r = radio!, ws = words, all = Tags.counts(r.stations, hidden: r.htSet), m = r.pick.isEmpty ? all : Tags.counts(r.stations, r.pick, hidden: r.htSet)
+        var f = Found(), hits: [(Tag, Int, Int)] = []
+        for k in Facet.allCases {
+            for (v, c) in all[k]!.ranked where c > 0 {
+                let l = Txt.norm(k.label(v))
+                if Browse.has(l, t) { let n = m[k]![v] ?? 0; hits.append((Tag(f: k, v: v), n > 0 ? n : c, l.hasPrefix(t) ? 0 : 1)) } // the count is what a tap leaves
+            }
+        }
+        f.tags = hits.enumerated().sorted { let a = $0.element, b = $1.element; return a.2 != b.2 ? a.2 < b.2 : a.1 != b.1 ? a.1 > b.1 : $0.offset < $1.offset }.prefix(5).map { ($0.element.0, $0.element.1) }
+        f.stations = Array(r.stations.lazy.filter { Browse.hit($0.hay, ws) }.prefix(100))
+        found = f
+        /* the rest of radio browser: this phone holds only the most played, so a search also asks the whole catalogue and adds what it finds below. a station found there joins the map once you pick it */
+        farTask?.cancel()
+        guard t.count > 1 else { return }
+        if let h = farHits[t] { land(h, ok: true); return }
+        found.state = .asking
+        let raw = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        farTask = Task {
+            try? await Task.sleep(for: .milliseconds(400)) // wait for a pause in the typing
+            guard !Task.isCancelled else { return }
+            let a = await RadioBrowser.far(raw, countries: Array(Set(r.all.map(\.country))))
+            guard !Task.isCancelled, term == t else { return }
+            let l = RadioBrowser.uniq(RadioBrowser.settle(a.list, r.all, known: r.byId))
+            if a.ok { farHits[t] = l }
+            land(l, ok: a.ok)
+        }
+    }
+    private func land(_ l: [Station], ok: Bool) {
+        let no = Set(found.stations.map(\.id) + radio.hidden.map(\.id)), keys = Set(found.stations.flatMap { [RadioBrowser.twin($0), RadioBrowser.namesake($0)] })
+        found.far = Array(l.filter { !no.contains($0.id) && !keys.contains(RadioBrowser.twin($0)) }.prefix(100))
+        for s in found.far { s.call(radio.names[s.id]) }
+        found.state = ok || !found.far.isEmpty ? .done : .failed
+    }
+    /* the scale tunes to everything the search shows. a station picked from a search counts, and so do the words that led to it when they name a tag */
+    func pickFound(_ s: Station) {
+        let shown = found.stations + found.far, q = query.trimmingCharacters(in: .whitespacesAndNewlines), t = term, ws = Set([t] + words)
+        remember()
+        radio.add(shown)
+        let named = Tags.counts(radio.stations, hidden: radio.htSet).flatMap { f, l in l.items.filter { ws.contains(Txt.norm(f.label($0.v))) }.map { Tag(f: f, v: $0.v) } }
+        radio.learn { x in for n in named { x.like(n.f, n.v, 4) }; x.like(radio.byId[s.id] ?? s, 3) }
+        radio.playFrom(s, .list, key: "search:" + shown.map(\.id).joined(separator: ","), label: "“\(q)”")
+    }
+    func holdFound(_ s: Station) { radio.add([s]); radio.openMenu(radio.byId[s.id] ?? s) }
+    func remember() {
+        let t = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count > 1, seg != .songs else { return }
+        radio.recent = Array(([t] + radio.recent.filter { Txt.norm($0) != Txt.norm(t) }).prefix(8)); Store.set("recent", radio.recent)
+    }
+    /* on focus all of them; while typing the few that match */
+    var recents: [String] {
+        guard searching, seg != .songs else { return [] }
+        let t = term
+        return t.isEmpty || !typed ? radio.recent.filter { Txt.norm($0) != t } : Array(radio.recent.filter { let n = Txt.norm($0); return n != t && n.contains(t) }.prefix(3))
+    }
+    func setRecent(_ l: [String]) { radio.recent = l; Store.set("recent", l) }
+}

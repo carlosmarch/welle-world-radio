@@ -12,20 +12,27 @@ enum Store {
     }
 }
 
-/* the last station list, so the scale is ready the moment the app opens, even offline */
-enum Cache {
-    private static var url: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("stations.json")
+/* the station list, so the scale is ready the moment the app opens, even offline. v2: without the stations welle leaves out */
+struct Kept: Codable, Sendable {
+    let t: Date, all: Bool, list: [Station] // all: with the stations that have no coordinates
+    var age: TimeInterval { Date().timeIntervalSince(t) }
+
+    private static var url: URL? { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("stations-v2.json") }
+    static func read() -> Kept? {
+        guard let u = url, let d = try? Data(contentsOf: u), let k = try? JSONDecoder().decode(Kept.self, from: d), !k.list.isEmpty else { return nil }
+        return k
     }
-    static func read() -> [Station]? {
-        guard let u = url, let d = try? Data(contentsOf: u) else { return nil }
-        return try? JSONDecoder().decode([Station].self, from: d)
-    }
-    static func write(_ s: [Station]) {
-        guard let u = url, let d = try? JSONEncoder().encode(s) else { return }
+    static func write(_ list: [Station], all: Bool) {
+        guard let u = url, let d = try? JSONEncoder().encode(Kept(t: Date(), all: all, list: list)) else { return }
         try? d.write(to: u, options: .atomic)
     }
 }
 
 /* where the map was looking: centre in 0…1 world coordinates, k = world width in points */
 struct ViewPoint: Codable { var x: Double; var y: Double; var k: Double }
+
+/* a song you've heard: artist, title, station and its name, when, and its cover if known */
+struct Song: Codable, Hashable {
+    var a: String, b: String, s: String, n: String, t: Date, c: String?
+    var line: String { a + " – " + b }
+}
