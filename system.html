@@ -353,14 +353,14 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <p class="note">While a song's cover is known it sits centred above the controls (<code>.dart</code>), shrinks to 44px beside the station's name as the list comes up (<code>.sart</code>), and beside the song in Songs (<code>.cov</code>, 44px).</p>
   <div class="stage sunk">
     <div class="deck"><div class="dbtns">
-      <button class="pbtn rand"><span class="cap">Random</span><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
+      <button class="pbtn lock tuning" aria-pressed="true"><span class="cap">Tune</span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
       <button class="pbtn"><svg viewBox="0 0 24 24"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></button>
       <button class="pbtn main playing"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn"><svg viewBox="0 0 24 24"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
-      <button class="pbtn lock tuning" aria-pressed="true"><span class="cap">Tune</span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
+      <button class="pbtn list"><span class="cap">List</span><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
     </div></div>
   </div>
-  <p class="note">Shown locked with the needle on another station: the lock is orange, carries a play badge and reads <b>Tune</b>.</p>
+  <p class="note">Shown locked with the needle on another station: the lock is orange, carries a play badge and reads <b>Tune</b>. In Browse, Random takes its spot. List opens the scale as a list, and is grey while open.</p>
 
   <h3>Header controls · <code>.views .fbtn</code></h3>
   <div class="stage">
@@ -473,7 +473,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>Play</b></td><td>Play · pause</td><td>—</td><td>—</td><td><kbd>space</kbd></td></tr>
     <tr><td><b>Handle</b></td><td>Open the deck one stop more · from the top, close</td><td>Slide up · down a stop</td><td>—</td><td>—</td></tr>
     <tr><td><b>Deck list</b></td><td>Tune that station · the list stays</td><td>Scroll</td><td>—</td><td>—</td></tr>
-    <tr><td><b>Deck</b></td><td>Random · previous · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
+    <tr><td><b>Deck</b></td><td>Lock on the map, Random in Browse · previous · play · next · list</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Browse</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
     <tr><td><b>Tag cover</b></td><td>Another kind narrows, the same kind swaps, a lit one goes</td><td>—</td><td>Tag menu</td><td><kbd>Tab</kbd> <kbd>Enter</kbd></td></tr>
     <tr><td><b>Settings</b></td><td>Open the sheet</td><td>Phones: rises from below; swipe down to close, and one level in, right to go back</td><td>—</td><td><kbd>Esc</kbd></td></tr>
