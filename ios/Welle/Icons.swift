@@ -76,6 +76,7 @@ import SwiftUI
         "out": [.init(.line, "M7 17L17 7M8 7h9v9")],
         "fill": [.init(.line, "M17 17L7 7M7 16V7h9")],
         "close": [.init(.line, "M6 6l12 12M18 6L6 18")],
+        "search": [.init(.line, "M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z"), .init(.line, "M16 16l4.5 4.5")],
         "cross": [.init(.line, "M9 9l6 6M15 9l-6 6")],
         "saved": [.init(.line, "M7.6 12.4l3 3 5.8-6.2")],
         "add": [.init(.line, "M12 7.5v9M7.5 12h9")],
