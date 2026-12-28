@@ -1131,7 +1131,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
 let artA='',artFor=null,artOk=false,artT=''; // the cover above the controls: which, whose station, whether it has loaded, and its song
-const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(178,innerHeight*.2))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
+const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,innerHeight*.4-96))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
   $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}songsNow()}
@@ -1139,13 +1139,13 @@ function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
   artA=a;artFor=s&&s.id;const box=$('dart');if(!a){artOk=false;box.hidden=true;box.textContent='';artRoom();return}
-  const i=artImg(a,500,()=>{if(artA===a){artOk=false;box.hidden=true;box.textContent='';artRoom()}});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu);box.replaceChildren(b);artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
+  const i=artImg(a,800,()=>{if(artA===a){artOk=false;box.hidden=true;box.textContent='';artRoom()}});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu);box.replaceChildren(b);artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
 function artName(){const b=$('dart').firstChild;if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
 /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
 function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT);track('menu_open',{menu:'cover',...stP(s)});
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const ar=Math.max(0,1-Math.max(0,deckH-dc)/90);$('dart').style.setProperty('--ds',ar);$('dart').inert=!ar;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
+function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const ar=Math.max(0,1-Math.max(0,deckH-dc)/40);$('dart').style.setProperty('--ds',ar);$('dart').inert=!ar;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
 function deckStops(){const dc=deckC();if(!scope||dlist.hidden)return [0,dc];const c=document.querySelector('.ctl'),full=Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.max(Math.min(380,innerHeight*.48),dc+60);
   return mid<full-80?[0,dc,mid,full]:[0,dc,full]}
