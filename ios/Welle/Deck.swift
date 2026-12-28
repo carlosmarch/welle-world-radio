@@ -1,7 +1,7 @@
 import SwiftUI
 
 /* the handle: slide it up a stop at a time, the player and then the list, or tap it for the next one */
-struct Grip: View {
+@MainActor struct Grip: View {
     @Environment(Radio.self) private var radio
     @State private var from: CGFloat?
     @GestureState private var down = false
@@ -26,7 +26,7 @@ struct Grip: View {
 }
 
 /* above the panel: the cover of the song, the controls, and at the last stop the stations on the scale */
-struct DeckView: View {
+@MainActor struct DeckView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     let w: CGFloat, wide: Bool
@@ -54,7 +54,7 @@ struct DeckView: View {
     }
 }
 
-struct Controls: View {
+@MainActor struct Controls: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         ZStack {
@@ -91,7 +91,7 @@ struct Controls: View {
 }
 
 /* the stations on the scale, in its order. tap one and the list stays */
-struct DeckList: View {
+@MainActor struct DeckList: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         ScrollViewReader { at in

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /* browse: the search box, the chips, and under them the page of covers or one list */
-struct BrowseView: View {
+@MainActor struct BrowseView: View {
     @Environment(Radio.self) private var radio
     @FocusState private var typing: Bool
     @State private var off: CGFloat = 0 // how far the page is scrolled: the box leaves with it, the chips stay
@@ -62,7 +62,7 @@ struct BrowseView: View {
 }
 
 /* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
-struct Chips: View {
+@MainActor struct Chips: View {
     @Environment(Radio.self) private var radio
     let g: CGFloat
     var body: some View {
@@ -97,7 +97,7 @@ struct Chips: View {
 }
 
 /* ---------- the page of covers ---------- */
-struct HomePage: View {
+@MainActor struct HomePage: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     let w: CGFloat, g: CGFloat
@@ -137,7 +137,7 @@ struct HomePage: View {
     }
 }
 /* the page comes in from a little below, one part after another */
-struct Enter: ViewModifier {
+@MainActor struct Enter: ViewModifier {
     let i: Int, go: Int
     @State private var on = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -146,7 +146,7 @@ struct Enter: ViewModifier {
             .onChange(of: go, initial: true) { on = false; DispatchQueue.main.async { withAnimation(still ? .easeOut(duration: 0.2) : .welle(0.5).delay(min(Double(i) * 0.04, 0.32))) { on = true } } }
     }
 }
-struct Head: View {
+@MainActor struct Head: View {
     @Environment(Radio.self) private var radio
     let t: String
     var above: CGFloat = 26, all: (() -> Void)?
@@ -159,7 +159,7 @@ struct Head: View {
         .frame(minHeight: 36).padding(.top, above).padding(.bottom, 10)
     }
 }
-struct Shelf<C: View>: View {
+@MainActor struct Shelf<C: View>: View {
     let g: CGFloat
     @ViewBuilder let cards: C
     var body: some View {
@@ -168,7 +168,7 @@ struct Shelf<C: View>: View {
             .padding(.horizontal, -g).fixedSize(horizontal: false, vertical: true)
     }
 }
-struct Tile: View {
+@MainActor struct Tile: View {
     @Environment(Radio.self) private var radio
     let of: CoverOf
     var body: some View {
@@ -181,7 +181,7 @@ struct Tile: View {
         .tapHold(shrink: true, { b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
     }
 }
-struct CardFace: View {
+@MainActor struct CardFace: View {
     let of: CoverOf, name: String, sub: String, now: Bool, size: CGFloat?
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -192,7 +192,7 @@ struct CardFace: View {
         .lineLimit(1).truncationMode(.tail).frame(width: size, alignment: .leading).accessibilityAddTraits(now ? .isSelected : [])
     }
 }
-struct TagCard: View {
+@MainActor struct TagCard: View {
     @Environment(Radio.self) private var radio
     let card: Browse.Card, shelf: Facet?, size: CGFloat?
     var body: some View {
@@ -201,7 +201,7 @@ struct TagCard: View {
             .tapHold(shrink: true, { b.tapCard(of, shelf: shelf) }, hold: { b.holdCard(of) })
     }
 }
-struct StationCard: View {
+@MainActor struct StationCard: View {
     @Environment(Radio.self) private var radio
     let s: Station, list: Browse.Lists, size: CGFloat
     var body: some View {
@@ -210,7 +210,7 @@ struct StationCard: View {
     }
 }
 /* the big card: the tag closest to what you like, with save and play */
-struct Feature: View {
+@MainActor struct Feature: View {
     @Environment(Radio.self) private var radio
     let card: Browse.Card, lands: String
     var body: some View {
@@ -235,7 +235,7 @@ struct Feature: View {
 }
 
 /* ---------- the lists and the search: rows, under a heading that plays the whole list ---------- */
-struct ListPage: View {
+@MainActor struct ListPage: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         let b = radio.browse

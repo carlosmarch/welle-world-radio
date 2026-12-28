@@ -215,7 +215,7 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
 /* ---------- radio browser ---------- */
 enum RadioBrowser {
     static let mirrors = ["https://de1.api.radio-browser.info", "https://fi1.api.radio-browser.info", "https://de2.api.radio-browser.info"]
-    nonisolated(unsafe) private(set) static var host = mirrors[0] // the one that answered last goes first
+    private(set) static var host = mirrors[0] // the one that answered last goes first
 
     struct Raw: Decodable {
         let stationuuid: String

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /* the bottom menu: a title, and a few things to do */
-struct MenuView: View {
+@MainActor struct MenuView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.openURL) private var open
     var body: some View {
@@ -43,7 +43,7 @@ struct MenuView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }
-struct Rename: View {
+@MainActor struct Rename: View {
     @Environment(Radio.self) private var radio
     let s: Station
     @State private var name = ""
@@ -69,7 +69,7 @@ struct Rename: View {
 }
 
 /* one short line above the player, sometimes with undo */
-struct ToastView: View {
+@MainActor struct ToastView: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         ZStack {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /* three quick taps, shown once before the tour. what you pick is saved to my stations as a filter and tuned */
-struct Onboarding: View {
+@MainActor struct Onboarding: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var o = Pick()

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /* the bottom panel: what's playing, save and play, the scale, and the handle of the deck above it. in browse it's one slim bar: the scale stays with the map */
-struct DeviceView: View {
+@MainActor struct DeviceView: View {
     @Environment(Radio.self) private var radio
     let w: CGFloat, safe: CGFloat, screen: CGFloat
 
@@ -29,7 +29,7 @@ struct DeviceView: View {
     }
 }
 /* the start: things settle in from a little above or below */
-struct Rise: ViewModifier {
+@MainActor struct Rise: ViewModifier {
     let on: Bool, from: CGFloat, late: Double
     @Environment(\.accessibilityReduceMotion) private var still
     func body(content: Content) -> some View {
@@ -38,7 +38,7 @@ struct Rise: ViewModifier {
     }
 }
 /* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other */
-struct Held: ViewModifier {
+@MainActor struct Held: ViewModifier {
     let on: Bool, late: Double, small: Bool
     @Environment(\.accessibilityReduceMotion) private var still
     func body(content: Content) -> some View {
@@ -49,7 +49,7 @@ struct Held: ViewModifier {
     }
 }
 
-struct Playing: View {
+@MainActor struct Playing: View {
     @Environment(Radio.self) private var radio
     let slim: Bool, phone: Bool
     var body: some View {
@@ -77,7 +77,7 @@ struct Playing: View {
 }
 
 /* the station's name and what's on. a tap pauses (in browse it leads back to the map), a long press opens its menu, a swipe moves the deck */
-struct Name: View {
+@MainActor struct Name: View {
     @Environment(Radio.self) private var radio
     let slim: Bool, phone: Bool
     var body: some View {
@@ -102,7 +102,7 @@ struct Name: View {
 }
 
 /* grey when idle, blinking while loading, steady orange with thin rings spreading from it while playing */
-struct Led: View {
+@MainActor struct Led: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var out = false
@@ -119,7 +119,7 @@ struct Led: View {
             }
             .animation(.easeOut(duration: 0.2), value: lit).accessibilityHidden(true)
     }
-    struct LedRing: View {
+    @MainActor struct LedRing: View {
         let late: Double
         @State private var go = false
         var body: some View {
@@ -130,7 +130,7 @@ struct Led: View {
 }
 
 /* a new station: its name's letters rise from below and fade in, one after another. it stays one line of text, so it's set and cut off as usual */
-struct Letters: View {
+@MainActor struct Letters: View {
     let text: String, id: String, size: CGFloat, tracking: CGFloat
     @State private var t0 = Date.distantPast
     @State private var moving = false
@@ -163,7 +163,7 @@ struct Letters: View {
 }
 
 /* what's tuned, under the scale; a tap clears it */
-struct ScopePill: View {
+@MainActor struct ScopePill: View {
     @Environment(Radio.self) private var radio
     let label: String, n: Int
     var body: some View {

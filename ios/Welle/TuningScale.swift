@@ -2,7 +2,7 @@ import SwiftUI
 
 /* the instrument: one bar per station, west to east, under a single orange needle. it grows under the finger, and the station's name rides on the needle.
    before any station arrives it's empty, the needle drifting across as if searching for a signal */
-struct TuningScale: View {
+@MainActor struct TuningScale: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     let height: CGFloat

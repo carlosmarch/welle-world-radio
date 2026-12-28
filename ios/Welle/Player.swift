@@ -24,21 +24,21 @@ import UIKit
     @ObservationIgnored private var info: [String: Any]?
 
     init() {
-        statusObs = av.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.sync() } }
+        statusObs = av.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor [weak self] in self?.sync() } }
         meta.onTitle = { [weak self] t in self?.onTitle?(t) }
         remote()
         let c = NotificationCenter.default
         _ = c.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
             let raw = n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let ended = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
-            if ended && AVAudioSession.InterruptionOptions(rawValue: raw).contains(.shouldResume) { Task { @MainActor in self?.onBack?() } }
+            if ended && AVAudioSession.InterruptionOptions(rawValue: raw).contains(.shouldResume) { Task { @MainActor [weak self] in self?.onBack?() } }
         }
         _ = c.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in // headphones pulled out: pause, don't blare
             guard (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor in self?.onPause?() }
+            Task { @MainActor [weak self] in self?.onPause?() }
         }
-        _ = c.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.fail() } }
-        _ = c.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.fail() } }
+        _ = c.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.fail() } }
+        _ = c.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.fail() } }
     }
 
     /* sound by consent: the session only becomes active after the first play */
@@ -59,7 +59,7 @@ import UIKit
         let item = AVPlayerItem(url: u)
         meta.attach(to: item)
         itemObs = item.observe(\.status) { [weak self] it, _ in
-            if it.status == .failed { Task { @MainActor in self?.fail(it) } }
+            if it.status == .failed { Task { @MainActor [weak self] in self?.fail(it) } }
         }
         av.replaceCurrentItem(with: item)
         av.play()

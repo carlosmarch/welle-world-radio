@@ -12,7 +12,7 @@ extension Radio {
 }
 
 /* settings rises from behind the player and stops above it, so the one player stays at hand. on a wide screen it's a panel on the right */
-struct SettingsSheet: View {
+@MainActor struct SettingsSheet: View {
     @Environment(Radio.self) private var radio
     let size: CGSize
     @State private var down: CGFloat = 0 // dragged down to close; the top screen dragged right to go back
@@ -54,7 +54,7 @@ struct SettingsSheet: View {
     }
 }
 
-struct SettingsScreen: View {
+@MainActor struct SettingsScreen: View {
     @Environment(Radio.self) private var radio
     let page: SettingsPage, before: SettingsPage?
     let pull: (CGFloat, CGFloat, Bool) -> Void, back: (CGFloat, CGFloat, Bool) -> Void
@@ -89,7 +89,7 @@ struct SettingsScreen: View {
         }
     }
 
-    struct Main: View {
+    @MainActor struct Main: View {
         @Environment(Radio.self) private var radio
         @Environment(\.openURL) private var open
         var body: some View {
@@ -139,7 +139,7 @@ struct SettingsScreen: View {
             }.buttonStyle(RowPress())
         }
     }
-    struct HiddenStations: View {
+    @MainActor struct HiddenStations: View {
         @Environment(Radio.self) private var radio
         var body: some View {
             if radio.hidden.isEmpty { Empty("Nothing hidden. Long-press a station name to hide it.") }
@@ -150,7 +150,7 @@ struct SettingsScreen: View {
             if radio.hidden.count > 1 { All(n: radio.hidden.count) { let n = radio.hidden.count; radio.tones.click(); radio.show(radio.hidden.map(\.id)); radio.tell("\(n) stations are back") } }
         }
     }
-    struct HiddenTags: View {
+    @MainActor struct HiddenTags: View {
         @Environment(Radio.self) private var radio
         var body: some View {
             if radio.hiddenTags.isEmpty { Empty("Nothing hidden. Long-press a tag in Browse to hide it.") }
@@ -158,7 +158,7 @@ struct SettingsScreen: View {
             if radio.hiddenTags.count > 1 { All(n: radio.hiddenTags.count) { let n = radio.hiddenTags.count; radio.tones.click(); radio.showTags(radio.hiddenTags.map(\.tag)); radio.tell("\(n) tags are back") } }
         }
     }
-    struct Back: View {
+    @MainActor struct Back: View {
         let title: String, sub: String, show: () -> Void
         var body: some View {
             HStack(spacing: 12) {
@@ -167,11 +167,11 @@ struct SettingsScreen: View {
             }.padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 8)).frame(minHeight: 56)
         }
     }
-    struct All: View { let n: Int, act: () -> Void; var body: some View { Button(action: act) { Text("Show all \(n)").font(.inter(16, .semibold)).foregroundStyle(Tok.or).rowBox() }.buttonStyle(RowPress()) } }
+    @MainActor struct All: View { let n: Int, act: () -> Void; var body: some View { Button(action: act) { Text("Show all \(n)").font(.inter(16, .semibold)).foregroundStyle(Tok.or).rowBox() }.buttonStyle(RowPress()) } }
 }
 
 /* the tuning scale, reduced to a mark */
-struct Logo: View {
+@MainActor struct Logo: View {
     var body: some View {
         Canvas { c, _ in
             for (x, a) in [(8.0, 0.25), (15, 0.5), (34.6, 0.5), (41.6, 0.25)] { c.fill(Path(roundedRect: CGRect(x: x, y: 30, width: 2.4, height: 9), cornerRadius: 1.2), with: .color(Tok.ink.opacity(a))) }

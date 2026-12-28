@@ -18,7 +18,7 @@ extension Animation {
 }
 
 /* tap, and long-press for the options. a scroll cancels both */
-struct TapHold: ViewModifier {
+@MainActor struct TapHold: ViewModifier {
     var shrink = false
     let tap: () -> Void, hold: (() -> Void)?
     @State private var down = false
@@ -50,7 +50,7 @@ struct Sunk: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration
 struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c: Configuration) -> some View { c.label.foregroundStyle(.white).background(c.isPressed ? Tok.orPressed : Tok.or, in: RoundedRectangle(cornerRadius: radius)).contentShape(RoundedRectangle(cornerRadius: radius)) } }
 
 /* save: one icon everywhere. a plus in a ring, and once saved an orange disc with a check */
-struct SaveRing: View {
+@MainActor struct SaveRing: View {
     let on: Bool
     var size: CGFloat = 26, ring: CGFloat = 1.5, tint = Tok.mute
     var body: some View {
@@ -67,7 +67,7 @@ struct SaveRing: View {
     }
 }
 /* the save button: it pops, and a small burst of orange dots flies out */
-struct SaveButton: View {
+@MainActor struct SaveButton: View {
     let on: Bool, label: String, act: () -> Void
     @State private var pop = false
     @State private var burst: CGFloat = 1
@@ -90,7 +90,7 @@ struct SaveButton: View {
             withAnimation(.linear(duration: 0.7)) { burst = 1 }
         }
     }
-    struct Burst: View, Animatable {
+    @MainActor struct Burst: View, Animatable {
         var p: CGFloat
         let specks: [Speck]
         var animatableData: CGFloat { get { p } set { p = newValue } }
@@ -109,7 +109,7 @@ struct SaveButton: View {
     }
 }
 /* the round play button. pressed, it gives and springs back; the icon just swaps */
-struct PlayButton: View {
+@MainActor struct PlayButton: View {
     let playing: Bool
     var size: CGFloat = 44, icon: CGFloat = 20, label: String? = nil, pops = 0
     let act: () -> Void
@@ -131,7 +131,7 @@ struct PlayButton: View {
 }
 
 /* ---------- covers ---------- */
-struct CoverView: View {
+@MainActor struct CoverView: View {
     let of: CoverOf
     var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false
     @Environment(Radio.self) private var radio
@@ -170,7 +170,7 @@ struct CoverView: View {
     }
 }
 /* a record's cover, from the song service's id for it */
-struct SongCover: View {
+@MainActor struct SongCover: View {
     let id: String?
     var size: CGFloat = 44
     var body: some View {
@@ -184,7 +184,7 @@ struct SongCover: View {
 }
 
 /* ---------- rows: everything in a list is one ---------- */
-struct RowText: View {
+@MainActor struct RowText: View {
     let title: String
     var sub: String? = nil, on = false, dim = false, dot = false
     var body: some View {
@@ -201,7 +201,7 @@ struct RowText: View {
 extension View {
     func rowBox() -> some View { padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading) }
 }
-struct StationRow: View {
+@MainActor struct StationRow: View {
     let s: Station
     var mark = true, dim = false
     let go: () -> Void
@@ -216,12 +216,12 @@ struct StationRow: View {
         .rowBox().tapHold(go, hold: hold ?? { radio.openMenu(radio.byId[s.id] ?? s) })
     }
 }
-struct Sec: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 20, leading: 12, bottom: 6, trailing: 12)).accessibilityAddTraits(.isHeader) } }
-struct Hint: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 10, leading: 12, bottom: 2, trailing: 12)) } }
-struct Empty: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(15)).lineSpacing(4).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(12) } }
+@MainActor struct Sec: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 20, leading: 12, bottom: 6, trailing: 12)).accessibilityAddTraits(.isHeader) } }
+@MainActor struct Hint: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 10, leading: 12, bottom: 2, trailing: 12)) } }
+@MainActor struct Empty: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(15)).lineSpacing(4).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(12) } }
 
 /* a small segmented control, sunk, the chosen part raised */
-struct Seg<T: Hashable>: View {
+@MainActor struct Seg<T: Hashable>: View {
     let items: [(T, String)], on: T, pick: (T) -> Void
     var body: some View {
         HStack(spacing: 4) {
@@ -253,7 +253,7 @@ struct Flow: Layout {
     }
 }
 /* the tour's and onboarding's dots: the step you're on is a short orange bar */
-struct Dots: View {
+@MainActor struct Dots: View {
     let n: Int, on: Int
     var body: some View {
         HStack(spacing: 6) { ForEach(0..<n, id: \.self) { i in Capsule().fill(i == on ? Tok.or : Tok.land).frame(width: i == on ? 16 : 6, height: 6) } }

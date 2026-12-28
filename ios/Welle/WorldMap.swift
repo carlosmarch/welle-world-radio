@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /* the world through the speaker grille: a dot matrix, station dots, and what's tuned in orange. zoomed out it curves into a globe; it wraps west to east without an edge */
-struct WorldMap: View {
+@MainActor struct WorldMap: View {
     @Environment(Radio.self) private var radio
     static let grille = 7.0
 

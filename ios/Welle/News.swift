@@ -5,7 +5,7 @@ enum News {
     static let number = 1
     static func media(_ f: String) -> URL? { URL(string: "https://welle-radio.netlify.app/media/" + f) }
 }
-struct NewsView: View {
+@MainActor struct NewsView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.colorScheme) private var scheme
     @State private var down: CGFloat = 0
@@ -65,7 +65,7 @@ struct NewsView: View {
     }
 }
 /* a still, and over it the clip while it's on screen. with reduced motion the still stays */
-struct Picture: View {
+@MainActor struct Picture: View {
     let still: URL?, clip: URL?
     @State private var seen = false
     @Environment(\.accessibilityReduceMotion) private var calm
@@ -75,7 +75,7 @@ struct Picture: View {
             .onAppear { seen = true }.onDisappear { seen = false }
     }
 }
-struct Releases: View {
+@MainActor struct Releases: View {
     let theme: String
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {

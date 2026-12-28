@@ -8,7 +8,7 @@ struct TourKey: PreferenceKey {
 extension View { func tourAnchor(_ id: String) -> some View { anchorPreference(key: TourKey.self, value: .bounds) { [id: $0] } } }
 
 /* shown once, the first time stations arrive; settings can play it again. a spotlight cut out of a dim veil, and a small card that says what's in it */
-struct TourView: View {
+@MainActor struct TourView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     let at: [String: Anchor<CGRect>]

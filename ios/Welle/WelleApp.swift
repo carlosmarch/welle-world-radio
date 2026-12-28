@@ -1,12 +1,12 @@
 import SwiftUI
 
-@main struct WelleApp: App {
+@MainActor @main struct WelleApp: App {
     @State private var radio = Radio()
     var body: some Scene { WindowGroup { RootView().environment(radio).tint(Tok.or).preferredColorScheme(radio.theme.scheme) } }
 }
 
 /* the window (map or browse, and settings over it) and under it the player, always the same one */
-struct RootView: View {
+@MainActor struct RootView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.scenePhase) private var phase
@@ -38,7 +38,7 @@ struct RootView: View {
     }
 }
 
-struct WindowView: View {
+@MainActor struct WindowView: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         let live = radio.stage == .live
@@ -59,7 +59,7 @@ struct WindowView: View {
     }
 }
 
-struct Header: View {
+@MainActor struct Header: View {
     @Environment(Radio.self) private var radio
     let w: CGFloat
     @State private var turns = 0.0
@@ -92,7 +92,7 @@ struct Header: View {
 }
 
 /* no list on the phone and no network: say so, and offer the way forward */
-struct Offline: View {
+@MainActor struct Offline: View {
     @Environment(Radio.self) private var radio
     var body: some View {
         VStack(spacing: 16) {

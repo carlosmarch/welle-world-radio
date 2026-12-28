@@ -1,7 +1,7 @@
 import SwiftUI
 
 /* the web app's own icons: 24×24, round lines two thick, mostly unfilled. orange only on the needle of the design system's */
-struct Icon: View {
+@MainActor struct Icon: View {
     let name: String
     var size: CGFloat = 22
     var line: CGFloat = 1.8
