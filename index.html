@@ -108,13 +108,13 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   height:max(var(--dy),var(--dc));transform:translateY(calc(var(--dc) - min(var(--dy),var(--dc))));pointer-events:auto} /* below the controls' height it slides down; above it, it grows and the list takes the room */
 .device.anim .deck{transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-/* the cover of the song playing, above the controls. as the list comes up it shrinks towards the station's name (--ds, 1 to 0), where a small one takes over (--lp, 0 to 1), all of it under the finger */
+/* the cover of the song playing: small beside the station's name (--sp, 0 to 1), except while the controls show the big one above them (--ds, 1 to 0 as the list comes up). one gives way to the other under the finger, so there's always one in view */
 .dart{--ds:1;flex:none;height:calc(var(--da,0px) * var(--ds));overflow:hidden;opacity:calc(var(--ds) * 4);transform:translateX(calc((1 - var(--ds)) * -1 * min(38%,400px)));display:flex;justify-content:center;align-items:flex-start}
 .dart[hidden]{display:none}
 .dart button{height:calc(100% - 24px);aspect-ratio:1;margin-top:6px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transition:transform .15s}.dart button:active{transform:scale(.97)}.dart button:focus-visible{outline-offset:-2px}
 .dart img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;background:var(--sunk);animation:artIn .34s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dart{transition:height .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
-.sart{--s:calc(var(--lp,0) * 44px);flex:none;width:var(--s);height:var(--s);margin-right:calc((var(--lp,0) - 1) * 12px);padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--sunk);opacity:var(--lp,0);cursor:pointer}.sart[hidden]{display:none}.sart img{display:block;width:100%;height:100%;object-fit:cover}
+.sart{--s:calc(var(--sp,0) * 44px);flex:none;width:var(--s);height:var(--s);margin-right:calc((var(--sp,0) - 1) * 12px);padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--sunk);opacity:var(--sp,0);cursor:pointer}:is(.sart,.mart) img{display:block;width:100%;height:100%;object-fit:cover}
 .device.anim .sart{transition:width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
 @media(prefers-reduced-motion:reduce){.dart{transform:none}.device.anim .dart{transition:opacity .2s}.device.anim .sart{transition:opacity .2s}}
 @keyframes artIn{from{opacity:0;transform:scale(.94)}}
@@ -362,10 +362,12 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .spage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding-top:inherit;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.1);pointer-events:none} /* the screen a back swipe slides away (pageOpen) */
 .sheet.paging{overflow:hidden}.sheet.paging .mini{z-index:3}
 .mini[hidden]{display:none}
-.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:2px;padding:0 10px 0 6px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
-.mname{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
-.mt{min-width:0;display:grid;gap:1px}.mt b,.mt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mt b{font-weight:500;font-size:16px;line-height:1.2}.mt small{font-size:13px;color:var(--mute)}
+.mpill{position:absolute;left:var(--g);right:var(--g);bottom:10px;height:64px;display:flex;align-items:center;gap:12px;padding:0 10px;border-radius:20px;background:light-dark(var(--bg),#1f1f1e);border:1px solid light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.10);animation:miniIn .3s cubic-bezier(.2,.8,.2,1)}
+.mname{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:12px;padding:0;border:0;border-radius:10px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;cursor:pointer}
+.mart{flex:none;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--sunk)}.mart[hidden]{display:none}.mart[hidden]+.mt{margin-left:6px}
+/* laid out like the bar in Browse (.device.slim): the light and the name, and the song or the place under both */
+.mt{flex:1;min-width:0;display:grid;gap:1px}.mt b,.mt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt .top b{font-weight:500;font-size:17px;line-height:1.15;letter-spacing:-.01em}.mt small{font-size:13px;line-height:18px;color:var(--mute)}.mt small b{font-weight:500;color:var(--ink)}
 @keyframes miniIn{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.mpill{animation:miniFade .15s}}@keyframes miniFade{from{opacity:0}}
 @media(max-width:899.98px){.sheet.hasmini .results{padding-bottom:96px}}
@@ -587,7 +589,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 <div class="sheet gone" id="sheet" role="dialog" aria-label="Settings" aria-hidden="true">
   <div class="shead" id="shead"></div>
   <div class="results" id="results"></div>
-  <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="led" id="mled"></span><span class="mt"><b id="mtitle"></b><small id="mmeta"></small></span></button><button class="sbtn" id="msave" aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
+  <div class="mini" id="mini" hidden><div class="mpill"><button class="mname" id="mname" aria-label="Back to the radio"><span class="mart" id="mart" aria-hidden="true" hidden></span><span class="mt"><span class="top"><span class="led" id="mled"></span><b id="mtitle"></b></span><small id="mmeta"></small></span></button><button class="sbtn" id="msave" aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button><button class="qplay" id="mplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button></div></div>
   <div class="grip" id="grip" aria-hidden="true"></div>
 </div>
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-labelledby="otitle" hidden>
@@ -622,7 +624,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
   <div class="inner">
     <div class="rrow">
-    <button class="sart" id="sart" hidden inert aria-haspopup="menu"></button>
+    <button class="sart" id="sart" inert aria-haspopup="menu"></button>
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
       <span id="meta">Drag the scale to tune</span>
@@ -1152,16 +1154,16 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
-let artA='',artFor=null,artOk=false,artT=''; // the cover above the controls: which, whose station, whether it has loaded, and its song
+let artA='',artFor=null,artOk=false,artT=''; // the song's cover: which, whose station, whether it has loaded, and its song
 const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,innerHeight*.4-96))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
-  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}songsNow()}
+  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;const m=$('mmeta'),sg=songOf(s);if(sg)m.replaceChildren(el('b',null,sg),s.country?' · '+s.country:'');else m.textContent=sub(s)}songsNow()}
 function syncDeck(){homeNow();markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
-  const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;for(const e of [box,sm]){e.hidden=true;e.textContent=''}artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
-  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=sm.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
+  const box=$('dart'),sm=$('sart'),mi=$('mart'),none=()=>{artOk=false;box.hidden=mi.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
+  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());mi.replaceChildren(i.cloneNode());artName();box.hidden=mi.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
 function artHold(b){b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu)}
 function artName(){for(const b of [$('dart').firstChild,$('sart')])if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
 /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
@@ -1169,7 +1171,7 @@ function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT)
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;ds.setProperty('--lp',lp);$('sart').inert=lp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
+function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
 /* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
 function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
@@ -2451,6 +2453,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.1.4','2026-12-28','The cover stays in view',0,[],['A song’s cover sits beside the station’s name, and grows when you open the player','The mini player in Settings shows it too, and looks like the player in Browse']],
   ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
   ['2.1.2','2026-12-28','Quieter topics','Covers of topics, each a pattern of dots',[],['Topics have patterns for covers, like genres, in place of small pictures']],
   ['2.1.1','2026-12-28','Straight to Browse',0,[],['The clip in What’s new shows the new covers'],['Open Browse closes the player’s list, so the page is in view']],
