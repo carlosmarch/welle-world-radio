@@ -402,7 +402,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 /* the search box scrolls away with the page, the chips stay */
 .htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
 .htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
-.htop .qbox{width:auto;max-width:640px;margin:4px var(--hg) 0}
+.htop .qbox{width:auto;margin:4px var(--hg) 0}
 .hchips{display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .thome.searching{--top:64px}.thome.searching .hchips{display:none}.thome.searching .htop{padding-bottom:4px} /* room for the focus ring */
 .hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
@@ -413,7 +413,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .hchips .pill[hidden]{display:none}
 .hbody{overflow-anchor:none}.asec:empty{display:none}.asec .empty{padding:12px 0}
 .hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:var(--sunk)}.hchips .psv{margin:-4px 4px -4px -8px}
-.hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}.hbody.list>*{max-width:664px}
+.hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
 .hbody.list .seg{margin:8px 12px 0}
 .row .cvr{width:44px;border-radius:8px}
@@ -2480,6 +2480,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.3','2026-12-28','Edge to edge',0,[],['On wide screens the search box and the lists in Browse use the whole width']],
   ['2.2.2','2026-12-28','Easier to spot',0,[],['The search box in Browse has a search icon']],
   ['2.2.1','2026-12-28','More map on phones',0,[],['What’s tuned sits closer to the bottom of the screen, so the map gets the room']],
   ['2.2.0','2026-12-28','A player beside the map',0,['On wide screens the player is a column on the right: the cover, the controls and the list of stations stay in view, and the scale keeps its length under the map'],['Settings slides out from behind it, so what’s playing stays at hand']],
