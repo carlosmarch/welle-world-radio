@@ -156,7 +156,10 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         }
         .aspectRatio(1, contentMode: .fit).frame(width: size, height: size)
         .background(ground)
-        .overlay { Rectangle().fill(Tok.or).frame(width: 3).scaleEffect(x: 1, y: now ? 1 : 0, anchor: .bottom).animation(still ? nil : .welle(0.34), value: now) } // the tuned one gets the needle
+        .overlay(alignment: small ? .center : .bottomTrailing) { // the tuned one gets the orange disc: in the corner, or in the middle of a small one
+            NowDisc(size: !small ? 40 : (size ?? 56) < 50 ? 28 : 32, small: small, live: now && radio.playing)
+                .scaleEffect(now || still ? 1 : 0.7).opacity(now ? 1 : 0).animation(still ? .easeOut(duration: 0.15) : .pop(0.28), value: now).padding(small ? 0 : 10)
+        }
         .clipShape(RoundedRectangle(cornerRadius: radius))
         .task(id: key) {
             if let k = Self.kept[key] { art = k; return }
@@ -167,6 +170,26 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
             Self.kept[key] = a; art = a
         }
         .accessibilityHidden(true)
+    }
+}
+/* four bars of the scale on an orange disc. they move while it plays and stand still while paused */
+@MainActor struct NowDisc: View {
+    let size: CGFloat, small: Bool, live: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let bars: [(h: CGFloat, beat: Double, late: Double)] = [(8, 0.9, 0), (18, 0.7, 0.5), (12, 1.1, 0.3), (6, 0.8, 0.7)]
+    var body: some View {
+        let k: CGFloat = small ? 0.8 : 1, go = live && !still
+        TimelineView(.animation(paused: !go)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 2 * k) {
+                ForEach(Self.bars.indices, id: \.self) { i in
+                    let b = Self.bars[i], s: CGFloat = go ? CGFloat(0.8 - 0.35 * cos((t + b.late) / b.beat * Double.pi)) : 1 // from 0.45 to 1.15 and back
+                    Capsule().fill(.white).frame(width: 2.5 * k, height: b.h * k * s)
+                }
+            }
+            .frame(width: size, height: size)
+        }
+        .background { Circle().fill(Tok.or).shadow(color: .black.opacity(0.18), radius: 3, y: 1) }
     }
 }
 /* a record's cover, from the song service's id for it */

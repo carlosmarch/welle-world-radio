@@ -1,12 +1,14 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, 2.2.4, which the app doesn't have yet, and 2.2.5, which mends it. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.2.4", date: "2026-12-29", title: "Covers that show they’re playing",
+                better: ["In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it"]),
         Release(version: "2.2.2", date: "2026-12-28", title: "Easier to spot", better: ["The search box in Browse has a search icon"]),
         Release(version: "2.2.1", date: "2026-12-28", title: "More map on phones",
                 better: ["What’s tuned sits closer to the bottom of the screen, so the map gets the room"]),
