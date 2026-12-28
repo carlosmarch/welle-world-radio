@@ -107,7 +107,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | --- | --- | --- | --- | --- |
 | **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
 | **Map** (`#map`) | Tune to that dot (with Lock on, move the needle there) | The station nearest the centre tunes in, and the scale slides along in sync (ticks as bars pass; letting go settles both on the station); pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
-| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, share, rename, hide | `space` |
+| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, find song on Spotify (while one shows), share, rename, hide | `space` |
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
 | **Handle** (`#dgrip`) | Open the deck one stop more (controls · list · full height with a filter tuned, `deckStops()`); from the top, close it | Slide up or down a stop at a time | — | — |
@@ -143,7 +143,7 @@ Two ways to move personal state between a person's own devices, both on Settings
 
 `<audio>` hides the titles inside a stream (ICY metadata), so `now/worker.js` reads them: `GET /v1/<station id>` looks the stream up on Radio Browser, reads up to the first title and hangs up. It answers `{t}`, `{}` (no title right now) or `{no:true}` (this station never sends one, or plays an ad to each new connection, which asking would set off again and again). It takes only station ids, never an address, so it can't be used as a proxy, and it stores and logs nothing: keep both true, and keep it apart from the sync worker, which must stay blind.
 
-The app (`the song` section) asks 1.5 s after a station sounds, then every 30 s while it plays (every 2 min after four answers without a song), never while paused, and stops after `no` or three failures in a row. `tidySong()` lets through only what is shaped like *Artist - Title*: no web addresses, ad markers or the station's own name; iHeart's own format is unpacked. `songOf(s)` is the song or an empty string, and feeds `refreshMeta()` (the song in ink, then the country), the mini player and the Media Session (the song on the first line, the station on the second). Titles never go to GA. With no song, everything reads as it did.
+The app (`the song` section) asks 1.5 s after a station sounds, then every 30 s while it plays (every 2 min after four answers without a song), never while paused, and stops after `no` or three failures in a row. `tidySong()` lets through only what is shaped like *Artist - Title*: no web addresses, ad markers or the station's own name; iHeart's own format is unpacked. `songOf(s)` is the song or an empty string, and feeds `refreshMeta()` (the song in ink, then the country), the mini player and the Media Session (the song on the first line, the station on the second). While there is a song, the station menu shows it under the station's name and offers *Find song on Spotify* (`songUrl()`): a plain link to a Spotify search, so phones open the app. Titles never go to GA. With no song, everything reads as it did.
 
 ### Lock
 
