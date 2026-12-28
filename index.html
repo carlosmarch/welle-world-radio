@@ -534,6 +534,28 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .olist{padding:0;margin:0 -12px}
 .onb #oq{width:100%;margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){.onb,.obody.step,.obody.step.rev{animation:onbIn .2s ease}}
+/* what's new: rises once over the radio for people who already know Welle, almost to the top so the map still shows behind it; a card in the middle on desktop */
+.news{position:fixed;inset:0;z-index:25;display:flex;align-items:flex-end;justify-content:center}
+.news[hidden]{display:none}
+.nveil{position:absolute;inset:0;background:rgba(0,0,0,.52);animation:onbIn .34s ease}
+.ncard{--g:24px;position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:calc(100vh - 48px);height:calc(100dvh - 48px - env(safe-area-inset-top));border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.25);outline:none;overflow:hidden;animation:newsUp .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes newsUp{from{transform:translateY(100%)}}
+.news.out{pointer-events:none}.news.out .nveil{opacity:0;transition:opacity .28s}.news.out .ncard{transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.nhead{flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;padding:16px 14px 4px var(--g);font-size:14px;color:var(--mute);touch-action:none}
+.nhead::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--land)}
+.nx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.nx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
+.nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.nbody>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
+.nclip{flex:1 0 auto;position:relative;min-height:min(272px,72vw);margin:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk) center/cover;cursor:pointer}
+.nclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.nclip video.on{opacity:1}
+.nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom))}
+.nfoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.nfoot .go{flex:1;font-size:16px}
+@media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(720px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
+  .news.out .ncard{opacity:0;transform:translateY(24px);transition:opacity .28s,transform .28s cubic-bezier(.2,.8,.2,1)}}
+@keyframes newsIn{from{opacity:0;transform:translateY(24px)}}
+@media(prefers-reduced-motion:reduce){.nveil,.ncard{animation:onbIn .2s ease}.news.out .ncard{transform:none;opacity:0;transition:opacity .2s}}
 </style>
 </head>
 <body class="booting">
@@ -565,6 +587,12 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <div class="obody" id="obody"></div>
   <div class="ofoot"><button class="tbtn" id="oback">Back</button><button class="tbtn go" id="onext"></button></div>
 </div>
+<div class="news" id="news" hidden><div class="nveil" id="nveil"></div>
+  <div class="ncard" id="ncard" role="dialog" aria-modal="true" aria-labelledby="ntitle" tabindex="-1">
+    <div class="nhead" id="nhead"><span>What’s new</span><button class="nx" id="nx" aria-label="Close what’s new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="nbody" id="nbody"></div>
+    <div class="nfoot"><button class="tbtn go" id="ngo">Open Browse</button></div>
+  </div></div>
 <div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
   <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
     <h2 id="ttitle"></h2><p id="ttext"></p>
@@ -1533,6 +1561,7 @@ function vList(k,term){
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
+  news:'<path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   keys:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
   sys:'<path d="M4 15v4M8 13v6M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/>',
@@ -1590,6 +1619,7 @@ function vSettings(){sPair=0; // the pairing code shows again only when asked
   else if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
   else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(sy)}
   sec('Help');
+  if(!sample){const nw=icoRow('button','news','What’s new','Browse, the song playing and a wider search',chev());nw.onclick=()=>{sfx.click();openNews('settings')};results.append(nw)}
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
@@ -2192,7 +2222,7 @@ function useStations(arr,label){
     setTimeout(()=>{ // let the loader fade out before the stations take over the scale
     cl.add('pre');cl.remove('booting','out');useStations(arr,label);document.body.offsetWidth; // commit the hidden, offset start
     if(needOnb()){openOnb();return} // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
-    if(!intro)enterApp();maybeTour()},450);return} // on the way home the controls rise in mid-zoom
+    if(!intro)enterApp();maybeTour();maybeNews()},450);return} // on the way home the controls rise in mid-zoom
   allStations=arr.filter(s=>sample||!creed(s.name,(s.tags||[]).join())).map((s,i)=>placed({...s,tags:secular(s.tags||[])},i)); // a list kept from before still holds the ones left out since
   if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
     for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',langs:[],thin:true})}
@@ -2361,6 +2391,42 @@ addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
   const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
+/* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. For the next announcement, rewrite vNews() and raise NEWS ---------- */
+const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null;
+const newsOpen=()=>!!newsFrom;
+/* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
+function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
+function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
+  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
+  if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
+  nbody.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c)}
+function openNews(from){if(newsOpen())return;newsFrom=from;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
+  clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;ncard.focus({preventScroll:true})}
+function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
+  newsT=setTimeout(()=>{news.hidden=true;nbody.textContent=''},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
+$('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
+$('ngo').onclick=newsGo;
+/* swipe down to put it away, from the top or from the list once it's scrolled up */
+let nw=null;
+ncard.addEventListener('touchstart',e=>{const t=e.touches[0];nw=e.touches.length>1||side.matches?null:{x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:nbody.scrollTop<=0||!!e.target.closest('.nhead')}},{passive:true});
+ncard.addEventListener('touchmove',e=>{if(!nw||!nw.top)return;const t=e.touches[0],dx=t.clientX-nw.x,dy=t.clientY-nw.y;
+  if(!nw.on){if(Math.hypot(dx,dy)<10)return;if(dy<Math.abs(dx)*1.3){nw=null;return}nw.on=true}
+  e.preventDefault();const n=performance.now();nw.v=(t.clientY-nw.ly)/Math.max(1,n-nw.lt);nw.ly=t.clientY;nw.lt=n;nw.d=Math.max(0,dy);
+  ncard.style.cssText=`animation:none;transform:translateY(${nw.d}px)`;$('nveil').style.cssText=`animation:none;opacity:${1-nw.d/ncard.offsetHeight}`},{passive:false});
+const nwEnd=()=>{const w=nw;nw=null;if(!w||!w.on||!newsOpen())return;
+  if(w.v>.4||(w.v>-.4&&w.d>ncard.offsetHeight*.35)){closeNews('swipe');return}
+  ncard.style.cssText='animation:none;transition:transform .28s cubic-bezier(.2,.8,.2,1)';$('nveil').style.cssText='animation:none;transition:opacity .28s'};
+ncard.addEventListener('touchend',nwEnd);ncard.addEventListener('touchcancel',nwEnd);
+addEventListener('keydown',e=>{if(!newsOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
+  if(e.key==='Escape'){e.preventDefault();closeNews('esc')}
+  else if(e.key==='Tab'){const f=[...ncard.querySelectorAll('button')],a=f.indexOf(document.activeElement);e.preventDefault();f[a<0?(e.shiftKey?f.length-1:0):(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
+/* once, on a return visit: after the way home, and only when nothing else is open and nobody is in the middle of tuning */
+function maybeNews(){const due=()=>!sample&&!viaShare&&store.get('toured',false)&&store.get('news',0)<NEWS;if(!due())return;
+  let last=0;const ac=new AbortController(),o={capture:true,passive:true,signal:ac.signal},hit=e=>{if(e.type!=='pointermove'||e.buttons)last=performance.now()};
+  for(const t of ['pointerdown','pointermove','pointerup','wheel','keydown'])addEventListener(t,hit,o);
+  const busy=()=>intro||sheetOpen||searching||dsys||tourOpen()||onbOpen()||document.hidden||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||last&&performance.now()-last<4000;
+  const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();openNews('auto')};setTimeout(go,1200)}
+if(!store.get('toured',false))store.set('news',NEWS); // on a first visit all of it is new
 readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
 }
 </script>
