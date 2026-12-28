@@ -28,7 +28,8 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
-  '2.0.1':[110,async p=>{await browse(p);await chip(p,'Topics');await wait(p,1500)}],
+  '2.1.2':[110,async p=>{await browse(p);await chip(p,'Topics');await wait(p,1500)}],
+  '2.0.1':[110,async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500)}],
   '2.0.0':[52,async p=>{await browse(p);await chip(p,'Genres');await card(p,/^Jazz/);await chip(p,'Countries');await card(p,/^France/);await chip(p,/^All$/);await wait(p,1500);await p.evaluate(()=>document.getElementById('hbody').scrollTop=0);await wait(p,600)}],
   '1.13.0':[250,async p=>{await p.tap('#qplay');await wait(p,9000)}],
   '1.11.0':[50,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('fado');await wait(p,6000);await p.evaluate(()=>{const h=[...document.querySelectorAll('#hbody .sec')].find(x=>/^More stations/.test(x.textContent)),b=document.getElementById('hbody');b.scrollTop+=h.getBoundingClientRect().top-b.getBoundingClientRect().top-84});await wait(p,500)}],
