@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaPlayer
+import SwiftUI
 import UIKit
 
 /* the stream: avplayer, the audio session, the lock screen and headphone controls, and the titles a stream carries */
@@ -115,6 +116,24 @@ import UIKit
         on(r.nextTrackCommand) { $0.onStep?(1) }
         on(r.previousTrackCommand) { $0.onStep?(-1) }
         for c in [r.seekForwardCommand, r.seekBackwardCommand, r.skipForwardCommand, r.skipBackwardCommand, r.changePlaybackPositionCommand] as [MPRemoteCommand] { c.isEnabled = false }
+    }
+}
+
+/* a station's cover as a picture, since the lock screen can't draw one. its dot is orange: it's the one playing */
+enum LockCover {
+    static func image(_ a: CoverArt, dark: Bool, side: CGFloat = 1024) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(), look = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { x in
+            let c = x.cgContext
+            func dots(_ l: [CoverArt.Dot], _ col: Color) {
+                c.setFillColor(UIColor(col).resolvedColor(with: look).cgColor)
+                for d in l { let r = CGFloat(d.r) * side; c.fillEllipse(in: CGRect(x: CGFloat(d.x) * side - r, y: CGFloat(d.y) * side - r, width: 2 * r, height: 2 * r)) }
+            }
+            c.setFillColor(UIColor(Tok.sunk).resolvedColor(with: look).cgColor)
+            c.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            for q in a.squares { dots(q.quiet, Tok.land); dots(q.on, Tok.or) }
+        }
     }
 }
 

@@ -24,7 +24,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Settings:** appearance, hidden stations and tags, share, What's new with every release, the tour, and About.
 - **First run:** the scale searching for a signal, onboarding, then the tour. Later visits start from the globe and land where you left off.
 - **Songs heard**, with links to find them on Spotify or Deezer.
-- Playback in the background, with the station and the song on the lock screen and in Control Center. Next and previous move along the scale.
+- Playback in the background, with the station and the song on the lock screen and in Control Center, under the song's cover or, without one, a map of where the station is. Next and previous move along the scale.
 - Plain `http` streams play too (the web app on HTTPS can only use `https` ones), so more stations work.
 - Light, dark or as the system. Reduce Motion and VoiceOver are supported; with VoiceOver, swipe up or down on the scale to change station.
 
@@ -35,6 +35,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel.
 - The design system opens in Safari.
+- **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
 
 ## Files
