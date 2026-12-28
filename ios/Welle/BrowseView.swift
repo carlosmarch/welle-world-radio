@@ -41,7 +41,8 @@ import SwiftUI
                 .font(.inter(16)).foregroundStyle(Tok.ink).focused($typing).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onSubmit { b.remember(); b.typing() }
                 .onChange(of: b.query) { b.typing() }
-                .padding(.leading, 16).padding(.trailing, 48).frame(height: 48)
+                .padding(.leading, 44).padding(.trailing, b.query.isEmpty ? 12 : 48).frame(height: 48)
+                .overlay(alignment: .leading) { Icon(name: "search", size: 20, line: 2).foregroundStyle(Tok.mute).padding(.leading, 14).allowsHitTesting(false) }
                 .background(Tok.sunk, in: RoundedRectangle(cornerRadius: 14))
                 .overlay { if typing { RoundedRectangle(cornerRadius: 15).stroke(Tok.or, lineWidth: 2).padding(-1) } }
                 .contentShape(Rectangle()).onTapGesture { typing = true }
