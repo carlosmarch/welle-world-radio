@@ -7,7 +7,7 @@ import SwiftUI
 
     var body: some View {
         let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = radio.mode == .tags && !boot, live = radio.stage == .live, wide = slim && w >= 900 // on a wide screen browse's bar runs edge to edge
-        let foot: CGFloat = (phone ? 44 : 16) + safe, bottom = slim ? phone ? max(28, 8 + safe) : 16 + safe : foot
+        let foot: CGFloat = (phone ? 44 : 16) + safe, bottom = slim ? phone ? max(28, 8 + safe) : 16 + safe : phone && !boot && radio.scope != nil ? foot - 34 : foot // the pill sits in the foot: it already keeps the scale clear of the home gesture
         VStack(spacing: 14) {
             Playing(slim: slim, phone: phone).modifier(Rise(on: live, from: 16, late: 0.08))
             if !slim {

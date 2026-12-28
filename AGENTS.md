@@ -318,7 +318,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 ### Layout and platform
 
-- Breakpoints: **≤ 460px** hides the brand status line; **≤ 640px** uses a smaller name, a shorter scale and a deeper `--foot` (44px) so swipes clear the home gesture; **≥ 900px** turns the sheet into a right-hand panel; **≥ 1100px** (and 560px tall) turns the player into a column (§4 *The column*).
+- Breakpoints: **≤ 460px** hides the brand status line; **≤ 640px** uses a smaller name, a shorter scale and a deeper `--foot` (44px) so swipes clear the home gesture, with the `.scope` pill sitting inside it; **≥ 900px** turns the sheet into a right-hand panel; **≥ 1100px** (and 560px tall) turns the player into a column (§4 *The column*).
 - Use `100dvh` with a `100vh` fallback, and `env(safe-area-inset-*)` at the top and bottom.
 - iOS: the `.edge` strip and the `gone` (removed from layout) state of the closed sheet and scrim exist to stop the status-bar blur and haze. **Don't remove them**, and don't add other fixed elements at the top of the page.
 
