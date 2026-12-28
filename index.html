@@ -921,7 +921,7 @@ const songMem=new Map(),SONGKEEP=180000; // the last song read from each station
 const songOf=s=>song&&s&&song.id===s.id&&on&&!paused?song.t:'';
 /* a search, not a match: stations send only text. brackets like [1sZV and slashes only get in its way */
 const songUrl=t=>'https://open.spotify.com/search/'+encodeURIComponent(t.replace(' – ',' ').replace(/\[[^\]]*\]?/g,' ').replace(/[/\\]/g,' ').replace(/\s+/g,' ').trim());
-function songStop(){clearTimeout(songT);songId=null;song=null}
+function songStop(){clearTimeout(songT);clearTimeout(keepT);songId=null;song=null}
 function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))return;songStop();songId=s.id;let miss=0,fail=0;
   const age=()=>Date.now()-(songMem.get(s.id)||{at:0}).at;if(age()<SONGKEEP)setSong(s,songMem.get(s.id).t);
   const next=ms=>{songT=setTimeout(ask,ms)};
@@ -935,12 +935,17 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
     const t=tidySong(r.t,s);if(t)songMem.set(s.id,{t,at:Date.now()});else songMem.delete(s.id);setSong(s,t);
     miss=t?0:miss+1;next(miss>3?120000:30000)}
   next(1500)} // a moment first, so skipping along the scale asks nothing
-function setSong(s,t){if((song?song.t:'')===t)return;song=t?{id:s.id,t}:null;if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
+function setSong(s,t){if((song?song.t:'')===t)return;clearTimeout(keepT);song=t?{id:s.id,t,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song);if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
+/* the songs you've heard, newest first, only on this device: {a: artist, b: title, s: station id, n: its name, t: when}. one counts after 20 s, so skipping along the scale keeps nothing */
+let songs=store.get('songs',[]),keepT=0;const SONGMAX=500,songLast=new Map(); // songLast: the last one kept from each station, so leaving and coming back (or removing it) doesn't add it again
+const songParts=t=>{const i=t.indexOf(' – ');return {a:t.slice(0,i),b:t.slice(i+3)}},sameSong=(x,s,t)=>x.s===s&&x.a+' – '+x.b===t;
+function keepSong(s,g){const l=songLast.get(s.id)||songs.find(x=>x.s===s.id),k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k)return;
+  const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at};songLast.set(s.id,x);songs=[x,...songs].slice(0,SONGMAX);store.set('songs',songs);songsNow()}
 /* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
-const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",'#39':"'",'#039':"'",lt:'<',gt:'>'};
+const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",lt:'<',gt:'>'};
 function tidySong(x,s){if(typeof x!=='string')return '';
   const ih=x.match(/^(.*?) - text="(.*?)" song_spot="(\w)"/);if(ih){if(ih[3]!=='M')return '';x=ih[1]+' - '+ih[2]} // iHeart stations: M is music, the rest talk and ads
-  const t=x.replace(/\.(mp3|m4a|wav|flac)$/i,'').replace(/&(amp|quot|apos|#0?39|lt|gt);/g,(m,k)=>ENT[k]).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+  const t=x.replace(/\.(mp3|m4a|wav|flac)$/i,'').replace(/&#(\d{1,6});/g,(m,n)=>String.fromCodePoint(+n)).replace(/&(amp|quot|apos|lt|gt);/g,(m,k)=>ENT[k]).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\ufeff]/g,' ').replace(/\s+/g,' ').trim();
   if(t.length>160||t.includes('\ufffd')||/^[{[<]/.test(t)||/https?:|www\.|\w\.(com|net|org|info|fm|ru|de)\b/i.test(t))return '';
   const i=t.search(/ [-–—˗] /);if(i<1)return '';const a=t.slice(0,i).trim(),b=t.slice(i+3).trim(),flat=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const fa=flat(a),fb=flat(b),me=[s.name,s.orig].filter(Boolean).map(flat);
@@ -1113,7 +1118,7 @@ const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lo
 let deckH=0,deckL=0,deckOpen=false;const DC=106;
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
-  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}}
+  $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}songsNow()}
 function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 function placeDeck(h,animate){deckH=Math.max(0,h);device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/DC));device.classList.toggle('deckon',deckH>=DC)}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
@@ -1413,10 +1418,10 @@ let nav=[{v:'home'}];
 const view=()=>nav[nav.length-1];
 let searching=false; // search mode (enterSearch): header and tabs step aside
 let seg='all'; // what Home shows: the filter (all) or one list
-const SEGS=[['all','All'],['mine','My stations'],['popular','Popular'],['trending','Trending'],['near','Nearby'],['me','Near you']];
-const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',mine:'My stations',match:'Matching stations'};
+const SEGS=[['all','All'],['mine','My stations'],['songs','Songs'],['popular','Popular'],['trending','Trending'],['near','Nearby'],['me','Near you']];
+const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',mine:'My stations',songs:'Songs',match:'Matching stations'};
 const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device'}; // settings and the screens it opens: no search box
-const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||'Find stations';
+const titleOf=v=>v.v==='facet'?FNAME[v.f]:v.v==='list'?LISTS[v.k]:SETV[v.v]||(seg==='songs'?'Songs':'Find stations');
 function push(v){view().st=results.scrollTop;nav.push(v);q.value='';sfx.click();renderResults();results.scrollTop=0;
   if(!SETV[v.v]&&matchMedia('(pointer:fine)').matches)q.focus()}
 function back(){if(nav.length<2)return;nav.pop();q.value='';sfx.click();renderResults();results.scrollTop=view().st||0}
@@ -1426,6 +1431,7 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
     b.setAttribute('aria-label','Back to '+titleOf(nav[nav.length-2]));b.onclick=back;h.append(b)}
   h.append(el('h2','htitle',titleOf(v)));
   if(v.v==='sync'&&SY){const m=el('button','hbtn ic more');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.more+'</svg>';m.setAttribute('aria-label','More: stop syncing or start over');m.setAttribute('aria-haspopup','menu');m.onclick=syncMenu;h.append(m)}
+  if(v.v==='home'&&seg==='songs'&&songs.length){const m=el('button','hbtn ic more');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.more+'</svg>';m.setAttribute('aria-label','More: copy all songs or clear them');m.setAttribute('aria-haspopup','menu');m.onclick=songsMenu;h.append(m)}
   const d=el('button','hbtn','Done');d.onclick=closeSheet;h.append(d);
   q.hidden=!!SETV[v.v];
   q.placeholder=v.v==='facet'?`Search ${FPLURAL[v.f]}`:v.v==='list'?`Search ${LISTS[v.k].toLowerCase()}`:seg==='all'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
@@ -1448,8 +1454,10 @@ function renderTabs(){$('tabs').hidden=true} // the lists now live in the same r
 function vHome(term){
   const fs=TABF.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'country';
   if(!term&&!searching)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
-  recentSection(term);
+  if(seg!=='songs')recentSection(term);
+  if(searching&&!term&&seg==='songs'){results.append(el('div','hint','Search songs, artists and stations.'));return}
   if(searching&&!term){if(!recent.length)results.append(el('div','hint',seg==='all'?'Search stations, genres, moods, languages and countries.':`Search ${LISTS[seg].toLowerCase()}.`));return} // an empty search shows only what helps you search
+  if(seg==='songs')return vSongs(term);
   if(seg!=='all')return vList(seg,term);
   if(term)return vSearch(term);
   if(Object.keys(pick).length)results.append(navRow(`Browse ${nst(selCount(pick))}`,selLabel(pick),()=>push({v:'list',k:'match'})));
@@ -1460,7 +1468,7 @@ const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><cir
   era:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M8 13h8M6.5 19l1.5-3h8l1.5 3"/>',topic:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 9h7M8.5 12h4"/>',
   lang:'<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',country:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/>',
   region:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
-  mine:'<path d="M7 8l10-5"/><rect x="3" y="8" width="18" height="13" rx="2.5"/><circle cx="15.5" cy="14.5" r="3"/><path d="M6.5 12.5h3M6.5 16.5h3"/>',popular:'<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  songs:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',mine:'<path d="M7 8l10-5"/><rect x="3" y="8" width="18" height="13" rx="2.5"/><circle cx="15.5" cy="14.5" r="3"/><path d="M6.5 12.5h3M6.5 16.5h3"/>',popular:'<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
 function tabReveal(box,smooth){const a=box.querySelector('.on');if(!a)return;const l=a.getBoundingClientRect().left-box.getBoundingClientRect().left,r=l+a.offsetWidth,d=l<16?l-16:r>box.clientWidth-32?r-box.clientWidth+32:0;
   if(d)box.scrollBy({left:d,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
@@ -1470,7 +1478,7 @@ function ftabs(fs){const box=el('div','ftabs');box.setAttribute('role','tablist'
     b._set=set;b._ev=ev; // a swipe between tabs uses them too (tabOpen)
     b.onclick=()=>{if(on)return;ftabX=box.scrollLeft;sfx.click();set();track(...ev);renderResults();results.scrollTop=0};box.append(b);return b};
   const list=k=>{const n=k==='mine'?saved.length+sels.length:0;tab(k,LISTS[k],seg===k,n,true,()=>{seg=k},['tab_select',{tab:k}])};
-  list('mine');
+  list('mine');if(NAPI||songs.length)list('songs');
   for(const [f,label] of fs){const n=arr(pick[f]).length,b=tab(f,label,seg==='all'&&f===ftab,n,false,()=>{seg='all';ftab=f},['facet_open',{facet:f}]);if(n)b.setAttribute('aria-label',`${label}: ${facetLabel(f,pick[f])}`)}
   for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off')list(k);
   box.addEventListener('scroll',()=>{ftabX=box.scrollLeft},{passive:true});
@@ -1538,6 +1546,34 @@ function vFacet(f,term){const vs=facetCounts(f),cur=arr(pick[f]),list=term?vs.fi
   for(const [v,c] of shown.slice(0,300))results.append(valRow(f,v,valLabel(f,v),c,cur.includes(v)));
   if(list.length>300)results.append(el('div','hint',`Showing 300 of ${list.length.toLocaleString()}. Search to find the rest.`));
   if(list.length)results.append(el('div','hint','Long-press one to hide it everywhere.'))}
+/* songs: what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune */
+const SDAY=d=>{const x=new Date(d),n=new Date(),k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5);
+  return k<=0?'Today':k===1?'Yesterday':x.toLocaleDateString('en-GB',k<7?{weekday:'long'}:{day:'numeric',month:'long',...(x.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})};
+const STIME=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),songSt=x=>names[x.s]||x.n,nsongs=n=>n===1?'1 song':n.toLocaleString()+' songs';
+let songSig='';const songNowKey=()=>songs.length+'|'+(songs[0]?songs[0].t:0)+'|'+(tuned?tuned.id+songOf(tuned):'');
+function songsNow(){if(!sheetOpen||tp||pg||view().v!=='home'||seg!=='songs'||songNowKey()===songSig)return; // the list is open and a song came in or stopped
+  const f=document.activeElement&&document.activeElement.dataset.song;renderResults();if(f){const b=[...results.querySelectorAll('[data-song]')].find(e=>e.dataset.song===f);if(b)b.focus({preventScroll:true})}}
+function songRow(x,now){const b=el('button','row'+(now?' now':'')),t=el('span','t');t.append(el('b',null,x.b),el('small',null,x.a+' · '+songSt(x)));b.append(t,el('span','n',STIME(x.t)));b.dataset.song=x.s+x.t;
+  b.setAttribute('aria-haspopup','menu');const m=()=>songMenu(x);b.onclick=()=>{if(b._held){b._held=false;return}m()};hold(b,m);return b}
+function vSongs(term){songSig=songNowKey();const words=term?term.split(/\s+/):[],hit=x=>{const h=norm(x.a+' '+x.b+' '+songSt(x));return words.every(w=>h.includes(w))};
+  const g=songOf(tuned),kept=g?songs.find(x=>sameSong(x,tuned.id,g)&&song.at-x.t<36e5):null,cur=g?kept||{...songParts(g),s:tuned.id,n:tuned.orig||tuned.name,t:song.at}:null;let day='',n=0;
+  if(cur&&hit(cur)){sec('Now');results.append(songRow(cur,true));n++}
+  for(const x of songs){if(x===cur||!hit(x))continue;const d=SDAY(x.t);if(d!==day){day=d;sec(d)}results.append(songRow(x));n++}
+  if(!n)results.append(el('div','empty',term?'No matches.':'No songs yet. Songs you hear are kept here, when the station says what’s playing.'))}
+function songMenu(x){const t=x.a+' – '+x.b,p={station_id:x.s},st=byId.get(x.s),here=tuned&&tuned.id===x.s&&on&&!paused;track('menu_open',{menu:'song',...p});
+  showMenu(x.b,[x.a,songSt(x),STIME(x.t)].join(' · '),[songLink(t,st?stP(st):p),
+    ...(here||hidden.some(h=>h.id===x.s)?[]:[['Tune '+songSt(x),()=>{closeMenu();tuneSong(x)},'','tune']]),
+    ['Copy song',()=>{closeMenu();copySongs([x],'Song copied')},'','copy'],
+    ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const i=songs.indexOf(x);if(i<0)return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>y!==x));
+      toast('Removed from Songs',()=>setSongs([...songs,x].sort((a,b)=>b.t-a.t)))},'warn','minus']]:[])])} // the toast doesn't name the song: undo goes to analytics with its words
+function setSongs(l){songs=l.slice(0,SONGMAX);store.set('songs',songs);renderSaved()}
+async function tuneSong(x){track('song_tune',{station_id:x.s});let s=byId.get(x.s);if(!s){s=await fetchStation(x.s);if(s){addStations([s]);s=byId.get(x.s)||s}} // heard on a station this visit didn't load
+  if(s)playFrom(s);else toast(`Couldn’t find ${songSt(x)}. Try again later`)}
+async function copySongs(l,msg){track('song_copy',{count:l.length});try{await navigator.clipboard.writeText(l.map(x=>x.a+' – '+x.b).join('\n'));toast(msg)}catch(e){toast('Couldn’t copy. Try again from the menu')}}
+function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+' · only on this device',[
+  ['Copy all songs',()=>{closeMenu();copySongs(songs,nsongs(songs.length)+' copied')},'','copy'],
+  ['Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
+function openSongs(){if(!sheetOpen)openSheet();if(searching)exitSearch();nav=[{v:'home'}];q.value='';seg='songs';track('tab_select',{tab:'songs',via:'menu'});renderResults();results.scrollTop=0}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
   if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w)));let all=mine();
@@ -1570,6 +1606,8 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   minus:'<path d="M5 12h14"/>',
   pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  songs:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
+  copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>',
   spotify:'<path class="pf" transform="translate(1.5 1.5) scale(.875)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>',
   mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
   sync:'<path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>',
@@ -1672,6 +1710,7 @@ function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCent
 /* the dock: Clear · Save · Tune, for the filter being built */
 const dock=$('dock');
 function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
+  if(v.v==='home'&&seg==='songs'){dock.hidden=true;return} // songs aren't stations: nothing to tune
   if(found&&v.v==='home'&&(seg!=='all'||!keys.length||tk===selKey(pick))){const n=found.st.length;dock.hidden=!n;if(!n)return; // a search tunes what it found, unless you're building a filter from it
     const go=$('go');$('clr').hidden=$('keep').hidden=true;go.disabled=false;const on=!!scope&&scope.kind==='list'&&scope.list.length===n&&found.st.every(s=>scope.ids.has(s.id));go.classList.toggle('tuned',on);
     go.textContent=`${on?'Tuned ·':'Tune'} ${nst(n)}`;go.onclick=on?()=>closeSheet():()=>{sfx.click();tuneFound()};return}
@@ -1711,7 +1750,7 @@ $('qx').onclick=()=>{track('search_clear');sfx.click();q.value='';q.focus();rend
 let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
 let recent=store.get('recent',[]),qFresh=false; // fresh: just focused, nothing typed yet
-function addRecent(t){t=(t||'').trim();if(t.length<2)return;track('search',{search_term:t,tab:seg});recent=[t,...recent.filter(r=>norm(r)!==norm(t))].slice(0,8);store.set('recent',recent)}
+function addRecent(t){t=(t||'').trim();if(t.length<2||seg==='songs'&&view().v==='home')return;track('search',{search_term:t,tab:seg});recent=[t,...recent.filter(r=>norm(r)!==norm(t))].slice(0,8);store.set('recent',recent)}
 function recentSection(term){if(!recent.length||view().v!=='home'||!searching&&document.activeElement!==q)return;
   const list=term&&!qFresh?recent.filter(r=>norm(r)!==term&&norm(r).includes(term)).slice(0,3):recent.filter(r=>norm(r)!==term);if(!list.length)return; // on focus: all of them; while typing: the few that match
   const h=sec('Recent searches','rsec');
@@ -1902,7 +1941,7 @@ function applyCustom(){
 }
 let toastT=0;
 function toast(msg,undo,stay){const t=$('toast');t.textContent='';t.append(el('span',null,msg));if(undo){const u=el('button',null,'Undo');u.onclick=()=>{sfx.click();track('undo',{message:msg});undo();t.classList.remove('show')};t.append(u)}
-  const mp=$('mini').querySelector('.mpill'),edge=sheetOpen?(mp.offsetParent?mp:dock.hidden?$('grip'):dock).getBoundingClientRect().top:deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
+  const mp=$('mini').querySelector('.mpill'),under=(mp.offsetParent?mp:dock.hidden?$('grip'):dock).getBoundingClientRect(),edge=sheetOpen?(under.height?under.top:innerHeight):deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
   t.classList.add('show');clearTimeout(toastT);if(!stay)toastT=setTimeout(()=>{t.classList.remove('show');if(ghosts.length)setTimeout(ghostToast,300)},4500)} /* a passing toast gives the My stations one its place back */
 function hideToast(){clearTimeout(toastT);$('toast').classList.remove('show')}
 function hideStation(s){if(!s)return;track('station_hide',stP(s));hidden.unshift({id:s.id,name:s.orig||s.name,country:s.country});store.set('hidden',hidden);sfx.unsave();
@@ -1921,14 +1960,16 @@ const mIco=k=>{const sp=el('span');sp.innerHTML='<svg class="ic" viewBox="0 0 24
 const icoFor=sv=>typeof sv==='string'?mIco(sv):saveIco(sv);
 function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
-  for(const [label,fn,cls,sv] of items||[]){const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
+  for(const it of items||[]){if(it.nodeType){menu.append(it);continue}const [label,fn,cls,sv]=it,b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
+/* a real link, so a phone hands it to the Spotify app */
+function songLink(t,p){const a=el('a','mitem','Find song on Spotify');a.href=songUrl(t);a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor('spotify'));a.append(chev('out'));a.onclick=()=>{track('song_find',{...p,service:'spotify'});closeMenu()};return a}
 function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP(s)});try{getSelection().removeAllRanges()}catch(e){}const mine=saved.some(z=>z.id===s.id);
   const sg=songOf(s);showMenu(s.name,sg||[s.state&&s.state!==s.country?s.state:'',s.country,s.approx?'approximate place':''].filter(Boolean).join(' · '));
   const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave(s)},'',mine);
-  if(sg){const a=el('a','mitem','Find song on Spotify');a.href=songUrl(sg);a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor('spotify'));a.append(chev('out')); // a real link, so a phone hands it to the Spotify app
-    a.onclick=()=>{track('song_find',{...stP(s),service:'spotify'});closeMenu()};menu.append(a)}
+  if(sg)menu.append(songLink(sg,stP(s)));
+  if(s===tuned&&(sg||songs.length))item('Songs heard',()=>{closeMenu();openSongs()},'','songs');
   item('Share',()=>{closeMenu();share(s,s===tuned?tunedPick():null)},'','share');
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
     const row=el('div','mrow'),reset=el('button','mitem small','Reset'),ok=el('button','mitem small primary','Save');reset.type='button';
