@@ -461,7 +461,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   .scrim{background:rgba(0,0,0,.08)}
   .pcol .sheet{right:calc(var(--cw) + 12px)}.pcol .scrim{right:var(--cw)} /* it slides out from behind the column, so the player stays at hand, as on phones */
 }
-@media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}}
+@media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}body:not(.booting) .device:not(.slim):has(.scope:not([hidden])){padding-bottom:calc(var(--foot) - 34px + env(safe-area-inset-bottom))}} /* the pill sits in the foot: it already keeps the scale clear of the home gesture */
 @media(max-width:460px){.brand span{display:none}}
 /* wide screens: the player is a column on the right (--cw), the cover, the controls and the scale's list always in view, and the scale stays long under the map. body.pcol is set by setCol(), which also moves the scale into .dial */
 .dial,.pcover{display:none}
@@ -2479,6 +2479,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.1','2026-12-28','More map on phones',0,[],['What’s tuned sits closer to the bottom of the screen, so the map gets the room']],
   ['2.2.0','2026-12-28','A player beside the map',0,['On wide screens the player is a column on the right: the cover, the controls and the list of stations stay in view, and the scale keeps its length under the map'],['Settings slides out from behind it, so what’s playing stays at hand']],
   ['2.1.5','2026-12-28','One player',0,[],['On phones Settings opens above the player itself, so the scale, save and play stay where they are']],
   ['2.1.4','2026-12-28','The cover stays in view',0,[],['A song’s cover sits beside the station’s name, and grows when you open the player','The mini player in Settings shows it too, and looks like the player in Browse']],

@@ -1,12 +1,14 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, which is only for wide browser windows. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.2.1", date: "2026-12-28", title: "More map on phones",
+                better: ["What’s tuned sits closer to the bottom of the screen, so the map gets the room"]),
         Release(version: "2.1.5", date: "2026-12-28", title: "One player",
                 better: ["On phones Settings opens above the player itself, so the scale, save and play stay where they are"]),
         Release(version: "2.1.4", date: "2026-12-28", title: "The cover stays in view",
