@@ -1,5 +1,5 @@
 /* welle now: reads the title a station sends inside its stream (icy metadata), which a browser's <audio> never shows.
-   GET /v1/<station id>  → {t:"Artist - Title"} · {} when there's no title right now · {no:true} when the station never sends one, or greets each connection with an ad (always 200, so a browser console stays clean)
+   GET /v1/<station id>  → {t:"Artist - Title"} · {} when the station says there's none right now · {miss:why} when it couldn't be read this time, which says nothing about the song · {no:true} when the station never sends one, or greets each connection with an ad (always 200, so a browser console stays clean)
    it takes only radio browser ids, never an address, so nobody can use it to fetch other things. nothing is stored or logged; a few answers stay in memory for a moment so listeners of one station share them */
 const API = ['de1', 'fi1', 'de2'].map(h => `https://${h}.api.radio-browser.info`), UA = 'Welle/1.0';
 const WAIT = 8000, FRESH = 12e3, HOUR = 36e5, MAXGAP = 131072, BLOCKS = 3;
@@ -18,10 +18,10 @@ export default {
     if (!id) return json({ error: 'not found' }, 404, cors);
     const had = recent(songs, id[1], FRESH); if (had) return json(had, 200, cors);
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-    let r = {};
-    try { const url = await address(id[1], stop.signal); r = url ? await title(url, stop.signal) : url === null ? { no: true } : {} } catch (e) {} // offline, slow or refusing: no title this time
+    let r;
+    try { const url = await address(id[1], stop.signal); r = url ? await title(url, stop.signal) : url === null ? { no: true } : { miss: 'lookup' } } catch (e) { r = { miss: stop.signal.aborted ? 'slow' : 'connect' } }
     clearTimeout(timer); stop.abort(); // the stream never ends by itself: hang up
-    return json(keep(songs, id[1], r), 200, cors)
+    return json(r.miss ? r : keep(songs, id[1], r), 200, cors) // a miss isn't kept, so the next ask tries again
   }
 };
 
@@ -42,11 +42,11 @@ async function address(id, signal) {
 async function title(url, signal) {
   const r = await fetch(url, { headers: { 'icy-metadata': '1', 'user-agent': UA }, signal });
   const gap = +r.headers.get('icy-metaint');
-  if (!r.ok || !r.body) return {};
+  if (!r.ok || !r.body) return { miss: 'status ' + r.status };
   if (!(gap > 0 && gap <= MAXGAP)) return { no: true };
   const rd = r.body.getReader(); let left = gap, len = -1, meta = null, at = 0, seen = 0;
   for (;;) {
-    const { done, value } = await rd.read(); if (done) return {};
+    const { done, value } = await rd.read(); if (done) return { miss: 'ended' };
     for (let i = 0; i < value.length;) {
       if (left > 0) { const n = Math.min(left, value.length - i); left -= n; i += n; continue }
       if (len < 0) { len = value[i++] * 16; meta = new Uint8Array(len); at = 0 }
@@ -56,7 +56,7 @@ async function title(url, signal) {
         const x = text(meta); if (/adw_ad='true'/.test(x)) return { no: true }; // this station plays an ad to every new connection: we'd hear only ads, and set one off each time we asked
         const m = x.match(/StreamTitle='(.*?)'(?:;|$)(?=\s*(?:\w+=|$))/s), t = m && m[1].trim(); return t ? { t: t.slice(0, 300) } : {}
       }
-      if (++seen >= BLOCKS) return {};
+      if (++seen >= BLOCKS) return { miss: 'quiet' };
       left = gap; len = -1
     }
   }

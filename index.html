@@ -916,18 +916,22 @@ function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!pa
 /* <audio> hides the titles inside a stream, so a small worker (now/) reads them. it's asked only while something plays, and only told the station's id */
 const NAPI=String(window.NOW_API||'').replace(/\/+$/,'');
 let song=null,songT=0,songId=null; // song: {id,t}, songId: the station being asked about
+const songMem=new Map(),SONGKEEP=180000; // the last song read from each station, {t,at}: stations refuse now and then, so a song outlives a missed read, and is there when you come back
 const songOf=s=>song&&s&&song.id===s.id&&on&&!paused?song.t:'';
 /* a search, not a match: stations send only text. brackets like [1sZV and slashes only get in its way */
 const songUrl=t=>'https://open.spotify.com/search/'+encodeURIComponent(t.replace(' – ',' ').replace(/\[[^\]]*\]?/g,' ').replace(/[/\\]/g,' ').replace(/\s+/g,' ').trim());
 function songStop(){clearTimeout(songT);songId=null;song=null}
 function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))return;songStop();songId=s.id;let miss=0,fail=0;
+  const age=()=>Date.now()-(songMem.get(s.id)||{at:0}).at;if(age()<SONGKEEP)setSong(s,songMem.get(s.id).t);
   const next=ms=>{songT=setTimeout(ask,ms)};
   async function ask(){
     if(audio.paused){next(5000);return} // paused from outside: a call, another app
     let r=null;try{const q=await fetch(NAPI+'/v1/'+s.id,{signal:AbortSignal.timeout(12000)});if(q.ok)r=await q.json()}catch(e){}
     if(songId!==s.id)return;
     if(!r){if(++fail<3)next(60000);else setSong(s,'');return} // the reader is down: leave it until the next station
-    fail=0;const t=tidySong(r.t,s);setSong(s,t);if(r.no)return;
+    fail=0;if(r.miss){miss++;if(age()>SONGKEEP)setSong(s,'');next(miss===1&&!song?10000:miss>3?120000:30000);return} // it couldn't be read, which isn't the same as no song
+    if(r.no){songT=setTimeout(()=>setSong(s,''),Math.max(0,SONGKEEP-age()));return}
+    const t=tidySong(r.t,s);if(t)songMem.set(s.id,{t,at:Date.now()});else songMem.delete(s.id);setSong(s,t);
     miss=t?0:miss+1;next(miss>3?120000:30000)}
   next(1500)} // a moment first, so skipping along the scale asks nothing
 function setSong(s,t){if((song?song.t:'')===t)return;song=t?{id:s.id,t}:null;if(tuned!==s)return;refreshMeta();syncMini();try{nowPlaying(s)}catch(e){}}
