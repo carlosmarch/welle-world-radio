@@ -857,8 +857,10 @@ function paint(){
 /* ---------- tuning & playback ---------- */
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;if(!flying)autoTune()})} // a tune queued before a flight mustn't land after it: it would retune to where the map was
 const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
+const sameSpot=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
 function autoTune(){if(!qt||(mode==='tags'&&tuned))return;
-  const c=intro?intro.c:viewCenter(),s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/(intro?intro.k:T.k))||null; // the tour's sway never lands between stations, so nothing stops playing
+  const c=intro?intro.c:viewCenter(),a=anchor();let s=findQt().find(c.x,c.y,demoHome?undefined:TUNE_R/(intro?intro.k:T.k))||null; // the tour's sway never lands between stations, so nothing stops playing
+  if(sameSpot(s,a)&&stations.includes(a)&&(!scope||scope.ids.has(a.id)))s=a; // many stations share one point, a city's centre: the one already under the needle stays, or its neighbour would take over
   if(locked&&tuned){if(s!==peek){peek=s;if(s&&!list.includes(s))rebuildBand();syncBand();clearTimeout(lockFlashT);refreshMeta()}return} // locked: the map moves the needle like the scale does, and what plays only changes on Tune, next/previous or random
   if(mapDragging&&on){const n=findQt().find(c.x,c.y),dpx=n?Math.hypot(n.x-c.x,n.y-c.y)*T.k:99;setStatic(Math.min(1,.15+dpx/40),dpx/80)}
   if(s!==tuned)setTuned(s)}
@@ -2056,11 +2058,11 @@ let viaShare=false; /* opened from a shared link: the station comes first, the t
 async function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
   for(const [f] of FACETS){const a=ps.getAll(f).filter(Boolean);if(a.length)o[f]=a}
   const id=ps.get('station');let st=id&&byId.get(id);
-  if(!id&&!Object.keys(o).length)return;const own=!!st&&st===tuned&&store.get('toured',false);viaShare=!own; /* the address bar keeps the station: a reload or a home-screen start on the one you left is a return, not a share, so it gets the way home */
+  if(!id&&!Object.keys(o).length)return;const own=sameSpot(st,tuned)&&store.get('toured',false);viaShare=!own; /* the address bar keeps the station: a reload or a home-screen start on the one you left is a return, not a share, so it gets the way home */
   if(id&&!st&&!sample)st=await fetchStation(id); /* each visitor loads their own most-played list, so a shared station can be missing from it: fetch it on its own */
   const shown=st&&stations.includes(st)?st:null;
   if(!own){via='shared_link';track('share_open',{has_station:!!id,found:!!shown,filter:Object.keys(o).length?selLabel(o):undefined})}
-  if(shown)setTuned(shown);if(Object.keys(o).length&&(!shown||matchSel(shown,o))){setScope('pick',JSON.stringify(normPick(o)),selLabel(o));pickMore(normPick(o),true)}
+  if(shown){const moved=shown!==tuned;setTuned(shown);if(own&&moved)rebuildBand()}if(Object.keys(o).length&&(!shown||matchSel(shown,o))){setScope('pick',JSON.stringify(normPick(o)),selLabel(o));pickMore(normPick(o),true)}
   if(shown){if(!own&&intro){intro.to(shown.x,shown.y,Math.max(intro.k,6));setTuned(shown);rebuildBand()}else if(!own){haltMotion();sel.interrupt();const k=Math.max(T.k,6);flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-shown.x*k,H/2-shown.y*k).scale(k));flying=false;setTuned(shown);rebuildBand()}} /* no flight: the entrance would cut it short mid-way */
   else if(st)toast(`${st.name} is hidden. Show it again from Settings`);else if(id)toast('That station is offline or won’t play here')}
 async function fetchStation(id){return (await fetchStations([id]))[0]||null}
@@ -2449,6 +2451,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
   ['2.1.2','2026-12-28','Quieter topics','Covers of topics, each a pattern of dots',[],['Topics have patterns for covers, like genres, in place of small pictures']],
   ['2.1.1','2026-12-28','Straight to Browse',0,[],['The clip in What’s new shows the new covers'],['Open Browse closes the player’s list, so the page is in view']],
   ['2.1.0','2026-12-28','Every release in one place',0,['What’s new lists every version of Welle, with pictures']],
