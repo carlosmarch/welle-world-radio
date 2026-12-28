@@ -42,14 +42,14 @@ window.stP=s=>s?{station_id:s.id,station_name:s.orig||s.name,country:s.country||
 window.listen={s:null,ms:0,t:0};
 const lsNow=()=>listen.ms+(listen.t?Date.now()-listen.t:0);
 window.listenFlush=(end,min)=>{const st=listen.s;if(!st)return;const sec=Math.round(lsNow()/1000);if(sec<(min??5))return;
-  listen.ms=0;if(listen.t)listen.t=Date.now();track('station_listen',{...stP(st),listen_seconds:sec,value:sec,listen_end:end,transport_type:'beacon'})};
+  listen.ms=0;if(listen.t)listen.t=Date.now();window.heardFor&&heardFor(st,sec);track('station_listen',{...stP(st),listen_seconds:sec,value:sec,listen_end:end,transport_type:'beacon'})};
 window.listenStart=s=>{if(!s)return;if(listen.s!==s){listenStop('change');listen.s=s;listen.ms=0}if(!listen.t)listen.t=Date.now()};
 window.listenHold=()=>{if(listen.t){listen.ms+=Date.now()-listen.t;listen.t=0}};
 window.listenStop=end=>{if(!listen.s)return;listenHold();listenFlush(end||'stop');listen.s=null;listen.ms=0};
 addEventListener('pagehide',()=>listenFlush('close',1));
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')listenFlush('background',1)});
 setInterval(()=>{if(lsNow()>=9e5)listenFlush('ongoing')},6e4);
-const KEYS={' ':'pause','ArrowLeft':'tune','ArrowRight':'tune','l':'lock','r':'random','s':'save','c':'share','h':'hide','v':'view','a':'add_tags','/':'search','t':'theme','Escape':'close'};
+const KEYS={' ':'pause','ArrowLeft':'tune','ArrowRight':'tune','l':'lock','r':'random','s':'save','c':'share','h':'hide','v':'view','/':'search','t':'theme','Escape':'close'};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||(e.target.closest&&e.target.closest('input,textarea'))||(typeof sheetOpen!=='undefined'&&sheetOpen&&e.key!=='Escape'))return;const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k)track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:k})},{capture:true});
 addEventListener('beforeinstallprompt',()=>track('install_prompt'));
 addEventListener('appinstalled',()=>track('app_install'));
@@ -1190,7 +1190,7 @@ const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url
 /* tuned to My stations: the scale follows the list as it changes */
 function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;const st=listStations('saved');if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));scope.qt=d3.quadtree(st,s=>s.x,s=>s.y);$('scopeN').textContent='· '+st.length.toLocaleString();rebuildBand()}else setScope(null);tuned=keep}}
 function toggleSave(s=tuned,via){if(!s)return;const i=saved.findIndex(x=>x.id===s.id),was=i>=0;
-  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(s))}
+  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(s))}likeSt(s,was?-10:10);
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   savedScope();setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
   track(was?'station_unsave':'station_save',{...stP(s),...(via?{via}:{})});
@@ -1363,7 +1363,7 @@ const tunedKey=()=>{if(!scope||scope.kind!=='pick')return null;try{return selKey
 function toggleSel(o){const i=selIndex(o),label=selLabel(o);
   if(i>=0){track('filter_unsave',{filter:label});const [z]=sels.splice(i,1);store.set('sels',sels);sfx.unsave();renderResults();homeNow(true);syncScope();
     toast(`Removed ${label} from My stations`,()=>{sels.splice(i,0,z);store.set('sels',sels);renderResults();homeNow(true);syncScope()})}
-  else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();homeNow(true);syncScope();toast(`Saved ${label} to My stations`)}}
+  else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});likePick(o,6);store.set('sels',sels);sfx.save();renderResults();homeNow(true);syncScope();toast(`Saved ${label} to My stations`)}}
 function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
@@ -1384,7 +1384,7 @@ let nav=[{v:'home'}];
 const view=()=>nav[nav.length-1];
 let searching=false; // search mode (enterSearch): the chips step aside
 let seg='all'; // what Browse lists: covers (all) or one list
-const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',mine:'My stations',songs:'Songs'};
+const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',you:'For you',mine:'My stations',songs:'Songs'};
 const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device'}; // settings and the screens it opens: no search box
 const titleOf=v=>SETV[v.v]||'Settings';
 function push(v){view().st=results.scrollTop;nav.push(v);sfx.click();renderResults();results.scrollTop=0}
@@ -1422,7 +1422,7 @@ function vSearch(term){ // one search box finds filter values and stations
   if(fm.length){sec('Tags');for(const m of fm.slice(0,5))results.append(tagRow(m.f,m.v,m.c))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
-  const go=s=>{addStations(shown);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
+  const go=s=>{addStations(shown);likeFound(term,s);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
   for(const s of out)results.append(row(s,()=>go(s)));
   if(!sample&&term.length>1)vFar(term,out,shown,go,h)}
 /* the rest of Radio Browser: this device holds only the most played, so a search also asks the whole catalogue and adds what it finds below. a station found there joins the map once you pick it */
@@ -1564,6 +1564,7 @@ function vSettings(){sPair=0; // the pairing code shows again only when asked
   if(!hidden.length&&!hiddenTags.length)results.append(el('div','hint','Stations and tags you hide show up here, so you can bring them back.'));
   else{if(hidden.length){const r=icoRow('button','hide','Hidden stations',null,el('span','cnt',String(hidden.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'hidden'});push({v:'hidden'})};results.append(r)}
     if(hiddenTags.length){const r=icoRow('button','tag','Hidden tags',null,el('span','cnt',String(hiddenTags.length)));r.append(chev());r.onclick=()=>{track('settings_view',{view:'htags'});push({v:'htags'})};results.append(r)}}
+  if(Object.keys(taste.t).length){sec('For you');const r=icoRow('button','tune','Start suggestions over','What it learned stays on this device');r.onclick=forgetTaste;results.append(r)}
   sec('Share');
   if(tuned&&!sample){const o=tunedPick(),r=icoRow('button','share','Share this station',[tuned.orig||tuned.name,o&&selLabel(o)].filter(Boolean).join(' · '));r.onclick=()=>share(tuned,o);results.append(r)}
   const sw=icoRow('button','share','Share Welle','Send someone the whole radio');sw.onclick=()=>share();results.append(sw);
@@ -1606,7 +1607,7 @@ addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'
 function renderSaved(){syncScope();if(sheetOpen||browsing()&&inList())renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 const trendPool=()=>stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend);
-const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():k==='me'?(here?nearPool(here):[]):nearPool()).slice(0,100); // what the list shows is what tunes
+const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():k==='me'?(here?nearPool(here):[]):k==='you'?youPool:nearPool()).slice(0,100); // what the list shows is what tunes
 /* near you: once you allow it. nearby stays near the station or the map centre. the location stays in memory: never stored, synced, shared or sent */
 let here=null,geoSt=navigator.geolocation&&window.isSecureContext?'ask':'off',geoOk=false; // ask · asking · on · denied · off
 try{navigator.permissions.query({name:'geolocation'}).then(r=>{geoOk=r.state==='granted';if(r.state==='denied')geoSt='denied'}).catch(()=>{})}catch(e){}
@@ -1749,7 +1750,32 @@ if(document.fonts)document.fonts.ready.then(()=>paintCovers());
 const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);coverIO.observe(e);return e};
 const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
   cardName=o=>o==='saved'?'My stations':FACETS.filter(([f])=>arr(o[f]).length).map(([f])=>f==='country'?o[f].map(landName).join(', '):facetLabel(f,o[f])).join(' · '),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
-function keepLately(o){const k=selKey(o);lately=[clonePick(o),...lately.filter(z=>selKey(z)!==k)].slice(0,8);store.set('lately',lately)}
+function keepLately(o){const k=selKey(o);lately=[clonePick(o),...lately.filter(z=>selKey(z)!==k)].slice(0,8);store.set('lately',lately);likePick(o,4)}
+/* what you like, learned here and kept here: minutes listened, stations and filters saved, tags you stay with, what you pick from a search. each tag holds [points, when]; points halve every 30 days, so it follows you.
+   until something is learned it starts from what's already saved. it never leaves the device: not in sync, links or analytics */
+const THALF=2592e6,TMAX=300;let taste=store.get('taste',null),youPool=[],unseeded=false;if(!taste||!taste.t){taste={t:{},h:{}};for(const o of lately)likePick(o,2,1);for(const z of sels)likePick(z.pick,5,1);unseeded=true}
+function seedTaste(){if(!unseeded||!stations.length)return;unseeded=false;for(const z of saved.slice(0,40))likeSt(byId.get(z.id)||z,5,1)} // saved stations are kept without their tags, so they wait for the list
+function like(f,v,n){if(!v||GENERIC.has(v))return;const k=f+'|'+v,now=Date.now(),z=taste.t[k],w=(z?z[0]*.5**((now-z[1])/THALF):0)+n;if(w>.05)taste.t[k]=[+w.toFixed(2),now];else delete taste.t[k]}
+function keepTaste(quiet){if(quiet)return;seedTaste();const e=Object.entries(taste.t);if(e.length>TMAX)taste.t=Object.fromEntries(e.sort((a,b)=>liked(b[0])-liked(a[0])).slice(0,TMAX));const h=Object.entries(taste.h);if(h.length>TMAX)taste.h=Object.fromEntries(h.slice(-TMAX));store.set('taste',taste)}
+function liked(k){const z=taste.t[k];return z?z[0]*.5**((Date.now()-z[1])/THALF):0}
+function likeSt(s,n,quiet){const m=n/Math.sqrt(Math.max(1,(s.tags||[]).length));for(const t of s.tags||[])like(kindOf(t),t,m); // a station with many tags says less about each
+  like('country',s.country,n*.5);for(const l of s.langs||[])like('lang',l,n*.5);keepTaste(quiet)}
+function likePick(o,n,quiet){for(const [f] of FACETS)for(const v of arr(o[f]))like(f,v,n);keepTaste(quiet)}
+/* a station picked from a search counts, and so do the words that led to it when they name a tag */
+function likeFound(term,s){const ws=new Set([term,...term.split(/\s+/)]);for(const [f] of FACETS)for(const [v] of facetCounts(f,{}))if(ws.has(norm(valLabel(f,v))))like(f,v,4);likeSt(s,3)}
+window.heardFor=(s,sec)=>{if(sec<20)return;const m=Math.min(20,sec/60),h=(taste.h[s.id]||0)+m;delete taste.h[s.id];taste.h[s.id]=+h.toFixed(1);likeSt(byId.get(s.id)||s,m)};
+/* your tags of a kind, best first. ones hardly any station has would lead nowhere, so wider tags weigh more */
+const tops=f=>{const m=new Map(facetCounts(f,{}));return Object.keys(taste.t).filter(k=>k.startsWith(f+'|')).map(k=>[k.slice(f.length+1),liked(k)]).filter(([v,w])=>w>=3&&m.get(v)>Math.max(1,stations.length/700)&&!/^\d+$/.test(v)).map(([v,w])=>[v,w*Math.log(m.get(v))]).sort((a,b)=>b[1]-a[1]).map(([v])=>v)};
+/* For you: stations that share the tags you like, rarer ones counting for more (up to a point), leaving out what you've saved or already know. at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
+function forYou(){const n=new Map(),w=new Map(),mine=new Set(saved.map(z=>z.id));for(const s of stations)for(const t of s.tags||[])n.set(t,(n.get(t)||0)+1);
+  for(const k in taste.t){const f=k.slice(0,k.indexOf('|'));if(!htSet.has(k))w.set(k,Math.sqrt(liked(k))*(f==='country'||f==='lang'?.6:1))}
+  const out=[];stations.forEach((s,i)=>{if(mine.has(s.id)||(taste.h[s.id]||0)>=5||s.name.length>60)return; // a name that long is stuffed with search words
+    let sum=0,lead='',lw=0;
+    for(const t of s.tags||[]){const z=(w.get(kindOf(t)+'|'+t)||0)*Math.log(stations.length/Math.max(n.get(t),stations.length/60));sum+=z;if(z>lw){lw=z;lead=t}}
+    if(!lead)return;sum=sum/Math.sqrt(s.tags.length)+(w.get('country|'+s.country)||0)+Math.max(0,...(s.langs||[]).map(l=>w.get('lang|'+l)||0));out.push({s,lead,p:sum*(1-.5*i/stations.length)})}); // the list runs from the most played, so of two alike the better known comes first
+  out.sort((a,b)=>b.p-a.p);const pickd=[],rest=[],c={};for(const o of out){if(pickd.length>=100)break;const lim=4*(1+Math.floor(pickd.length/14));if((c[o.lead]||0)<lim){c[o.lead]=(c[o.lead]||0)+1;pickd.push(o.s)}else rest.push(o.s)}
+  return[...pickd,...rest].slice(0,100)}
+function forgetTaste(){const was=taste;track('taste_reset');sfx.unsave();unseeded=false;taste={t:{},h:{}};store.set('taste',taste);homeSig='';renderResults();toast('Suggestions start over',()=>{taste=was;store.set('taste',taste);homeSig='';renderResults()})}
 /* one rule for every cover: a tag of another kind narrows what's tuned, one of the same kind takes its place, and a lit one goes. a mix nothing plays starts over with the tag you tapped */
 let addT=0,latT=0;
 function tapTag(f,v,shelf,b){const lit=has(f,v),was=paused;let o=clonePick(pick);if(lit)o[f]=o[f].filter(x=>x!==v);else o[f]=[v];o=normPick(o);if(f==='country')pruneRegions(o);if(!lit&&!selCount(o))o={[f]:[v]};
@@ -1780,6 +1806,7 @@ function addCounts(){if(mode!=='tags')return;const m={},a={},get=(z,f,o)=>z[f]||
 /* a kind of tag, in the tuned mix: the picked one first, then what would leave something. a shelf on the All page, a grid on its own */
 function fillSec(e){const f=e.dataset.f,all=tagTab==='all',some=Object.keys(pick).length;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(f==='region'&&!pick.country)return;
   const name=HTABS.find(([k])=>k===f)[1],vs=homeVals(f,pick,some?0:1);for(const v of arr(pick[f]).slice().reverse()){const i=vs.findIndex(z=>z[0]===v);vs.unshift(i<0?[v,0]:vs.splice(i,1)[0])}
+  if(all){const t=tops(f).filter(v=>!has(f,v)).slice(0,4).map(v=>vs.find(z=>z[0]===v)).filter(Boolean),np=arr(pick[f]).length;for(const z of t.reverse()){vs.splice(vs.indexOf(z),1);vs.splice(np,0,z)}} // the ones you like lead the shelf
   const mk=([v,c])=>card({[f]:[v]},c,f);
   if(all){shelfOf(name,vs.slice(0,14).map(mk),f,vs.length>14?f:'',e);return}
   const h=el('div','hsec'),g=el('div','hgrid');h.style.marginTop='4px';h.append(el('h2',null,vs.length?`${vs.length.toLocaleString()} ${vs.length===1?FNAME[f].toLowerCase():name.toLowerCase()}`:name));g.append(...vs.slice(0,120).map(mk));e.append(h,vs.length?g:el('div','empty',`No ${name.toLowerCase()} on these stations.`));if(vs.length>120)e.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}
@@ -1829,10 +1856,12 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
   homeSig=sig;secKey=selKey(pick);coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
   const secs=k=>{for(const f of k){const e=el('div','asec');e.dataset.f=f;hbody.append(e);fillSec(e)}};if(tagTab!=='all')secs([tagTab]);
   else{const by=Object.fromEntries(['genre','mood','era','topic','lang','country'].map(f=>[f,homeVals(f)])),tl=[],seen=new Set(),add=o=>{const k=cardKey(o);if(!seen.has(k)&&tl.length<6&&(o==='saved'||selCount(o))){seen.add(k);tl.push(o)}};
-    if(listStations('saved').length)add('saved');for(const o of lately.slice(0,4))add(o);for(const z of sels)add(z.pick);
+    if(listStations('saved').length)add('saved');for(const o of lately.slice(0,3))add(o);for(const z of sels.slice(0,2))add(z.pick);
+    seedTaste();const my={genre:tops('genre'),mood:tops('mood'),country:tops('country')};for(let i=0;i<3;i++)for(const f in my)if(my[f][i])add({[f]:[my[f][i]]}); // then what you like
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
-    const g0=arr(pick.genre)[0]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
+    youPool=my.genre.length||my.mood.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
+    const g0=arr(pick.genre)[0]||my.genre[Math.floor(Date.now()/864e5)%Math.min(3,my.genre.length)]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
     for(const k of ['popular','trending']){const lp=listPool(k).slice(0,14);shelfOf(k==='popular'?'Popular stations':'Trending stations',lp.map(s=>stCard(s,k)),k,()=>{stSeg=k;setTagTab('stations')})}
@@ -2255,7 +2284,7 @@ function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');const ent=ente
 function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();
   if(!done){track('onboarding_skip',{step});closeOnb(w=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300+w));return}
   track('onboarding_complete',{filter:k?selLabel(o):'All stations',count:selCount(o)});
-  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}tunePick(o,true);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
+  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});likePick(o,6);store.set('sels',sels)}tunePick(o,true);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
     setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},(k?900:300)+w)})}
 $('onext').onclick=()=>{if(oMore){sfx.click();oMore=null;oRender(-1);return}if(oI>=OSTEPS.length-1)endOnb(true);else{sfx.click();oStep(oI+1,1)}};
 $('oback').onclick=()=>{sfx.click();if(oMore){oMore=null;oRender(-1)}else if(oI>0)oStep(oI-1,-1)};
