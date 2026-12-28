@@ -1,0 +1,69 @@
+/* welle now: reads the title a station sends inside its stream (icy metadata), which a browser's <audio> never shows.
+   GET /v1/<station id>  → {t:"Artist - Title"} · {} when there's no title right now · {no:true} when the station never sends one (always 200, so a browser console stays clean)
+   it takes only radio browser ids, never an address, so nobody can use it to fetch other things. nothing is stored or logged; a few answers stay in memory for a moment so listeners of one station share them */
+const API = ['de1', 'fi1', 'de2'].map(h => `https://${h}.api.radio-browser.info`), UA = 'Welle/1.0';
+const WAIT = 8000, FRESH = 12e3, HOUR = 36e5, MAXGAP = 131072, BLOCKS = 3;
+const urls = new Map(), songs = new Map();
+const keep = (m, k, v) => { if (m.size > 2000) m.clear(); m.set(k, { v, t: Date.now() }); return v };
+const recent = (m, k, ms) => { const e = m.get(k); return e && Date.now() - e.t < ms ? e.v : undefined };
+
+export default {
+  async fetch(req, env) {
+    const allow = (env.ALLOW_ORIGIN || '*').split(',').map(s => s.trim()), o = req.headers.get('origin') || '', any = allow.includes('*');
+    if (!any && !allow.includes(o)) return json({ error: 'origin' }, 403);
+    const cors = { 'access-control-allow-origin': any ? '*' : o, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400', vary: 'origin', 'cache-control': 'no-store' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'GET') return json({ error: 'method' }, 405, cors);
+    const id = new URL(req.url).pathname.match(/^\/v1\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/);
+    if (!id) return json({ error: 'not found' }, 404, cors);
+    const had = recent(songs, id[1], FRESH); if (had) return json(had, 200, cors);
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+    let r = {};
+    try { const url = await address(id[1], stop.signal); r = url ? await title(url, stop.signal) : url === null ? { no: true } : {} } catch (e) {} // offline, slow or refusing: no title this time
+    clearTimeout(timer); stop.abort(); // the stream never ends by itself: hang up
+    return json(keep(songs, id[1], r), 200, cors)
+  }
+};
+
+/* the station's stream from radio browser; null when it has none we can read, undefined when no mirror answered */
+async function address(id, signal) {
+  const had = recent(urls, id, HOUR); if (had !== undefined) return had;
+  for (const h of API) {
+    try {
+      const r = await fetch(`${h}/json/stations/byuuid/${id}`, { headers: { 'user-agent': UA }, signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]) });
+      if (!r.ok) { await r.body?.cancel(); continue }
+      const s = (await r.json())[0], u = s && (s.url_resolved || s.url);
+      return keep(urls, id, u && s.hls !== 1 && u.startsWith('https:') ? u : null)
+    } catch (e) { if (signal.aborted) throw e }
+  }
+}
+
+/* after every `gap` bytes of sound comes one length byte (in sixteenths), then that much text; it's empty when nothing changed, so look at a few */
+async function title(url, signal) {
+  const r = await fetch(url, { headers: { 'icy-metadata': '1', 'user-agent': UA }, signal });
+  const gap = +r.headers.get('icy-metaint');
+  if (!r.ok || !r.body) return {};
+  if (!(gap > 0 && gap <= MAXGAP)) return { no: true };
+  const rd = r.body.getReader(); let left = gap, len = -1, meta = null, at = 0, seen = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) return {};
+    for (let i = 0; i < value.length;) {
+      if (left > 0) { const n = Math.min(left, value.length - i); left -= n; i += n; continue }
+      if (len < 0) { len = value[i++] * 16; meta = new Uint8Array(len); at = 0 }
+      const n = Math.min(len - at, value.length - i); meta.set(value.subarray(i, i + n), at); at += n; i += n;
+      if (at < len) continue;
+      if (len) { const m = text(meta).match(/StreamTitle='(.*?)'(?:;|$)(?=\s*(?:\w+=|$))/s), t = m && m[1].trim(); return t ? { t: t.slice(0, 300) } : {} }
+      if (++seen >= BLOCKS) return {};
+      left = gap; len = -1
+    }
+  }
+}
+
+/* most send utf-8, older ones latin-1; other old alphabets can't be told apart, and come out as a run of accented letters: better no title than that */
+function text(b) {
+  let end = b.length; while (end && !b[end - 1]) end--; b = b.subarray(0, end);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b) } catch (e) {}
+  const s = Array.from(b, c => String.fromCharCode(c)).join('');
+  return /[\x80-\x9f]|[\xc0-\xff]{4}/.test(s) ? '' : s
+}
+const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...h } });
