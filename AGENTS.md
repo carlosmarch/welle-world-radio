@@ -181,7 +181,22 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 
 On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular and trending stations (`stCard()`, on a cover of where each one is, `spotGrid()`), the genres of the tuned station's country, and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change; a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the needle.
 
-**Covers** (`drawCover()`) are the speaker grille with its dots sized to draw the tag, on canvas: a genre is a pattern (`FIELD`, chosen in `GFIELD` or by its name), a mood one to three waves (`MSPEED`: calm is slow, a party is fast), a decade its numerals, a language a letter (`GLYPH`), a topic lines of speech, a country its map with its stations lit (`placeGrid()`). A filter with several values shows four up. The same tag always gets the same cover, some on ink instead of the sunk surface. They're graphite only: orange is the needle on the tuned one. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
+**Covers** (`drawCover()`) are the speaker grille with its dots sized to draw the tag, on canvas. The same tag always gets the same cover: `hseed()` turns its name into the numbers that vary it, and puts about one in four on ink instead of the sunk surface.
+
+| Kind | Drawn as | Where |
+| --- | --- | --- |
+| Genre | The pattern of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in pace and direction. The first line that fits wins. A few say more as a picture (*Balada* a heart, *Christmas* a tree). A name no line knows gets a pattern by its hash | `GFAM`, `famOf()`, `FIELD` |
+| Mood | One to three waves: calm is slow, a party is fast and runs alone | `MSPEED`, `FIELD.wave` |
+| Decade | Its two numerals; *Oldies* is a record | `glyphGrid()`, `FIELD.disc` |
+| Topic | A small picture | `TPIC`, `PIC`, `picGrid()` |
+| Language | A letter of its own, found by word too, so *Español - Latinoamerica* gets its ñ | `GLYPH`, `GWORD`, `glyphOf()` |
+| Country, region | Its map with its stations lit | `placeGrid()` |
+| Station | The land around it, with one big dot | `spotGrid()` |
+| My stations | Bars, as on the scale | `FIELD.bars` |
+| A genre and one other tag | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
+| Any other mix | Up to four covers in a square | `paintCover()` |
+
+They're graphite only: orange is the needle on the tuned one. The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise, and draw a picture (a `PIC` path in a 100×100 box, holes by even-odd) with parts at least 8 wide. A new genre word goes in `GFAM`, a new topic in `TPIC`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 
