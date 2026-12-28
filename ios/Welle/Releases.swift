@@ -1,6 +1,6 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, which is only for wide browser windows. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil

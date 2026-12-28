@@ -299,7 +299,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 - **Radii:** fully round for circular buttons and pills (`border-radius: 50%` or half the height). Inputs and segmented items 12–14px, rows 12px, menus/sheets/cards/deck 20px, tour spotlight 16px.
 - **Hit targets:** at least 44px (`.qplay`, `.sbtn` are 44, `.pbtn` 48, main play 60, rows ≥ 56, menu items 52, primary buttons 48). Header buttons are 36–40px but sit in padded groups.
-- **Content width:** player `max-width: 960px`, sheet content ≈ 640px. Gutters are `max(4vw,16px)` and never under 16px.
+- **Content width:** player `max-width: 960px`, sheet content ≈ 640px, Browse the full width of its area (search, headings and lists alike). Gutters are `max(4vw,16px)` and never under 16px.
 - **Elevation:** almost flat. Use shadows only for things that float. Sheets and menus use `0 18px 50px rgba(0,0,0,.18–.25)`, the deck `0 -10px 24px rgba(0,0,0,.06)`, segmented "on" items `0 1px 3px rgba(0,0,0,.12)`. Scrims are `rgba(0,0,0,.18)` (`.08` on desktop) and the tour veil is `.52`.
 - **Icons:** inline SVG, 24×24 viewBox, `stroke: currentColor`, stroke width 2, round caps and joins, mostly unfilled. **Save** is always a plus in a ring that turns into an orange disc with a white check when saved. The *tune* icon is a row of bars with one tall needle, the same idea as the logo. A row's trailing arrow is an icon too, from `chev()`: a chevron to go deeper, an up-right arrow for links that open outside. Never use a text arrow (`›`, `↗`), which some phones draw as an emoji.
 
