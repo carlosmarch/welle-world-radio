@@ -53,7 +53,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 The script is split into sections marked with `/* ---------- name ---------- */` comments. Search for them rather than relying on line numbers:
 
-`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the song` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (graph) → `data` → `customize` (rename and hide, share links, the one-time sync copy) → `live sync` (pairing, encryption, merge, the Sync screen) → `onboarding` → `the tour`.
+`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the song` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (groups on the scale, graph) → `the tags home` (tiles, shelves, covers) → `data` → `customize` (rename and hide, share links, the one-time sync copy) → `live sync` (pairing, encryption, merge, the Sync screen) → `onboarding` → `the tour`.
 
 The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 
@@ -66,7 +66,7 @@ The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 - **Mark:** a row of short graphite bars that fade toward the edges, with one tall orange needle in the middle. It's the tuning scale reduced to an icon (`icon.svg`, `favicon.svg`). The favicon switches to light-on-dark bars with `prefers-color-scheme`. Keep the needle orange `#ef5a1f` in every version.
 - **Wordmark:** "Welle" set in Inter Tight 600, 20px, letter-spacing −0.01em, top-left over the map. On wider screens a muted 13px status line sits beside it (station count, or "Sample stations · generated sound").
 - **Colour story:** off-white body, graphite ink and **one orange accent**. At night it becomes a "black edition". Orange is the only colour in the product.
-- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille, bars, rings and dots, and the cover of the song playing.
+- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille (tag covers are drawn in it, §4 *The Tags view*), bars, rings and dots, and the cover of the song playing.
 
 ---
 
@@ -116,7 +116,9 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Cover** (`.dart`, above the deck's controls) | The song's menu: find on Spotify or Deezer, songs heard (`artMenu()`), while paused too | — | The same menu | `Tab` then `Enter` |
 | **Map / Tags** | Switch view (remembered) | — | — | `V` |
 | **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
-| **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
+| **Tag cover** (Tags view: tile, card or the big card) | Tune the scale to it, worldwide; on the tuned one, pause / resume (`tuneCard()`) | Scroll the shelf or the page | Tune · Save · Share · Hide (`cardMenu()`) | `Tab` then `Enter` |
+| **Tag chips** (`#hchips`) | Show one kind of tag in full, or the graph (`setTagTab()`, remembered) | Scroll | — | `Tab` then `Enter` |
+| **Tag node** (Graph chip) | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
 | **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`); a station picked from a search just plays (even after a pause) and leaves the deck's list shut | Scroll | Hide this tag; on a station, the station menu: save, share, rename, hide (`row()`, `openMenu(s)`) | — |
 | **Song row** (Songs tab) | The song's menu: find on Spotify or Deezer, tune its station, copy, remove | Scroll | The same menu | `Tab` then `Enter` |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
@@ -128,6 +130,12 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
 Other keys: `H` hides the station, `C` shares it and `T` cycles light and dark.
+
+### The Tags view
+
+`renderHome()` lays out `#hbody` under a row of chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then the biggest tags), *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the genres of the tuned station's country, and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter: tapping it runs `tunePick()`, so the scope pill, the deck's list, sharing and saving all work as they do from the sheet. The page is drawn when the view opens and when the tags change, never because of a tap, so nothing moves under the finger; `homeNow()` only moves the needle. The graph is drawn only while its chip is on (`tagTab==='graph'`).
+
+**Covers** (`drawCover()`) are the speaker grille with its dots sized to draw the tag, on canvas: a genre is a pattern (`FIELD`, chosen in `GFIELD` or by its name), a mood one to three waves (`MSPEED`: calm is slow, a party is fast), a decade its numerals, a language a letter (`GLYPH`), a topic lines of speech, a country its map with its stations lit (`placeGrid()`). A filter with several values shows four up. The same tag always gets the same cover, some on ink instead of the sunk surface. They're graphite only: orange is the needle on the tuned one. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 
@@ -233,7 +241,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 ### Components (class → role)
 
-`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.dart` the song's cover above the deck's controls · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`), and `.dlist`: with a filter tuned (`.device.listy`) the deck gets two more stops (`deckStops()`, `setLevel()`) and lists the filter's stations as `.row`s in scale order, above the controls, then at full height up to the header (`deckList()`, `markDeckList()`, `deckPick()`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `.qbox` with `#q` and its `#qx` × inside `.qin`, and `#qc` Cancel for search mode (shown only while there's text; it clears and keeps the keyboard up), `.pills`/`.pill` (chips, now in onboarding), `.ftabs`/`.ftab` the one row of tabs, sticky at the top of the list, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.mini` the sheet's mini player on phones (under 900px): the playing station's name over its place · country · tag (`sub()`, as in list rows; tap for the radio), a `.sbtn` save (`#msave`, kept in step by `syncSave()`) and a `.qplay` (`#mplay`), floating over the bottom of the list above the dock; shown only while something plays (paused from it, it stays until the sheet closes) and hidden while the search box has focus (`syncMini()`, called from `syncDeck()` and on opening and closing the sheet) · `.dock` (`.clr`, `.keep`, `.tune`) · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.onb` first-run onboarding (`.otop`, `.obody`, `.ogrp`, `.chips` of 44px `.pill`s with `aria-pressed`, `.osum`, `.ofoot`) · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
+`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.dart` the song's cover above the deck's controls · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`), and `.dlist`: with a filter tuned (`.device.listy`) the deck gets two more stops (`deckStops()`, `setLevel()`) and lists the filter's stations as `.row`s in scale order, above the controls, then at full height up to the header (`deckList()`, `markDeckList()`, `deckPick()`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `.qbox` with `#q` and its `#qx` × inside `.qin`, and `#qc` Cancel for search mode (shown only while there's text; it clears and keeps the keyboard up), `.pills`/`.pill` (chips, now in onboarding), `.ftabs`/`.ftab` the one row of tabs, sticky at the top of the list, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.mini` the sheet's mini player on phones (under 900px): the playing station's name over its place · country · tag (`sub()`, as in list rows; tap for the radio), a `.sbtn` save (`#msave`, kept in step by `syncSave()`) and a `.qplay` (`#mplay`), floating over the bottom of the list above the dock; shown only while something plays (paused from it, it stays until the sheet closes) and hidden while the search box has focus (`syncMini()`, called from `syncDeck()` and on opening and closing the sheet) · `.dock` (`.clr`, `.keep`, `.tune`) · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.onb` first-run onboarding (`.otop`, `.obody`, `.ogrp`, `.chips` of 44px `.pill`s with `aria-pressed`, `.osum`, `.ofoot`) · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `.thome` the Tags view (`.hchips` of `.pill`s, `.hbody`, `.tiles`/`.tile`, `.hsec` heading, `.shelf` or `.hgrid` of `.hcard`s, `.feat` the big card, `.cvr` a cover, `.now` the tuned one) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
 
 **Reuse these before adding new ones.** Everything in the sheet is a `.row`. A new list should be built from rows, not new markup.
 
@@ -274,6 +282,8 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `names` | Custom station names |
 | `songs` | Songs heard, newest first: `{a: artist, b: title, s: station id, n: station name, t: time, c: cover id, if known}`. Never synced |
 | `recent` | Recent searches |
+| `tagTab` | The chip chosen in the Tags view |
+| `lately` | The last 8 tags tuned from the Tags view, newest first. Never synced |
 | `theme` | `auto` / `light` / `dark` |
 | `mode`, `view` | Map or Tags, and the last view |
 | `deck`, `deckSeen` | Deck state and whether it has peeked once |

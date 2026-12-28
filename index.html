@@ -422,6 +422,56 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .tags{position:absolute;inset:0;display:none}
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
+/* the tags view: tiles, one big card and shelves of covers. a cover is the speaker grille itself, its dots sized to draw the tag (paintCover) */
+.thome{--hg:16px;position:absolute;inset:0;display:flex;flex-direction:column;padding-top:56px;pointer-events:none}
+.thome>*{pointer-events:auto}
+.hchips{flex:none;display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+.hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
+.hchips .pill{position:relative;background:var(--bg)}.hchips .pill::after{content:"";position:absolute;inset:-5px 0}
+.hchips .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px var(--hg) 40px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 36px),transparent)}
+.hbody::-webkit-scrollbar{display:none}
+.hbody[hidden]{display:none}
+.tags:not(.graph) #graph{visibility:hidden}
+.hbody button{color:var(--ink);font:inherit;text-align:left;cursor:pointer;border:0;padding:0}
+.cvr{position:relative;display:block;flex:none;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sunk)}
+.cvr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* the tuned one gets the needle, the one orange thing in the view */
+.cvr::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--or);transform:scaleY(0);transform-origin:50% 100%;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.now>.cvr::after{transform:none}
+.now>b,.now>.ht>b{color:var(--or)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;align-items:center;gap:12px;height:56px;border-radius:12px;background:var(--sunk);overflow:hidden;transition:transform .15s}
+.tile .cvr{width:56px;border-radius:0;background:light-dark(#e9e7e1,#2c2c2c)}
+.tile b{flex:1;font-size:14px;line-height:1.2;font-weight:500;padding-right:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hsec{display:flex;align-items:center;gap:4px;margin:26px 0 10px;min-height:36px}
+.hsec h2{flex:1;margin:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbody .hall{flex:none;height:44px;margin:-4px -8px -4px 0;padding:0 8px;background:none;color:var(--mute);font-size:14px;font-weight:500;border-radius:12px}
+.hall:hover{color:var(--ink)}
+.hbody .hgo{display:none;flex:none;width:36px;height:36px;border-radius:50%;background:none;place-items:center}
+.hgo svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hgo:hover{background:var(--sunk)}.hgo:hover svg{stroke:var(--ink)}
+.shelf{display:flex;gap:14px;margin:0 calc(var(--hg)*-1);padding:4px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 var(--hg);touch-action:pan-x pan-y}
+.hcard{display:block;background:none;border-radius:12px;transition:transform .15s}
+.shelf .hcard{flex:none;width:148px;scroll-snap-align:start}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 14px}
+.hcard>b,.hcard>small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard>b{margin-top:8px;font-size:15px;line-height:20px;font-weight:500}
+.hcard small,.feat small{font-size:13px;line-height:18px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hcard:active,.tile:active{transform:scale(.97)}
+.feat{position:relative;display:grid;grid-template-columns:112px 1fr;gap:14px 16px;padding:16px;border-radius:20px;background:var(--sunk)}
+.feat .cvr{background:light-dark(#e9e7e1,#2c2c2c)}
+.hbody .feat .fmain{position:absolute;inset:0;border-radius:20px;background:none}
+.feat .ht{align-self:center;min-width:0}.feat .ht b,.feat .ht small{display:block}
+.feat .ht b{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.25;margin-bottom:2px}
+.feat .fbar{grid-column:1/-1;display:flex;align-items:center;gap:8px}.feat .fbar small{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feat .fbar button{position:relative}
+.hbody .feat .qplay{display:grid;color:var(--bg);opacity:1}.hbody .feat .sbtn{display:grid}
+.hbody button:focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
+@media(hover:hover){.tile:hover{background:light-dark(#e9e7e1,#2c2c2c)}.hcard:hover>b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
+@media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}}
+.hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.cvr::after,.tile,.hcard{transition:none}.hcard:active,.tile:active{transform:none}}
 /* the graph: tags as nodes, lines where tags share stations */
 #graph{display:block;width:100%;height:100%;cursor:grab;font-family:"Inter Tight",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #graph:active{cursor:grabbing}
@@ -557,7 +607,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count"></span></div>
-  <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg></div>
+  <div class="tags" id="tags"><svg id="graph" role="group" aria-label="Tags, connected where they share stations. Tap a tag to tune it, drag to move, pinch or scroll to zoom."></svg>
+    <div class="thome"><div class="hchips" id="hchips" role="group" aria-label="Show tags"></div><div class="hbody" id="hbody"></div></div></div>
   <div class="beam" aria-hidden="true"></div>
   <div class="ctl">
     <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
@@ -735,7 +786,7 @@ const sfx={
 
 /* ---------- colours ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readColors(){for(const k of ['land','dot','or','ink','mute','sunk']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
+function readColors(){for(const k of ['land','dot','or','ink','mute','sunk','bg']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();paintCovers();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -1009,7 +1060,7 @@ let locked=false,peek=null,lockFlashT=0; // locked: the needle browses (peek) wh
 const anchor=()=>locked&&peek&&list.includes(peek)?peek:tuned;
 function rebuildBand(quiet,also){
   if(!stations.length||!W)return;
-  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;deckList();const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderGraph();paintBand();return}
+  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;deckList();const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);if(tagTab==='graph')renderGraph();else renderHome();paintBand();return}
   const P=proj(),cx=P.c.x,rel=x=>x-cx+nearOff(x,cx); // west to east from the centre of the view, across the date line too
   let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
@@ -1135,7 +1186,7 @@ const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,inne
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
   $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}songsNow()}
-function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
+function syncDeck(){homeNow();markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
   artA=a;artFor=s&&s.id;const box=$('dart');if(!a){artOk=false;box.hidden=true;box.textContent='';artRoom();return}
@@ -1363,7 +1414,7 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
 function setScope(kind,key,label,at,quiet){ // at: where to look for the first station, when not the map centre; quiet: tune without starting the sound
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st,qt:d3.quadtree(st,s=>s.x,s=>s.y)}}
   $('scope').hidden=!scope;pull.classList.toggle('on',!!scope);if(scope){$('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();$('scope').title=scope.label}
-  haltMotion();rebuildBand();draw();syncUrl();
+  haltMotion();rebuildBand();draw();syncUrl();homeNow();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){if(!quiet)powerUp();vel=0;target=0;kick()}
   else if(scope&&(at||!(tuned&&scope.ids.has(tuned.id)))){const c=at||viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});if(!quiet)powerUp();vel=0;target=bi;kick()}
 }
@@ -1415,9 +1466,9 @@ const selCount=o=>stations.reduce((a,s)=>a+(matchSel(s,o)?1:0),0);
 const nst=n=>`${n.toLocaleString()} station${n===1?'':'s'}`;
 const tunedKey=()=>{if(!scope||scope.kind!=='pick')return null;try{return selKey(JSON.parse(scope.key))}catch(e){return null}};
 function toggleSel(o){const i=selIndex(o),label=selLabel(o);
-  if(i>=0){track('filter_unsave',{filter:label});const [z]=sels.splice(i,1);store.set('sels',sels);sfx.unsave();renderResults();
-    toast(`Removed ${label} from My stations`,()=>{sels.splice(i,0,z);store.set('sels',sels);renderResults()})}
-  else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();toast(`Saved ${label} to My stations`)}}
+  if(i>=0){track('filter_unsave',{filter:label});const [z]=sels.splice(i,1);store.set('sels',sels);sfx.unsave();renderResults();homeNow(true);
+    toast(`Removed ${label} from My stations`,()=>{sels.splice(i,0,z);store.set('sels',sels);renderResults();homeNow(true)})}
+  else{track('filter_save',{filter:label});sels.unshift({pick:clonePick(o)});store.set('sels',sels);sfx.save();renderResults();homeNow(true);toast(`Saved ${label} to My stations`)}}
 function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
@@ -1858,7 +1909,8 @@ function buildSats(el,n,anim){const g=groups[n.i];if(!g)return;el._built=true;
     c.transition().duration(520).delay((x,k)=>Math.min(k*4,300)).ease(d3.easeCubicOut).attr('cx',(x,k)=>px(k)).attr('cy',(x,k)=>py(k)).attr('r',r).attr('opacity',1)}
   else c.interrupt().attr('cx',(x,k)=>px(k)).attr('cy',(x,k)=>py(k)).attr('r',r).attr('opacity',1);
   c.each(function(){this._new=false});c.filter(x=>x===tuned).raise()}
-const TOP=56;
+const TOP=108; // the header and the chips
+
 function centerOn(n,k){if(!n)return;const t=d3.zoomTransform(gsvg.node()),kk=k||t.k;gFit=false;
   gsvg.transition().duration(RM.matches?0:700).ease(d3.easeCubicInOut).call(gzoom.transform,d3.zoomIdentity.translate(W/2-n.x*kk,TOP+(H-TOP)/2-n.y*kk).scale(kk))}
 let followT=0,camHold=0;
@@ -1876,7 +1928,7 @@ function graphLinks(){ // two tags are linked by the stations that carry both; k
 const arc=l=>{const x1=l.source.x,y1=l.source.y,x2=l.target.x,y2=l.target.y,dx=x2-x1,dy=y2-y1;return`M${x1},${y1}Q${(x1+x2)/2-dy*.14},${(y1+y2)/2+dx*.14} ${x2},${y2}`}; // a gentle bow, not a ruler line
 let gLine=null,gNode=null;
 function graphTick(){gLine.attr('d',arc);const tr=n=>`translate(${n.x},${n.y})`;gNode.attr('transform',tr);gArea.attr('transform',tr);gSg.attr('transform',tr)}
-function renderGraph(){
+function renderGraph(){homeChips();
   const sig=W+'x'+H+'|'+groups.map(g=>g.t+':'+g.list.length).join(',');if(sig===gSig){markTag(true);return}
   const fresh=!gN.length,old=new Map(gN.map(n=>[n.t,n]));gSig=sig;
   if(gN.map(n=>n.t).join()!==groups.map(g=>g.t).join())gFit=true; // a different set of tags: frame it again
@@ -1930,7 +1982,7 @@ function nodeMenu(n){const g=n&&groups[n.i];if(!g)return;track('menu_open',{menu
   showMenu(g.label,(t?FNAME[kindOf(t)]+' · ':'')+nst(g.list.length)+' here',items)}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 let curTag=-1;
-function markTag(force){if(mode!=='tags'||!gSg)return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1,moved=i!==curTag;
+function markTag(force){if(mode!=='tags'||tagTab!=='graph'||!gSg)return;const i=tuned&&tagOf.has(tuned.id)?tagOf.get(tuned.id):-1,moved=i!==curTag;
   if(moved||force){curTag=i;gNodeG.selectAll('g').classed('now',n=>n.i===i);gLinkG.selectAll('path').classed('cur',l=>l.source.i===i||l.target.i===i);
     relSet=i>=0?nbr.get(i)||new Set([i]):new Set();gNodeG.selectAll('g').classed('rel',n=>relSet.has(n.i));gArea.classed('rel',n=>relSet.has(n.i)&&n.i!==i);gSg.classed('rel',n=>relSet.has(n.i)&&n.i!==i);
     gArea.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();gSg.classed('cur',n=>n.i===i).filter(n=>n.i===i).raise();
@@ -1943,12 +1995,115 @@ function setMode(m){if(m!==mode){track('view_mode',{mode:m});mode=m;store.set('m
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
-  curTag=-1;if(mode==='tags')gSig='';rebuildBand();draw();if(tuned)setTuned(tuned)}
+  curTag=-1;if(mode==='tags')gSig=homeSig='';rebuildBand();draw();if(tuned)setTuned(tuned)}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
+
+/* ---------- the tags home ----------
+   What there is to hear, laid out to browse: what you tuned lately, one suggestion, then a shelf for each kind of tag. A tap turns the scale into that tag, worldwide.
+   The graph is the last chip. Shelves are drawn when the view opens and then stay put: tuning only moves the needle from cover to cover. */
+const HTABS=[['all','All'],['genre','Genres'],['mood','Moods'],['era','Decades'],['topic','Topics'],['lang','Languages'],['country','Countries'],['graph','Graph']];
+let tagTab=store.get('tagTab','all'),homeSig='',homeKey='',homeN=0;if(!HTABS.some(([k])=>k===tagTab))tagTab='all';
+let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length); // the last tags tuned from here, newest first
+const hbody=$('hbody'),hchips=$('hchips'),homeVals=f=>facetCounts(f,{}).filter(([v,c])=>c>1&&!GENERIC.has(v));
+const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
+/* covers. each kind of tag has its own way of filling the grille: a genre is a sound pattern, a mood a wave (calm is slow, a party is fast), a decade its numerals,
+   a language a letter of its own, a topic lines of speech, a country its own map with its stations lit */
+const FIELD={rings:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.7,v-(.5-p)*.5)*k*2.4),
+  wave:(u,v,k,p)=>{const n=1+(hseed(p+'n')*3|0),y=(v-(.5-.1*n)*Math.sin(u*k+hseed(p+'w')*6.28))*n;let a=0;for(let i=0;i<n;i++)a=Math.max(a,Math.exp(-((y-(i-(n-1)/2)*1.25)**2)*9));return a}, // one to three lines, side by side
+  bars:(u,v,k,p)=>1-Math.abs(v)<1-(.18+.78*hseed(p+'b'+Math.round((u+1)*7)))?.1:.85,
+  beat:(u,v,k)=>Math.max(0,Math.cos(u*k*1.5)*Math.cos(v*k*1.5)),
+  moire:(u,v,k,p)=>.5+.25*(Math.cos(Math.hypot(u-.55,v+p*.6)*k*2.6)+Math.cos(Math.hypot(u+.55,v-p*.6)*k*2.6)),
+  slant:(u,v,k,p)=>.5+.5*Math.sin((u+(p>.5?v:-v))*k*1.2),
+  swirl:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u,v)*k*1.4-Math.atan2(v,u)*(p>.5?2:3)),
+  strings:(u,v,k,p)=>.5+.5*Math.cos((v+.16*Math.sin(u*2.6+p*6))*k*1.9),
+  loose:(u,v,k,p)=>hseed(p+'l'+Math.round(u*50)+','+Math.round(v*50))**1.7*(1.15-.5*Math.hypot(u,v)),
+  lines:(u,v,k,p)=>{const y=Math.round((v+1)*10);return y%3||y<2||y>18||Math.abs(u)>.82||u>-.1+hseed(p+'t'+y)*1.1?.06:.8}};
+const GFIELD={jazz:'loose',blues:'strings',classical:'strings',folk:'strings',country:'strings',rock:'slant',metal:'bars',punk:'slant',pop:'rings',electronic:'moire',techno:'beat',house:'beat',dance:'beat',edm:'beat',trance:'swirl',ambient:'wave',lounge:'wave',soul:'swirl',funk:'swirl',disco:'rings',reggae:'wave','hip hop':'bars','hip-hop':'bars',rap:'bars',latin:'moire',salsa:'swirl',indie:'loose',alternative:'moire'};
+const MSPEED={sleep:1.3,meditation:1.6,calm:2,relax:2.2,relaxing:2.2,chill:2.8,chillout:2.6,'chill out':2.6,smooth:3,'easy listening':3,mellow:2.4,romantic:3.4,love:3.8,focus:5,study:4.6,'feel good':6,happy:6.5,energy:9,workout:10,party:8};
+const GLYPH={spanish:'ñ',german:'ß',french:'ç',english:'th',portuguese:'ã',italian:'è',russian:'Я',arabic:'ع',japanese:'あ',chinese:'中',mandarin:'中',korean:'한',hindi:'अ',greek:'Ω',turkish:'ğ',polish:'ł',czech:'ř',romanian:'ț',hungarian:'ő',swedish:'å',danish:'ø',norwegian:'ø',dutch:'ij',finnish:'ä',ukrainian:'ї',hebrew:'א',thai:'ก',catalan:'l·l',basque:'tx',tamil:'அ',persian:'پ',urdu:'ے',bulgarian:'Ж',serbian:'Ђ',croatian:'đ',slovak:'ľ',slovenian:'š',vietnamese:'ơ',icelandic:'þ',estonian:'õ',latvian:'ā',lithuanian:'ė',macedonian:'ѓ'};
+const glyphC=document.createElement('canvas'),glyphX=glyphC.getContext('2d',{willReadFrequently:true});
+function glyphGrid(t,n){const q=6,w=n*q;glyphC.width=glyphC.height=w;glyphX.textAlign='center';glyphX.textBaseline='alphabetic';let fs=w*.8;const set=()=>{glyphX.font=`600 ${fs}px "Inter Tight",Helvetica,Arial,sans-serif`;return glyphX.measureText(t)};
+  let m=set();fs*=Math.min(1.5,w*.8/Math.max(1,m.width),w*.72/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));m=set();
+  glyphX.fillText(t,w/2,w/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);const d=glyphX.getImageData(0,0,w,w).data,g=new Float32Array(n*n);
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++)g[(y/q|0)*n+(x/q|0)]+=d[(y*w+x)*4+3]/255/q/q;return(i,j)=>g[j*n+i]}
+let inLand=new Map(),inLandN=0;function landOf(c){if(inLandN!==stations.length){inLandN=stations.length;inLand=new Map();for(const s of stations){const a=inLand.get(s.country);if(a)a.push(s);else inLand.set(s.country,[s])}}return inLand.get(c)||[]}
+function placeGrid(c,n){const st=landOf(c);if(!st.length)return()=>0;const mid=a=>a[a.length>>1],rx=mid(st.map(s=>s.x).sort((a,b)=>a-b)),xs=st.map(s=>s.x+nearOff(s.x,rx)).sort((a,b)=>a-b),ys=st.map(s=>s.y).sort((a,b)=>a-b),lo=xs.length*.04|0,hi=xs.length-1-lo;
+  const cx=(xs[lo]+xs[hi])/2,cy=(ys[lo]+ys[hi])/2,w=Math.max(16,(xs[hi]-xs[lo])*1.3,(ys[hi]-ys[lo])*1.3),q=w/n,x0=cx-w/2,y0=cy-w/2,g=new Float32Array(n*n); // the box most of its stations fit in, so one far island doesn't shrink the rest
+  for(const s of st){const i=Math.floor((s.x+nearOff(s.x,cx)-x0)/q),j=Math.floor((s.y-y0)/q);if(i>=0&&j>=0&&i<n&&j<n)g[j*n+i]++}
+  return(i,j)=>{const k=g[j*n+i];if(k)return .62+Math.min(.38,Math.log2(k)*.09);const x=Math.floor(wrapX(x0+(i+.5)*q)*MW/BW),y=Math.floor((y0+(j+.5)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.42:0}} // below zero: land, in the grille's own grey
+/* one value's cover, in a square of the canvas */
+function drawCover(x,f,v,ox,oy,w,small){const p=hseed(f+v),flip=f==='saved'||f!=='country'&&hseed(v+'~')>.72,n=f==='era'||f==='lang'?(small?15:21):f==='country'?(small?15:23):small?11:17;
+  if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,w)}let g; // otherwise the surface under it shows, a shade darker on a tile
+
+  if(f==='era')g=glyphGrid(/^\d+s$/.test(v)?(v.length>3?v.slice(2):v):'old',n);else if(f==='lang')g=glyphGrid(GLYPH[v]||title(v).slice(0,2),n);else if(f==='country'||f==='region')g=placeGrid(v,n);
+  else{const kind=f==='saved'?'bars':f==='mood'?'wave':f==='topic'?'lines':GFIELD[v]||['rings','moire','slant','swirl','strings','loose','beat'][p*7|0],F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:3+hseed(v+'k')*3.5;g=(i,j)=>F(i/(n-1)*2-1,j/(n-1)*2-1,k,p)}
+  const pad=w*.07,q=(w-pad*2)/n,base=f==='era'||f==='lang'?.15:.1;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a);if(f==='country'){if(!r)continue}else r=base+(1-base)*Math.min(1,Math.max(0,r)); // even the quiet dots show: it's a grille
+    x.fillStyle=a<0||r<=.16?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
+function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;c.width=c.height=w;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
+  if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
+  const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // several values share the cover, four up
+/* only covers near the screen hold a picture; the rest give theirs back */
+const coverIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target.firstChild;c._in=e.isIntersecting;if(c._in)paintCover(c);else c.width=c.height=0}},{root:$('tags'),rootMargin:'200px'});
+function paintCovers(){if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
+if(document.fonts)document.fonts.ready.then(()=>paintCovers());
+const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);coverIO.observe(e);return e};
+const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
+  cardName=o=>o==='saved'?'My stations':FACETS.filter(([f])=>arr(o[f]).length).map(([f])=>f==='country'?o[f].map(landName).join(', '):facetLabel(f,o[f])).join(' · '),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
+/* tap the tuned one again to pause it or play on */
+function tuneCard(o,shelf){if(cardKey(o)===nowKey()){togglePause();return}
+  track('tag_card_tap',{tag:cardName(o),shelf});sfx.click();const was=paused;via='tags';
+  if(o==='saved')tuneSaved();else{const k=selKey(o);lately=[clonePick(o),...lately.filter(z=>selKey(z)!==k)].slice(0,8);store.set('lately',lately);tunePick(o)}
+  if(!on)powerUp();else if(was&&paused)togglePause()}
+function cardMenu(o){if(o==='saved')return;track('menu_open',{menu:'tag_card'});const isS=selIndex(o)>=0,lab=cardName(o),fv=FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v])),it=[
+    [`Tune ${lab}`,()=>{closeMenu();if(cardKey(o)!==nowKey())tuneCard(o,'menu')},'','tune'],[isS?'Remove from My stations':'Save to My stations',()=>{closeMenu();toggleSel(o)},'',isS],['Share',()=>{closeMenu();share(null,o)},'','share']];
+  if(fv.length===1)it.push(['Hide this tag',()=>{closeMenu();hideTag(...fv[0])},'warn','hide']);
+  showMenu(lab,(fv.length===1?FNAME[fv[0][0]]+' · ':'')+nst(selCount(o)),it)}
+function wire(b,o,shelf){b._key=cardKey(o);b.dataset.card='';b.onclick=()=>{if(b._held){b._held=false;return}tuneCard(o,shelf)};hold(b,()=>cardMenu(o));return b}
+function card(o,n,shelf,name,pic){const b=wire(el('button','hcard'),o,shelf);b.append(cover(pic||o),el('b',null,name||cardName(o)),el('small',null,nst(n)));return b}
+function shelfOf(t,cards,id,all){if(cards.length<2)return;const h=el('div','hsec'),s=el('div','shelf');s.dataset.shelf=id;s.append(...cards);h.append(el('h2',null,t));
+  for(const [d,l] of [[-1,'Back'],[1,'More']]){const g=el('button','hgo');g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg>`;g.setAttribute('aria-label',`${l}: ${t}`);g.onclick=()=>s.scrollBy({left:d*s.clientWidth*.8,behavior:RM.matches?'auto':'smooth'});h.append(g)}
+  if(all){const a=el('button','hall','Show all');a.setAttribute('aria-label',`Show all: ${t}`);a.onclick=()=>setTagTab(all);h.append(a)}
+  hbody.append(h,s)}
+/* tags that turn up on the same stations, weighed so the ones that go with everything don't always win */
+function kin(t){const all=new Map(),w=new Map();for(const s of stations){const me=s.tags&&s.tags.includes(t);for(const x of s.tags||[]){if(x===t||GENERIC.has(x)||htSet.has(kindOf(x)+'|'+x))continue;all.set(x,(all.get(x)||0)+1);if(me)w.set(x,(w.get(x)||0)+1)}}
+  return[...w].filter(([x,c])=>c>2&&kindOf(x)!=='topic').sort((a,b)=>b[1]/Math.sqrt(all.get(b[0]))-a[1]/Math.sqrt(all.get(a[0]))).map(([x])=>[x,all.get(x)])}
+const topLands=o=>{const m=new Map();for(const s of stations)if(s.country&&matchSel(s,o))m.set(s.country,(m.get(s.country)||0)+1);return[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>landName(c)).join(', ')};
+function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'feature'),t=el('span','ht'),bar=el('div','fbar'),sv=el('button','sbtn'),pl=el('button','qplay'),lab=cardName(o),f=Object.keys(o)[0];
+  m.setAttribute('aria-label',`Tune ${lab}`);t.append(el('b',null,lab),el('small',null,FNAME[f]),el('small',null,nst(selCount(o))));
+  sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>tuneCard(o,'feature');
+  bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e.append(m,cover(o),t,bar);return e}
+function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();tagTab=k;store.set('tagTab',k);homeSig=gSig='';haltMotion();rebuildBand()}
+function homeChips(){const x=hchips.scrollLeft;if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k);hchips.append(b)}
+  for(const b of hchips.children)b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');hchips.scrollLeft=x;
+  const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}
+  $('tags').classList.toggle('graph',tagTab==='graph');hbody.hidden=tagTab==='graph'}
+function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=[tagTab,homeN,sample,hiddenTags.length,!!tuned].join('|');if(sig===homeSig)return homeNow();if(!stations.length)return; // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
+  const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
+  homeSig=sig;coverIO.disconnect();hbody.textContent='';homeChips();
+  if(tagTab!=='all'){const vs=homeVals(tagTab),h=el('div','hsec'),g=el('div','hgrid');h.style.marginTop='4px';h.append(el('h2',null,`${vs.length.toLocaleString()} ${HTABS.find(([k])=>k===tagTab)[1].toLowerCase()}`));
+    for(const [v,c] of vs.slice(0,120))g.append(card({[tagTab]:[v]},c,tagTab));hbody.append(h,g);if(vs.length>120)hbody.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}
+  else{const by=Object.fromEntries(['genre','mood','era','topic','lang','country'].map(f=>[f,homeVals(f)])),tl=[],seen=new Set(),add=o=>{const k=cardKey(o);if(!seen.has(k)&&tl.length<6&&(o==='saved'||selCount(o))){seen.add(k);tl.push(o)}};
+    if(listStations('saved').length)add('saved');for(const o of lately.slice(0,4))add(o);for(const z of sels)add(z.pick);
+    for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
+    const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
+    const pk=scope&&scope.kind==='pick'?normPick(JSON.parse(scope.key)):{},g0=arr(pk.genre)[0]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
+    const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
+    if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
+    if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
+    for(const [f,t] of [['mood','Moods'],['genre','Genres'],['era','Decades'],['country','Countries'],['lang','Languages'],['topic','Topics']])shelfOf(t,by[f].slice(0,14).map(([v,c])=>card({[f]:[v]},c,f)),f,by[f].length>14?f:'')}
+  [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
+  hbody.classList.remove('in');if(!again){void hbody.offsetWidth;hbody.classList.add('in')}
+  hbody.scrollTop=top;for(const s of hbody.querySelectorAll('.shelf'))if(side[s.dataset.shelf])s.scrollLeft=side[s.dataset.shelf];homeNow(true)}
+/* the needle stands on the cover of what's tuned */
+function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,sig=k+'|'+pl;if(sig===homeKey&&!force)return;homeKey=sig;
+  for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=k!=null&&b._key===k;b.classList.toggle('now',n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
+    const sv=b.querySelector('.sbtn'),q=b.querySelector('.qplay'),s=selIndex(b._sel)>=0,l=cardName(b._sel);sv.firstChild.classList.toggle('on',s);sv.setAttribute('aria-pressed',s?'true':'false');sv.setAttribute('aria-label',s?`Remove ${l} from My stations`:`Save ${l} to My stations`);
+    q.classList.toggle('playing',n&&pl);q.setAttribute('aria-label',n&&pl?'Pause':`Play ${l}`)}}
 
 /* ---------- data ---------- */
 function buildMask(drawFn){const oc=document.createElement('canvas');oc.width=MW;oc.height=MH;const c=oc.getContext('2d');c.beginPath();drawFn(c);c.fill();
-  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw()}
+  const d=c.getImageData(0,0,MW,MH).data;mask=new Uint8Array(MW*MH);for(let i=0;i<mask.length;i++)mask[i]=d[i*4+3]>100?1:0;draw();paintCovers()}
 function landLite(){buildMask(c=>{for(const ring of LANDLITE)ring.forEach(([lon,lat],i)=>c[i?'lineTo':'moveTo']((lon+180)/360*MW,(90-lat)/180*MH))})}
 async function loadLand(){
   if(DEMO){landLite();return}
@@ -2362,8 +2517,8 @@ addEventListener('keydown',e=>{if(!onbOpen())return;e.stopImmediatePropagation()
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
   {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
-  {el:()=>win,nudge:'map',t:'Or drag the map',x:()=>mode==='tags'?'Each node is a tag, sized by its stations. <b>Tap one</b> to tune it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
-  {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for a graph of <b>tags</b>: genres, moods and places, joined where they share stations.'},
+  {el:()=>win,nudge:'map',t:()=>mode==='tags'?'Or pick a tag':'Or drag the map',x:()=>mode==='tags'?'Every cover is a tag. <b>Tap one</b> to tune the scale to it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
+  {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for <b>tags</b>: genres, moods, decades, languages and countries, each with its own cover.'},
   {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
   {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
@@ -2387,10 +2542,10 @@ function placeTour(){if(!tourOpen())return;const st=TOUR[tourI],e=st.el();if(!e)
   if(below>=ch+G*2)top=sy+sh+G;else if(above>=ch+G*2)top=sy-ch-G;else top=sy+(sh-ch)/2; // a big target (the map): the card sits inside it
   const left=Math.max(G,Math.min(innerWidth-cw-G,r.left+r.width/2-cw/2));
   tcard.style.left=left+'px';tcard.style.top=Math.max(G,Math.min(innerHeight-ch-G,top))+'px'}
-function showTourStep(i){tourI=i;const st=TOUR[i];$('ttitle').textContent=st.t;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
+function showTourStep(i){tourI=i;const st=TOUR[i];const tt=typeof st.t==='function'?st.t():st.t;$('ttitle').textContent=tt;$('ttext').innerHTML=typeof st.x==='function'?st.x():st.x;
   const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
   const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
-  tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${st.t}`);placeTour();tourNudge(st.nudge);track('tour_step',{step:i+1,step_name:st.t});$('tnext').focus({preventScroll:true})}
+  tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${tt}`);placeTour();tourNudge(st.nudge);track('tour_step',{step:i+1,step_name:tt});$('tnext').focus({preventScroll:true})}
 function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
 function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;tourNudge(null);sfx.click();

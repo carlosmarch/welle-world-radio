@@ -374,6 +374,18 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <span class="note" style="margin:0">rest · filter tuned · open</span>
   </div>
 
+  <h3>Tag covers · <code>.hcard .cvr .tile</code></h3>
+  <div class="stage" style="align-items:flex-start">
+    <span class="hcard" style="width:120px"><span class="cvr" data-cover="wave"></span><b>Chill</b><small>48 stations</small></span>
+    <span class="hcard" style="width:120px"><span class="cvr" data-cover="slant"></span><b>Rock</b><small>403 stations</small></span>
+    <span class="hcard now" style="width:120px"><span class="cvr" data-cover="rings"></span><b>Pop</b><small>723 stations</small></span>
+    <span class="tile" style="width:200px"><span class="cvr" data-cover="beat"></span><b>House</b></span>
+  </div>
+  <p class="note">Covers are the speaker grille, its dots sized to draw the tag: a genre is a pattern, a mood a wave, a decade its numerals, a language a letter, a country its own map. Graphite only; the needle marks the tuned one.</p>
+  <script>{const F={wave:(u,v)=>Math.exp(-((v-.42*Math.sin(u*2.8))**2)*9),slant:(u,v)=>.5+.5*Math.sin((u-v)*5),rings:(u,v)=>.5+.5*Math.cos(Math.hypot(u,v)*11),beat:(u,v)=>Math.max(0,Math.cos(u*6)*Math.cos(v*6))},n=17;
+  for(const e of document.querySelectorAll('[data-cover]')){let h='';for(let j=0;j<n;j++)for(let i=0;i<n;i++){const r=.1+.9*F[e.dataset.cover](i/8-1,j/8-1);h+=`<circle cx="${i+1.75}" cy="${j+1.75}" r="${(r*.47).toFixed(2)}" fill="var(${r>.16?'--dot':'--land'})"/>`}
+    e.innerHTML=`<svg viewBox="0 0 19.5 19.5" style="display:block;width:100%" aria-hidden="true">${h}</svg>`}}</script>
+
   <h3>Sheet · <code>.shead #q .ftabs .row .mini .dock</code></h3>
   <div class="stage col" style="max-width:460px">
     <div class="shead" style="padding:0;min-height:48px"><h4 class="htitle">Find stations</h4><button class="hbtn">Done</button></div>
@@ -469,6 +481,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>Deck list</b></td><td>Tune that station · the list stays</td><td>Scroll</td><td>—</td><td>—</td></tr>
     <tr><td><b>Deck</b></td><td>Random · previous · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Tags</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
+    <tr><td><b>Tag cover</b></td><td>Tune the scale to it · on the tuned one, pause · resume</td><td>Scroll</td><td>Tune · save · share · hide</td><td><kbd>Tab</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Tag node</b></td><td>Sweep the dial to it</td><td>Move it</td><td>Play · tune only · save · hide</td><td>—</td></tr>
     <tr><td><b>Filters</b></td><td>Open the sheet</td><td>Phones: rises from below; swipe down to close. Swipe left or right over the list for the next or previous tab. One level in, swipe right to go back</td><td>Rows: hide this tag</td><td><kbd>/</kbd></td></tr>
     <tr><td><b>Check in My stations</b></td><td>Remove · add back; the row stays, with Undo until you leave</td><td>—</td><td>—</td><td><kbd>Tab</kbd><kbd>space</kbd></td></tr>
