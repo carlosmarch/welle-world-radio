@@ -291,27 +291,27 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .hbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .hbtn.ic{width:40px;padding:0;margin-left:-4px}.hbtn.more{margin:0}
 .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#q,#oq{flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
+:is(#q,#bq,#oq){flex:none;display:block;width:min(640px,calc(100% - 32px));margin:4px auto 0;height:48px;border:0;border-radius:14px;background:var(--sunk);color:var(--ink);font:16px "Inter Tight",sans-serif;padding:0 16px;outline:none;-webkit-appearance:none;appearance:none}
 #q[hidden],.qbox:has(#q[hidden]){display:none}
 /* the search box and its ×: the × shows only while there's text to clear */
 .qbox{flex:none;display:flex;align-items:center;width:min(640px,calc(100% - 32px));margin:4px auto 0;transition:margin .3s cubic-bezier(.2,.8,.2,1)}
 .qin{flex:1;min-width:0;position:relative}
-.qbox #q{width:100%;margin:0;padding-right:48px}
+.qbox :is(#q,#bq){width:100%;margin:0;padding-right:48px}
 /* search mode: the header steps up out of the way, the box takes the top and Cancel slides in beside it */
 .shead{transition:margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .sheet.searching .shead{margin-top:calc(-1*var(--sh,64px));opacity:0;pointer-events:none}
 .sheet.searching .qbox{margin-top:10px}
-#qc{flex:none;max-width:0;height:44px;margin-left:0;padding:0;border:0;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;white-space:nowrap;overflow:hidden;opacity:0;cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
-.sheet.searching #qc{max-width:90px;margin-left:12px;opacity:1}
-@media(prefers-reduced-motion:reduce){.shead,.qbox,#qc{transition:opacity .15s}}
+:is(#qc,#bc){flex:none;max-width:0;height:44px;margin-left:0;padding:0;border:0;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;white-space:nowrap;overflow:hidden;opacity:0;cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.searching :is(#qc,#bc){max-width:90px;margin-left:12px;opacity:1}
+@media(prefers-reduced-motion:reduce){.shead,.qbox,:is(#qc,#bc){transition:opacity .15s}}
 .sheet:has(.ftabs) .qbox{margin-bottom:4px} /* room for the focus ring: the tab row would paint over its bottom edge */
-#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
-#qx{position:absolute;right:2px;top:2px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
-#qx svg{width:20px;height:20px}#qx circle{fill:currentColor}#qx path{fill:none;stroke:var(--sunk);stroke-width:2.2;stroke-linecap:round}
-#qx:hover{color:var(--ink)}
-#q:placeholder-shown+#qx{display:none}
-#q:focus,#oq:focus{box-shadow:0 0 0 2px var(--or)}
-#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+:is(#q,#bq)::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+:is(#qx,#bx){position:absolute;right:2px;top:2px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+:is(#qx,#bx) svg{width:20px;height:20px}:is(#qx,#bx) circle{fill:currentColor}:is(#qx,#bx) path{fill:none;stroke:var(--sunk);stroke-width:2.2;stroke-linecap:round}
+:is(#qx,#bx):hover{color:var(--ink)}
+:is(#q,#bq):placeholder-shown+:is(#qx,#bx){display:none}
+:is(#q,#bq,#oq):focus{box-shadow:0 0 0 2px var(--or)}
+:is(#q,#bq)::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .results{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:4px max(8px,calc(50% - 328px)) 24px}
 .pills{flex:none;display:flex;gap:8px;padding:12px var(--g) 4px;overflow-x:auto;scrollbar-width:none}
 .pills[hidden]{display:none}
@@ -423,16 +423,24 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
 /* the tags view: tiles, one big card and shelves of covers. a cover is the speaker grille itself, its dots sized to draw the tag (paintCover) */
-.thome{--hg:16px;position:absolute;inset:0;display:flex;flex-direction:column;padding-top:56px;pointer-events:none}
-.thome>*{pointer-events:auto}
-.hchips{flex:none;display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+.thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden}
+/* the search box scrolls away with the page, the chips stay */
+.htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
+.htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.htop .qbox{width:auto;max-width:640px;margin:4px var(--hg) 0}
+.hchips{display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+.thome.searching{--top:64px}.thome.searching .hchips{display:none}.thome.searching .htop{padding-bottom:4px} /* room for the focus ring */
 .hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
 .hchips .pill{position:relative;background:var(--bg)}.hchips .pill::after{content:"";position:absolute;inset:-5px 0}
 .hchips .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.hbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px var(--hg) 40px;scrollbar-width:none;
-  -webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 36px),transparent)}
+.hbody{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:var(--top) var(--hg) 40px;scroll-padding-top:var(--top);scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+.hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}.hbody.list>*{max-width:664px}
+.hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
+.hbody.list .seg{margin:8px 12px 0}
+.row .cvr{width:44px;border-radius:8px}
 .hbody::-webkit-scrollbar{display:none}
-.hbody button{color:var(--ink);font:inherit;text-align:left;cursor:pointer;border:0;padding:0}
+.hbody :is(.tile,.hcard,.hall,.hgo,.fmain){color:var(--ink);font:inherit;text-align:left;cursor:pointer;border:0;padding:0}
 .cvr{position:relative;display:block;flex:none;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sunk)}
 .cvr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* the tuned one gets the needle, the one orange thing in the view */
@@ -464,8 +472,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .feat .ht b{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.25;margin-bottom:2px}
 .feat .fbar{grid-column:1/-1;display:flex;align-items:center;gap:8px}.feat .fbar small{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feat .fbar button{position:relative}
-.hbody .feat .qplay{display:grid;color:var(--bg);opacity:1}.hbody .feat .sbtn{display:grid}
-.hbody button:focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
+.hbody :is(.tile,.hcard):focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
 @media(hover:hover){.tile:hover{background:light-dark(#e9e7e1,#2c2c2c)}.hcard:hover>b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
 @media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
@@ -551,10 +558,12 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 <div class="window">
   <canvas id="map" aria-label="World map of radio stations. Drag to tune, pinch or scroll to zoom."></canvas>
   <div class="brand"><b>Welle</b><span id="count"></span></div>
-  <div class="tags" id="tags"><div class="thome"><div class="hchips" id="hchips" role="group" aria-label="Show tags"></div><div class="hbody" id="hbody"></div></div></div>
+  <div class="tags" id="tags"><div class="thome" id="thome"><div class="htop" id="htop"><div class="qbox"><div class="qin"><input id="bq" type="search" placeholder="What do you want to listen to?" autocomplete="off" enterkeyhint="search" aria-label="Search stations and tags"><button id="bx" type="button" aria-label="Clear the search" title="Clear the search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div><button id="bc" type="button" tabindex="-1">Cancel</button></div>
+      <div class="hchips" id="hchips" role="group" aria-label="Show"></div></div>
+      <div class="hbody" id="hbody"></div></div></div>
   <div class="beam" aria-hidden="true"></div>
   <div class="ctl">
-    <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Tags</button></div>
+    <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Browse</button></div>
     <button class="fbtn" id="pull" aria-label="Search, filters and My stations" aria-expanded="false" aria-controls="sheet" title="Search & filters (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v4M8 13v6M12 15v4M16 12v7M20 15v4"/><path class="o" d="M12 4v16"/></svg></button>
     <button class="fbtn cog" id="cog" aria-label="Settings" aria-expanded="false" aria-controls="sheet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
   </div>
@@ -1216,18 +1225,22 @@ function toggleSave(s=tuned,via){if(!s)return;const i=saved.findIndex(x=>x.id===
   toast(was?'Removed from My stations':'Added to My stations',()=>{if(saved.some(x=>x.id===s.id)===!was)toggleSave(s)})}
 
 /* ---------- the sheet: search, filters + My stations. Rises from below, full screen, on phones; a panel sliding in from the right on desktop ---------- */
-const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull'),q=$('q'),results=$('results');
-let sheetOpen=false,sheetP=0;
+const sheet=$('sheet'),scrim=$('scrim'),pull=$('pull');
+let sheetOpen=false,sheetP=0,q=$('q'),results=$('results'); // the search box and the list in use: the sheet's, or Browse's while the sheet is shut (useHost)
+/* the sheet and Browse share their search and lists. only one of them is in use at a time, so q, results, seg, nav and pick point at that one; the sheet's unfinished filter waits in sheetPick */
+const browsing=()=>mode==='tags'&&!sheetOpen;let inUse='sheet',sheetPick={};
+function useHost(){const h=browsing()?'browse':'sheet';if(h===inUse)return;if(searching)exitSearch();inUse=h;
+  if(h==='browse'){sheetPick=pick;pick={};q=$('bq');results=$('hbody');nav=[{v:'home'}];seg=tabSeg()}else{pick=sheetPick;q=$('q');results=$('results')}}
 const side=matchMedia('(min-width:900px)');
 function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);scrim.classList.toggle('anim',animate);
   clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0){if(sheet.classList.contains('gone')){gone(false);sheet.offsetWidth}} // back in layout at the closed spot first, so it still slides inelse if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
   else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(where){ // the filter by default; the cog opens it on Settings
-  if(!sheetOpen||where)track(where==='settings'?'settings_open':'sheet_open');if(!sheetOpen)sfx.click();if(!sheetOpen||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
-  sheetOpen=true;placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded();
+function openSheet(where){const was=sheetOpen;endGhosts();sheetOpen=true;useHost(); // the filter by default; the cog opens it on Settings
+  if(!was||where)track(where==='settings'?'settings_open':'sheet_open');if(!was)sfx.click();if(!was||where||view().v==='settings'){resetSheet();if(where)nav=[{v:where}]}
+  placeSheet(1,true);sheet.setAttribute('aria-hidden','false');syncMini();renderResults();results.scrollTop=0;syncExpanded();
   if(!where&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{qAuto=true;q.focus();qAuto=false},200)}
-function closeSheet(via){endGhosts();if(searching){searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1}if(sheetOpen){sfx.click();track('sheet_close',typeof via==='string'?{via}:{})}sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini()}
+function closeSheet(via){if(!sheetOpen){q.blur();return}endGhosts();if(searching){searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1}sfx.click();track('sheet_close',typeof via==='string'?{via}:{});sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();q.blur();syncMini();useHost();if(browsing())renderResults()}
 function syncExpanded(){const set=sheetOpen&&nav.length&&nav[0].v==='settings';pull.setAttribute('aria-expanded',sheetOpen&&!set?'true':'false');$('cog').setAttribute('aria-expanded',set?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser.
@@ -1295,10 +1308,11 @@ side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
 sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clearTimeout(placeSheet.t);sheet.classList.add('gone');scrim.classList.add('gone')}});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
+  if(e.key==='Escape'&&browsing()&&searching){sfx.click();exitSearch('esc')}
+  else if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
   else if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
   else if(e.key==='Escape'&&sheetOpen){if(searching){sfx.click();exitSearch('esc')}else if(q.value){q.value='';renderResults()}else if(nav.length>1)back();else closeSheet()}
-  else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openSheet();q.focus()}
+  else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();if(!browsing())openSheet();q.focus()}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
   else if(e.key==='t'&&!e.target.closest('input'))flipTheme('keyboard')});
@@ -1314,14 +1328,14 @@ function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24"
 /* a station row: tap plays it, long-press (or right-click) opens its menu */
 function sub(s){return [s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')} // place · country · first tag, as in every list
 function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
-  const t=el('span','t');t.append(el('b',null,s.name),el('small',null,sub(s)));b.append(t);
+  const t=el('span','t');b._sid=s.id;t.append(el('b',null,s.name),el('small',null,sub(s)));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=()=>{if(b._held){b._held=false;return}(go||(()=>playFrom(s)))()};hold(b,held||(()=>{track('list_station_hold',{...stP(byId.get(s.id)||s),tab:seg});openMenu(byId.get(s.id)||s)}));return b}
 /* a station tapped in a list tunes the scale to that list and opens the deck on it, so the rest of the list is a tap away there */
-function playFrom(s,kind,key,label){const st=byId.get(s.id)||s,found=!!q.value.trim();closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
+function playFrom(s,kind,key,label){const st=byId.get(s.id)||s,found=!!q.value.trim(),br=browsing();closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
   if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
   haltMotion();if(paused){paused=false;syncDeck()}powerUp();flyTo(st,Math.max(T.k,6),true); // a station you pick plays, even after a pause
-  if(found){if(deckL>1)setLevel(1)}else if(scope)openList()} // picked from a search: just play it, the deck's list stays shut; from a list: show the rest of it
+  if(found){if(deckL>1)setLevel(1)}else if(scope&&!br)openList()} // picked from a search: just play it, the deck's list stays shut; from a list: show the rest of it
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
 function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
@@ -1416,7 +1430,7 @@ function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
     ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
-    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';ftab=TABF.map(([f])=>f).find(f=>pick[f])||ftab;renderResults();results.scrollTop=0},'','edit'],
+    ['Edit filter',()=>{closeMenu();if(browsing())openSheet('home');track('filter_edit',{filter:selLabel(z.pick)});pick=clonePick(z.pick);nav=[{v:'home'}];seg='all';q.value='';ftab=TABF.map(([f])=>f).find(f=>pick[f])||ftab;renderResults();results.scrollTop=0},'','edit'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -1461,7 +1475,7 @@ const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s)
 function navRow(label,sub,onclick){const b=el('button','row');const t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
   b.append(t,chev());b.onclick=onclick;return b}
 function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
-  t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
+  b._fk=selKey(z.pick);t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
   b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
 function valRow(f,v,label,c,on,sub){const b=el('button','row'+(on?' on':'')),t=el('span','t');t.append(el('b',null,label));if(sub)t.append(el('small',null,sub));
   const ck=el('span','ck'+(v==null?' rd':''),on&&v!=null?'✓':'');ck.setAttribute('aria-hidden','true');
@@ -1472,7 +1486,7 @@ function renderTabs(){$('tabs').hidden=true} // the lists now live in the same r
 /* views */
 function vHome(term){
   const fs=TABF.filter(([f])=>f!=='region'||pick.country||pick.region);if(!fs.some(([f])=>f===ftab))ftab=fs.length?fs[0][0]:'country';
-  if(!term&&!searching)results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
+  if(!term&&!searching&&!browsing())results.append(ftabs(fs)); // while searching the tabs step aside: the results are the whole screen
   if(seg!=='songs')recentSection(term);
   if(searching&&!term&&seg==='songs'){results.append(el('div','hint','Search songs, artists and stations.'));return}
   if(searching&&!term){if(!recent.length)results.append(el('div','hint',seg==='all'?'Search stations, genres, moods, languages and countries.':`Search ${LISTS[seg].toLowerCase()}.`));return} // an empty search shows only what helps you search
@@ -1509,7 +1523,7 @@ function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
   for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){const on=has(f,v);if(!c&&!on)continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,on,p:i===0?0:1})}
   fm.sort((a,b)=>a.p-b.p||b.c-a.c);const top=fm.filter(m=>!m.on).slice(0,5);
-  if(fm.length){sec('Use in filter');for(const m of fm)if(m.on||top.includes(m))results.append(valRow(m.f,m.v,valLabel(m.f,m.v),m.c,m.on,FNAME[m.f]))}
+  if(fm.length){const br=browsing();sec(br?'Tags':'Use in filter');for(const m of fm)if(m.on||top.includes(m))results.append(br?tagRow(m.f,m.v,m.c):valRow(m.f,m.v,valLabel(m.f,m.v),m.c,m.on,FNAME[m.f]))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
   found={st:shown,label:sl}; // the catalogue's matches join it as they land
@@ -1570,7 +1584,7 @@ const SDAY=d=>{const x=new Date(d),n=new Date(),k=Math.round((new Date(n.getFull
   return k<=0?'Today':k===1?'Yesterday':x.toLocaleDateString('en-GB',k<7?{weekday:'long'}:{day:'numeric',month:'long',...(x.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})};
 const STIME=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),songSt=x=>names[x.s]||x.n,nsongs=n=>n===1?'1 song':n.toLocaleString()+' songs';
 let songSig='';const songNowKey=()=>songs.length+'|'+(songs[0]?songs[0].t+(songs[0].c||''):0)+'|'+(tuned?tuned.id+songOf(tuned)+(song&&song.a||''):'');
-function songsNow(){if(!sheetOpen||tp||pg||view().v!=='home'||seg!=='songs'||songNowKey()===songSig)return; // the list is open and a song came in or stopped
+function songsNow(){if(!(sheetOpen||browsing())||searching&&!norm(q.value)||tp||pg||view().v!=='home'||seg!=='songs'||songNowKey()===songSig)return; // the list is open and a song came in or stopped
   const f=document.activeElement&&document.activeElement.dataset.song;renderResults();if(f){const b=[...results.querySelectorAll('[data-song]')].find(e=>e.dataset.song===f);if(b)b.focus({preventScroll:true})}}
 function songRow(x,now){const b=el('button','row'+(now?' now':'')),t=el('span','t');t.append(el('b',null,x.b),el('small',null,x.a+' · '+songSt(x)));const cv=el('span','cov');cv.setAttribute('aria-hidden','true');cv.innerHTML='<svg viewBox="0 0 24 24">'+FICO.genre+'</svg>';
   if(x.c){const i=artImg(x.c,250,()=>i.remove());cv.append(i)}b.append(cv,t,el('span','n',STIME(x.t)));b.dataset.song=x.s+x.t;
@@ -1593,7 +1607,7 @@ async function copySongs(l,msg){track('song_copy',{count:l.length});try{await na
 function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+' · only on this device',[
   ['Copy all songs',()=>{closeMenu();copySongs(songs,nsongs(songs.length)+' copied')},'','copy'],
   ['Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
-function openSongs(){if(!sheetOpen)openSheet();if(searching)exitSearch();nav=[{v:'home'}];q.value='';seg='songs';track('tab_select',{tab:'songs',via:'menu'});renderResults();results.scrollTop=0}
+function openSongs(){if(browsing()){exitSearch();setTagTab('songs');return}if(!sheetOpen)openSheet();if(searching)exitSearch();nav=[{v:'home'}];q.value='';seg='songs';track('tab_select',{tab:'songs',via:'menu'});renderResults();results.scrollTop=0}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
   if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w)));let all=mine();
@@ -1688,7 +1702,7 @@ function vHiddenTags(){if(!hiddenTags.length){results.append(el('div','empty','N
   hiddenTagsSection();const n=hiddenTags.length;
   if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hiddenTags.slice())showTag(h.f,h.v);toast(`${n} tags are back`);renderResults()}))}
 const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],['Lock the station',['L']],['Tune to the needle while locked',['Enter']],['Random station',['R']],
-  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Tags',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
+  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Browse',['V']],['Search and filters',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
 /* each keycap is a button that does what its key does, and the real key presses it down, so the list teaches by doing */
 const KACT={'←':()=>bandStep(-1),'→':()=>bandStep(1),'Space':togglePause,'L':()=>setLock(!locked),'Enter':()=>{if(locked&&list.length)commitPeek(list[idxAt(pos)])},
   'R':()=>{sfx.click();surprise()},'S':()=>toggleSave(),'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
@@ -1704,7 +1718,7 @@ document.addEventListener('keydown',e=>{if(!sheetOpen||view().v!=='keys'||e.meta
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||k==='←'||k==='→'){track('keyboard_shortcut',{key:e.key===' '?'space':e.key,action:KEYS[e.key.length===1?e.key.toLowerCase():e.key]||'tune'});KACT[k]()}},true);
 document.addEventListener('keyup',e=>{const k=kcap(e),b=k&&kdown(k);if(b)b.classList.remove('down')});
 addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'))b.classList.remove('down')});
-function renderSaved(){if(sheetOpen)renderResults()}
+function renderSaved(){if(sheetOpen||browsing()&&inList())renderResults()}
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 const trendPool=()=>stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend);
 const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():k==='me'?(here?nearPool(here):[]):nearPool()).slice(0,100); // what the list shows is what tunes
@@ -1747,28 +1761,30 @@ function renderDock(){const v=view(),keys=Object.keys(pick),tk=tunedKey();
   clr.onclick=()=>{sfx.click();track('filter_clear',{facet:'all'});pick={};renderResults()};
   if(!keys.length){go.textContent='Tune all stations';go.onclick=()=>{sfx.click();track('tune_all');closeSheet();setScope(null)};return}
   const n=selCount(pick),isSaved=selIndex(pick)>=0;
-  if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>{closeSheet();pickMore(normPick(pick))}} // if the rest didn't come in last time, ask again
+  if(tk===selKey(pick)){go.textContent=`Tuned · ${nst(n)}`;go.classList.add('tuned');go.onclick=()=>{const p=normPick(pick);closeSheet();pickMore(p)}} // if the rest didn't come in last time, ask again
   else{go.textContent=`Tune ${nst(n)}`;go.disabled=!n;go.onclick=()=>{sfx.click();tunePick(pick)}}
   keep.textContent='';keep.append(saveIco(isSaved),isSaved?'Saved':'Save');keep.classList.toggle('on',isSaved);
   keep.setAttribute('aria-label',isSaved?'Saved in My stations. Tap to remove':'Save this filter to My stations');keep.onclick=()=>toggleSel(pick)}
-function renderResults(){const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';found=null;renderHead();
+function renderResults(){if(browsing()){if(inList())drawList();else renderHome();return}const st=results.scrollTop,v=view(),term=norm(q.value.trim());if(ghosts.length&&!tp&&!(sheetOpen&&v.v==='home'&&seg==='mine'))endGhosts();results.textContent='';found=null;renderHead();
   if(v.v==='facet')vFacet(v.f,term);else if(v.v==='list')vList(v.k,term);else if(v.v==='settings')vSettings();else if(v.v==='hidden')vHidden();else if(v.v==='htags')vHiddenTags();else if(v.v==='keys')vKeys();else if(v.v==='sync')vSync();else if(v.v==='copy')vCopy();else vHome(term);
   renderDock();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole sheet to the search; Cancel, Esc or leaving it empty gives it back */
-function enterSearch(){if(searching||view().v!=='home')return;searching=true;sheet.style.setProperty('--sh',$('shead').offsetHeight+'px');sheet.classList.add('searching');$('qc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
-function exitSearch(how){if(!searching)return;searching=false;sheet.classList.remove('searching');$('qc').tabIndex=-1;if(how)track('search_cancel',{via:how});
-  if(q.value){q.value=''}if(document.activeElement===q)q.blur();if(sheetOpen)renderResults()}
+const hostEl=()=>inUse==='browse'?$('thome'):sheet;
+function enterSearch(){if(searching||view().v!=='home')return;searching=true;if(!browsing())sheet.style.setProperty('--sh',$('shead').offsetHeight+'px');hostEl().classList.add('searching');$(browsing()?'bc':'qc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
+function exitSearch(how){if(!searching)return;searching=false;hostEl().classList.remove('searching');$(inUse==='browse'?'bc':'qc').tabIndex=-1;if(how)track('search_cancel',{via:how});
+  if(q.value){q.value=''}if(document.activeElement===q)q.blur();if(sheetOpen||browsing())renderResults()}
 let qAuto=false; // the panel's own focus on desktop is not a tap: it leaves the sheet as it is
-q.addEventListener('focus',()=>{if(sheetOpen&&!qAuto)enterSearch()}); // after the focus lands, so the box never moves out from under the finger
-q.addEventListener('pointerdown',()=>{if(sheetOpen&&document.activeElement===q)enterSearch()}); // already focused: the tap still enters
-q.addEventListener('input',()=>{if(q.value.trim())enterSearch()});
-q.addEventListener('blur',()=>setTimeout(()=>{if(searching&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
-q.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
-$('qc').addEventListener('pointerdown',e=>e.preventDefault());
-$('qc').onclick=()=>{sfx.click();exitSearch('button')};
-$('qx').addEventListener('pointerdown',e=>e.preventDefault()); // keep the keyboard up
-$('qx').onclick=()=>{track('search_clear');sfx.click();q.value='';q.focus();renderResults();results.scrollTop=0};
-let qT=0;q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
+const QS=[$('q'),$('bq')]; // the listeners say q, which is the box in use
+for(const b of QS)b.addEventListener('focus',()=>{if((sheetOpen||browsing())&&!qAuto)enterSearch()}); // after the focus lands, so the box never moves out from under the finger
+for(const b of QS)b.addEventListener('pointerdown',()=>{if((sheetOpen||browsing())&&document.activeElement===q)enterSearch()}); // already focused: the tap still enters
+for(const b of QS)b.addEventListener('input',()=>{if(q.value.trim())enterSearch()});
+for(const b of QS)b.addEventListener('blur',()=>setTimeout(()=>{if(searching&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
+for(const b of QS)b.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
+for(const b of [$('qc'),$('bc')])b.addEventListener('pointerdown',e=>e.preventDefault());
+for(const b of [$('qc'),$('bc')])b.onclick=()=>{sfx.click();exitSearch('button')};
+for(const b of [$('qx'),$('bx')])b.addEventListener('pointerdown',e=>e.preventDefault()); // keep the keyboard up
+for(const b of [$('qx'),$('bx')])b.onclick=()=>{track('search_clear');sfx.click();q.value='';q.focus();renderResults();results.scrollTop=0};
+let qT=0;for(const b of QS)b.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{renderResults();results.scrollTop=0},80)});
 /* recent searches: Enter keeps the panel open and remembers the term; focusing an empty box brings them back */
 let recent=store.get('recent',[]),qFresh=false; // fresh: just focused, nothing typed yet
 function addRecent(t){t=(t||'').trim();if(t.length<2||seg==='songs'&&view().v==='home')return;track('search',{search_term:t,tab:seg});recent=[t,...recent.filter(r=>norm(r)!==norm(t))].slice(0,8);store.set('recent',recent)}
@@ -1781,10 +1797,10 @@ function recentSection(term){if(!recent.length||view().v!=='home'||!searching&&d
     b.onclick=()=>{sfx.click();track('recent_search_select');q.value=r;qFresh=false;addRecent(r);renderResults();results.scrollTop=0;q.focus()};
     const x=el('button','fx','×');x.setAttribute('aria-label','Remove '+r);x.onpointerdown=e=>e.preventDefault();
     x.onclick=()=>{recent=recent.filter(z=>z!==r);store.set('recent',recent);renderResults()};w.append(b,x);results.append(w)}}
-q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);addRecent(q.value);q.blur();renderResults();results.scrollTop=0}}); // just search: no auto-tune, the panel stays
-q.addEventListener('focus',()=>{qFresh=true;if(recent.length&&view().v==='home')renderResults()});
-q.addEventListener('input',()=>{qFresh=false}); // tapping the box brings recent searches back
-results.addEventListener('click',e=>{if(q.value.trim()&&e.target.closest('.row'))addRecent(q.value)},true); // a tapped result counts as a search
+for(const b of QS)b.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);addRecent(q.value);q.blur();renderResults();results.scrollTop=0}}); // just search: no auto-tune, the panel stays
+for(const b of QS)b.addEventListener('focus',()=>{qFresh=true;if(recent.length&&view().v==='home')renderResults()});
+for(const b of QS)b.addEventListener('input',()=>{qFresh=false}); // tapping the box brings recent searches back
+for(const b of [results,$('hbody')])b.addEventListener('click',e=>{if(q.value.trim()&&e.target.closest('.row'))addRecent(q.value)},true); // a tapped result counts as a search
 
 
 /* ---------- tag view ----------
@@ -1808,7 +1824,7 @@ function buildGroups(){
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
-function setMode(m){if(m!==mode){track('view_mode',{mode:m});mode=m;store.set('mode',m);haltMotion()}
+function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
@@ -1818,8 +1834,10 @@ for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;s
 /* ---------- the tags home ----------
    What there is to hear, laid out to browse: what you tuned lately, one suggestion, then a shelf for each kind of tag. A tap turns the scale into that tag, worldwide.
    Shelves are drawn when the view opens and then stay put: tuning only moves the needle from cover to cover. */
-const HTABS=[['all','All'],['genre','Genres'],['mood','Moods'],['era','Decades'],['topic','Topics'],['lang','Languages'],['country','Countries']];
+const HTABS=[['all','All'],['mine','My stations'],...(NAPI||songs.length?[['songs','Songs']]:[]),['stations','Stations'],['genre','Genres'],['mood','Moods'],['era','Decades'],['topic','Topics'],['lang','Languages'],['country','Countries']];
 let tagTab=store.get('tagTab','all'),homeSig='',homeKey='',homeN=0;if(!HTABS.some(([k])=>k===tagTab))tagTab='all';
+let stSeg='popular'; // which list the Stations chip shows
+const tabSeg=()=>tagTab==='stations'?stSeg:tagTab==='mine'||tagTab==='songs'?tagTab:'all',inList=()=>searching||tabSeg()!=='all',sigNow=()=>[searching?'search':tagTab,homeN,sample,hiddenTags.length,!!tuned].join('|');
 let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length); // the last tags tuned from here, newest first
 const hbody=$('hbody'),hchips=$('hchips'),homeVals=f=>facetCounts(f,{}).filter(([v,c])=>c>1&&!GENERIC.has(v));
 const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
@@ -1848,14 +1866,16 @@ function placeGrid(c,n){const st=landOf(c);if(!st.length)return()=>0;const mid=a
   const cx=(xs[lo]+xs[hi])/2,cy=(ys[lo]+ys[hi])/2,w=Math.max(16,(xs[hi]-xs[lo])*1.3,(ys[hi]-ys[lo])*1.3),q=w/n,x0=cx-w/2,y0=cy-w/2,g=new Float32Array(n*n); // the box most of its stations fit in, so one far island doesn't shrink the rest
   for(const s of st){const i=Math.floor((s.x+nearOff(s.x,cx)-x0)/q),j=Math.floor((s.y-y0)/q);if(i>=0&&j>=0&&i<n&&j<n)g[j*n+i]++}
   return(i,j)=>{const k=g[j*n+i];if(k)return .62+Math.min(.38,Math.log2(k)*.09);const x=Math.floor(wrapX(x0+(i+.5)*q)*MW/BW),y=Math.floor((y0+(j+.5)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.42:0}} // below zero: land, in the grille's own grey
+/* a station's cover: where it is, the land around it with one big dot in the middle */
+function spotGrid(s,n){const q=56/n,m=n>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-m);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-m)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
 /* one value's cover, in a square of the canvas */
-function drawCover(x,f,v,ox,oy,w,small){const p=hseed(f+v),flip=f==='saved'||f!=='country'&&hseed(v+'~')>.72,n=f==='era'||f==='lang'?(small?15:21):f==='country'?(small?15:23):small?11:17;
+function drawCover(x,f,v,ox,oy,w,small){const spot=f==='spot',p=spot?0:hseed(f+v),flip=f==='saved'||f!=='country'&&!spot&&hseed(v+'~')>.72,n=f==='era'||f==='lang'?(small?15:21):f==='country'||spot?(small?15:23):small?11:17;
   if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,w)}let g; // otherwise the surface under it shows, a shade darker on a tile
 
-  if(f==='era')g=glyphGrid(/^\d+s$/.test(v)?(v.length>3?v.slice(2):v):'old',n);else if(f==='lang')g=glyphGrid(GLYPH[v]||title(v).slice(0,2),n);else if(f==='country'||f==='region')g=placeGrid(v,n);
+  if(f==='era')g=glyphGrid(/^\d+s$/.test(v)?(v.length>3?v.slice(2):v):'old',n);else if(f==='lang')g=glyphGrid(GLYPH[v]||title(v).slice(0,2),n);else if(f==='country'||f==='region')g=placeGrid(v,n);else if(spot)g=spotGrid(v,n);
   else{const kind=f==='saved'?'bars':f==='mood'?'wave':f==='topic'?'lines':GFIELD[v]||['rings','moire','slant','swirl','strings','loose','beat'][p*7|0],F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:3+hseed(v+'k')*3.5;g=(i,j)=>F(i/(n-1)*2-1,j/(n-1)*2-1,k,p)}
   const pad=w*.07,q=(w-pad*2)/n,base=f==='era'||f==='lang'?.15:.1;
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a);if(f==='country'){if(!r)continue}else r=base+(1-base)*Math.min(1,Math.max(0,r)); // even the quiet dots show: it's a grille
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a);if(f==='country'||spot){if(!r)continue}else r=base+(1-base)*Math.min(1,Math.max(0,r)); // even the quiet dots show: it's a grille
     x.fillStyle=a<0||r<=.16?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;c.width=c.height=w;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
@@ -1864,7 +1884,7 @@ function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!
 const coverIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target.firstChild;c._in=e.isIntersecting;if(c._in)paintCover(c);else c.width=c.height=0}},{root:$('tags'),rootMargin:'200px'});
 function paintCovers(){if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
 if(document.fonts)document.fonts.ready.then(()=>paintCovers());
-const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);coverIO.observe(e);return e};
+const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);coverIO.observe(e);return e};
 const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
   cardName=o=>o==='saved'?'My stations':FACETS.filter(([f])=>arr(o[f]).length).map(([f])=>f==='country'?o[f].map(landName).join(', '):facetLabel(f,o[f])).join(' · '),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
 /* tap the tuned one again to pause it or play on */
@@ -1878,9 +1898,29 @@ function cardMenu(o){if(o==='saved')return;track('menu_open',{menu:'tag_card'});
   showMenu(lab,(fv.length===1?FNAME[fv[0][0]]+' · ':'')+nst(selCount(o)),it)}
 function wire(b,o,shelf){b._key=cardKey(o);b.dataset.card='';b.onclick=()=>{if(b._held){b._held=false;return}tuneCard(o,shelf)};hold(b,()=>cardMenu(o));return b}
 function card(o,n,shelf,name,pic){const b=wire(el('button','hcard'),o,shelf);b.append(cover(pic||o),el('b',null,name||cardName(o)),el('small',null,nst(n)));return b}
+/* a station's card: a tap tunes the scale to its list, as from the list itself; on the one playing it pauses */
+function stCard(s,k){const b=el('button','hcard');b._sid=s.id;b.append(cover(s),el('b',null,s.name),el('small',null,sub(s)));
+  b.onclick=()=>{if(b._held){b._held=false;return}if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k+':'+listPool(k).map(x=>x.id).join(','),LISTS[k])};
+  hold(b,()=>{track('list_station_hold',{...stP(s),tab:k});openMenu(byId.get(s.id)||s)});return b}
+function tagRow(f,v,n){const o={[f]:[v]},b=wire(el('button','row'),o,'search'),t=el('span','t');t.append(el('b',null,cardName(o)),el('small',null,FNAME[f]));b.append(cover(o),t,el('span','n',n.toLocaleString()));return b}
+/* the chips that are lists (My stations, Songs, Stations) and the search: the same rows as the sheet, under a heading that plays the whole list */
+const listOn=()=>!!scope&&(seg==='mine'?scope.kind==='saved':scope.kind==='list'&&scope.key.startsWith(seg+':'));
+function listHead(){const h=el('div','hsec');h.append(el('h2',null,LISTS[seg]));
+  if(seg==='songs'){if(songs.length){const m=el('button','hbtn ic more');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.more+'</svg>';m.setAttribute('aria-label','More: copy all songs or clear them');m.setAttribute('aria-haspopup','menu');m.onclick=songsMenu;h.append(m)}}
+  else if((seg==='mine'?listStations('saved'):listPool(seg)).length){const p=el('button','qplay');p.id='hplay';p.innerHTML=$('qplay').innerHTML;
+    p.onclick=()=>{if(listOn()){togglePause();return}const was=paused;via='tags';if(seg==='mine')tuneSaved();else tuneList(seg);if(!on)powerUp();else if(was&&paused)togglePause()};h.append(p)}
+  hbody.append(h);
+  if(tagTab==='stations'){const b=el('div','seg');b.setAttribute('role','group');b.setAttribute('aria-label','Stations');for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off'){const c=el('button',null,LISTS[k]);c.setAttribute('aria-pressed',k===seg?'true':'false');
+      c.onclick=()=>{if(k===seg)return;sfx.click();track('tab_select',{tab:k});seg=stSeg=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
+function drawList(){if(!stations.length||inUse!=='browse')return;const st=hbody.scrollTop,term=norm(q.value.trim());if(ghosts.length&&seg!=='mine')endGhosts();
+  coverIO.disconnect();hbody.textContent='';hbody.className='hbody list';homeSig=sigNow();found=null;pick={};homeChips();q.placeholder=seg==='all'||tagTab==='stations'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
+  if(!searching)listHead();vHome(term);hbody.scrollTop=st;htopY();homeNow(true)}
+/* the search box leaves with the page as it scrolls; while searching it stays */
+function htopY(){$('htop').style.transform=searching?'':`translateY(${-Math.min(52,Math.max(0,hbody.scrollTop))}px)`}
+hbody.addEventListener('scroll',htopY,{passive:true});
 function shelfOf(t,cards,id,all){if(cards.length<2)return;const h=el('div','hsec'),s=el('div','shelf');s.dataset.shelf=id;s.append(...cards);h.append(el('h2',null,t));
   for(const [d,l] of [[-1,'Back'],[1,'More']]){const g=el('button','hgo');g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg>`;g.setAttribute('aria-label',`${l}: ${t}`);g.onclick=()=>s.scrollBy({left:d*s.clientWidth*.8,behavior:RM.matches?'auto':'smooth'});h.append(g)}
-  if(all){const a=el('button','hall','Show all');a.setAttribute('aria-label',`Show all: ${t}`);a.onclick=()=>setTagTab(all);h.append(a)}
+  if(all){const a=el('button','hall','Show all');a.setAttribute('aria-label',`Show all: ${t}`);a.onclick=typeof all==='function'?all:()=>setTagTab(all);h.append(a)}
   hbody.append(h,s)}
 /* tags that turn up on the same stations, weighed so the ones that go with everything don't always win */
 function kin(t){const all=new Map(),w=new Map();for(const s of stations){const me=s.tags&&s.tags.includes(t);for(const x of s.tags||[]){if(x===t||GENERIC.has(x)||htSet.has(kindOf(x)+'|'+x))continue;all.set(x,(all.get(x)||0)+1);if(me)w.set(x,(w.get(x)||0)+1)}}
@@ -1890,13 +1930,13 @@ function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'fea
   m.setAttribute('aria-label',`Tune ${lab}`);t.append(el('b',null,lab),el('small',null,FNAME[f]),el('small',null,nst(selCount(o))));
   sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>tuneCard(o,'feature');
   bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e.append(m,cover(o),t,bar);return e}
-function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();tagTab=k;store.set('tagTab',k);homeSig='';haltMotion();rebuildBand()}
+function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();tagTab=k;seg=tabSeg();store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
 function homeChips(){const x=hchips.scrollLeft;if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k);hchips.append(b)}
   for(const b of hchips.children)b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');hchips.scrollLeft=x;
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
-function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=[tagTab,homeN,sample,hiddenTags.length,!!tuned].join('|');if(sig===homeSig)return homeNow();if(!stations.length)return; // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
+function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList(); // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
   const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
-  homeSig=sig;coverIO.disconnect();hbody.textContent='';homeChips();
+  homeSig=sig;coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
   if(tagTab!=='all'){const vs=homeVals(tagTab),h=el('div','hsec'),g=el('div','hgrid');h.style.marginTop='4px';h.append(el('h2',null,`${vs.length.toLocaleString()} ${HTABS.find(([k])=>k===tagTab)[1].toLowerCase()}`));
     for(const [v,c] of vs.slice(0,120))g.append(card({[tagTab]:[v]},c,tagTab));hbody.append(h,g);if(vs.length>120)hbody.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}
   else{const by=Object.fromEntries(['genre','mood','era','topic','lang','country'].map(f=>[f,homeVals(f)])),tl=[],seen=new Set(),add=o=>{const k=cardKey(o);if(!seen.has(k)&&tl.length<6&&(o==='saved'||selCount(o))){seen.add(k);tl.push(o)}};
@@ -1906,13 +1946,15 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
     const pk=scope&&scope.kind==='pick'?normPick(JSON.parse(scope.key)):{},g0=arr(pk.genre)[0]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
+    for(const k of ['popular','trending']){const lp=listPool(k).slice(0,14);shelfOf(k==='popular'?'Popular stations':'Trending stations',lp.map(s=>stCard(s,k)),k,()=>{stSeg=k;setTagTab('stations')})}
     if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
     for(const [f,t] of [['mood','Moods'],['genre','Genres'],['era','Decades'],['country','Countries'],['lang','Languages'],['topic','Topics']])shelfOf(t,by[f].slice(0,14).map(([v,c])=>card({[f]:[v]},c,f)),f,by[f].length>14?f:'')}
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
   hbody.classList.remove('in');if(!again){void hbody.offsetWidth;hbody.classList.add('in')}
-  hbody.scrollTop=top;for(const s of hbody.querySelectorAll('.shelf'))if(side[s.dataset.shelf])s.scrollLeft=side[s.dataset.shelf];homeNow(true)}
+  hbody.scrollTop=top;htopY();for(const s of hbody.querySelectorAll('.shelf'))if(side[s.dataset.shelf])s.scrollLeft=side[s.dataset.shelf];homeNow(true)}
 /* the needle stands on the cover of what's tuned */
-function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,sig=k+'|'+pl;if(sig===homeKey&&!force)return;homeKey=sig;
+function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,id=tuned&&tuned.id,sig=k+'|'+pl+'|'+id+'|'+(scope?scope.key:'');if(sig===homeKey&&!force)return;homeKey=sig;
+  for(const b of hbody.querySelectorAll('.row,.shelf>.hcard'))if(b._sid)b.classList.toggle('now',b._sid===id);else if(b._fk)b.classList.toggle('now',b._fk===k);const hp=$('hplay');if(hp){const n=listOn()&&pl;hp.classList.toggle('playing',n);hp.setAttribute('aria-label',n?'Pause':`Play ${LISTS[seg]}`)}
   for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=k!=null&&b._key===k;b.classList.toggle('now',n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
     const sv=b.querySelector('.sbtn'),q=b.querySelector('.qplay'),s=selIndex(b._sel)>=0,l=cardName(b._sel);sv.firstChild.classList.toggle('on',s);sv.setAttribute('aria-pressed',s?'true':'false');sv.setAttribute('aria-label',s?`Remove ${l} from My stations`:`Save ${l} to My stations`);
     q.classList.toggle('playing',n&&pl);q.setAttribute('aria-label',n&&pl?'Pause':`Play ${l}`)}}
@@ -2334,7 +2376,7 @@ addEventListener('keydown',e=>{if(!onbOpen())return;e.stopImmediatePropagation()
 const TOUR=[
   {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
   {el:()=>win,nudge:'map',t:()=>mode==='tags'?'Or pick a tag':'Or drag the map',x:()=>mode==='tags'?'Every cover is a tag. <b>Tap one</b> to tune the scale to it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
-  {el:()=>$('views'),t:'Map or Tags',x:'Swap the map for <b>tags</b>: genres, moods, decades, languages and countries, each with its own cover.'},
+  {el:()=>$('views'),t:'Map or Browse',x:'Swap the map for a page to <b>browse</b>: search, My stations, and every genre, mood, decade, language and country.'},
   {el:()=>$('pull'),t:'Search and filters',x:'Find any station, or narrow the scale by <b>genre, mood, era, language or country</b>. My stations live here too.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
   {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
