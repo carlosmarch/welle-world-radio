@@ -34,6 +34,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel.
+- **The search icon** in Browse's search box (web 2.2.1) isn't in the app yet.
 - The design system opens in Safari.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
 
