@@ -1,0 +1,409 @@
+import SwiftUI
+import UIKit
+import CoreLocation
+
+/* a short line at the bottom, sometimes with undo. stay: it waits until it's told to go */
+struct Toast: Identifiable { let id = UUID(); let text: String; var undo: (() -> Void)?; var stay = false }
+
+/* the bottom menu, for stations, tags, filters, songs and covers */
+struct MenuCard: Identifiable { let id = UUID(); let title: String, sub: String; var items: [MenuItem]; var rename: Station? }
+struct MenuItem: Identifiable {
+    enum Mark { case none, icon(String), save(Bool) }
+    let id = UUID(); let label: String
+    var mark: Mark = .none, warn = false, url: URL?, keep = false // keep: the menu stays up (rename)
+    let act: () -> Void
+}
+struct ShareItem: Identifiable { let id = UUID(); let title: String, text: String }
+enum SettingsPage: Hashable { case settings, hidden, tags; var title: String { switch self { case .settings: "Settings"; case .hidden: "Hidden stations"; case .tags: "Hidden tags" } } }
+
+func count(_ n: Int, _ one: String = "station") -> String { "\(n.formatted()) \(one)\(n == 1 ? "" : "s")" }
+
+extension Radio {
+    /* ---------- toasts ---------- */
+    func tell(_ t: String, stay: Bool = false, undo: (() -> Void)? = nil) {
+        toastTask?.cancel()
+        withAnimation(.easeOut(duration: 0.2)) { toast = Toast(text: t, undo: undo, stay: stay) }
+        guard !stay else { return }
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(4.5))
+            guard !Task.isCancelled else { return }
+            hideToast()
+            if !ghosts.isEmpty { try? await Task.sleep(for: .milliseconds(300)); ghostToast() } // a passing toast gives the my stations one its place back
+        }
+    }
+    func hideToast() { toastTask?.cancel(); withAnimation(.easeOut(duration: 0.2)) { toast = nil } }
+    func undoToast() { guard let u = toast?.undo else { return }; tones.click(); toast = nil; toastTask?.cancel(); u() }
+
+    /* ---------- my stations ---------- */
+    func isSaved(_ s: Station?) -> Bool { s.map { savedIDs.contains($0.id) } ?? false }
+    private func keepSaved() { savedIDs = Set(saved.map(\.id)); Store.set("saved", saved) }
+    /* tuned to my stations: the scale follows the list as it changes */
+    private func savedScope() {
+        guard let sc = scope, sc.kind == .saved else { return }
+        let l = listing(.saved, "")
+        if l.isEmpty { setScope(nil) } else { scope = Scope(.saved, "", sc.label, l); rebuild() }
+    }
+    func toggleSave(_ s: Station? = nil) {
+        guard let s = s ?? tuned else { return }
+        let was = isSaved(s)
+        if was { saved.removeAll { $0.id == s.id }; tones.unsave() } else { saved.insert(s, at: 0); tones.save() }
+        learn { $0.like(s, was ? -10 : 10) }
+        keepSaved(); thud.impactOccurred(); savedScope(); browse.refresh()
+        tell(was ? "Removed from My stations" : "Added to My stations") { [weak self] in if self?.isSaved(s) == !was { self?.toggleSave(s) } }
+    }
+    /* the check in the list unsaves in place: the row stays, unchecked, until you leave the list, and the toast stays with it */
+    private func backAt(_ id: String) -> Int { let p = ghostOrder.firstIndex(of: id) ?? -1; return saved.filter { (ghostOrder.firstIndex(of: $0.id) ?? -1) < p }.count }
+    func toggleCheck(_ s: Station) {
+        if let i = saved.firstIndex(where: { $0.id == s.id }) {
+            if ghosts.isEmpty { ghostOrder = saved.map(\.id) }
+            ghosts.append(saved.remove(at: i)); tones.unsave(); thud.impactOccurred()
+        } else if let g = ghosts.firstIndex(where: { $0.id == s.id }) {
+            let z = ghosts.remove(at: g)
+            saved.insert(z, at: backAt(z.id)); tones.save()
+        } else { return }
+        keepSaved(); savedScope(); browse.refresh(); ghostToast()
+    }
+    func ghostToast() {
+        guard let f = ghosts.first else { hideToast(); return }
+        tell(ghosts.count == 1 ? "Removed \(f.name) from My stations" : "Removed \(count(ghosts.count)) from My stations", stay: true) { [weak self] in
+            guard let r = self else { return }
+            let gs = r.ghosts
+            r.ghosts = []
+            for z in gs where !r.isSaved(z) { r.saved.insert(z, at: r.backAt(z.id)); r.savedIDs.insert(z.id) }
+            r.keepSaved(); r.savedScope(); r.browse.refresh()
+        }
+    }
+    func endGhosts() { guard !ghosts.isEmpty else { return }; ghosts = []; ghostOrder = []; hideToast() }
+    /* my stations as the list shows them, unchecked rows in the place they had */
+    var mine: [Station] {
+        let now = saved.map { byId[$0.id] ?? $0 }
+        guard !ghosts.isEmpty else { return now }
+        let m = Dictionary((now + ghosts).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), o = Set(ghostOrder)
+        return now.filter { !o.contains($0.id) } + ghostOrder.compactMap { m[$0] }
+    }
+
+    /* saved filters: a filter kept in my stations, tuned in one tap */
+    func isSaved(_ o: Pick) -> Bool { let k = o.key; return sels.contains { $0.key == k } }
+    func toggleSel(_ o: Pick) {
+        let k = o.key, l = o.label
+        if let i = sels.firstIndex(where: { $0.key == k }) {
+            let z = sels.remove(at: i)
+            Store.set("sels", sels); tones.unsave(); browse.refresh()
+            tell("Removed \(l) from My stations") { [weak self] in guard let r = self else { return }; r.sels.insert(z, at: min(i, r.sels.count)); Store.set("sels", r.sels); r.browse.refresh() }
+        } else {
+            sels.insert(o, at: 0); Store.set("sels", sels)
+            learn { $0.like(o, 6) }
+            tones.save(); browse.refresh(); tell("Saved \(l) to My stations")
+        }
+    }
+
+    /* ---------- hide and rename ---------- */
+    func hide(_ s: Station) {
+        hidden.insert(HiddenStation(id: s.id, name: s.orig, country: s.country), at: 0); Store.set("hidden", hidden)
+        tones.unsave()
+        let at = saved.firstIndex { $0.id == s.id }, z = at.map { saved.remove(at: $0) }
+        if z != nil { keepSaved() }
+        let was = tuned == s
+        halt(); cutFlight(); applyCustom()
+        if was { hush(); autoTune() }
+        if tuned == nil, !list.isEmpty {
+            if mode == .tags { vel = 0; target = Double(idxAt(pos)); kick() }
+            else if let n = nearest(Geo.wrap(cx), cy, k), let i = list.firstIndex(of: n) { vel = 0; target = Double(i); kick() }
+        }
+        tell("Hidden \(s.name)") { [weak self] in
+            guard let r = self else { return }
+            r.hidden.removeAll { $0.id == s.id }; Store.set("hidden", r.hidden)
+            if let z, let at { r.saved.insert(z, at: min(at, r.saved.count)); r.keepSaved() }
+            r.applyCustom()
+            if was { r.fly(s, max(r.k, 6 * 1024), rebuild: true) }
+        }
+    }
+    func show(_ ids: [String]) { hidden.removeAll { ids.contains($0.id) }; Store.set("hidden", hidden); applyCustom() }
+    func rename(_ s: Station, _ v: String) {
+        let t = String(v.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(60))
+        names[s.id] = t.isEmpty || t == s.orig ? nil : t
+        Store.set("names", names)
+        for z in saved where z.id == s.id { z.call(names[s.id]) }
+        applyCustom(); setTuned(tuned)
+    }
+    func hideTag(_ t: Tag) {
+        hiddenTags.insert(HiddenTag(f: t.f, v: t.v), at: 0); syncTags(); tones.unsave()
+        tell("Hidden \(t.f.label(t.v))") { [weak self] in self?.showTags([t]) }
+    }
+    func showTags(_ t: [Tag]) { hiddenTags.removeAll { t.contains($0.tag) }; syncTags() }
+    private func syncTags() { htSet = Set(hiddenTags.map(\.tag)); Store.set("htags", hiddenTags); if mode == .tags { rebuild() }; browse.stale() }
+    func forgetTaste() {
+        let was = taste
+        tones.unsave(); unseeded = false; taste = Taste(); Store.set("taste", taste); browse.stale()
+        tell("Suggestions start over") { [weak self] in self?.taste = was; Store.set("taste", was); self?.browse.stale() }
+    }
+
+    /* ---------- menus ---------- */
+    func open(_ m: MenuCard) { tones.click(); thud.impactOccurred(); hideKeyboard(); withAnimation(still ? .easeOut(duration: 0.15) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)) { menu = m } }
+    func closeMenu() { withAnimation(still ? .easeOut(duration: 0.15) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)) { menu = nil } }
+    func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+
+    func songLinks(_ t: String) -> [MenuItem] {
+        Songs.services.compactMap { k, n, u in Songs.url(t, u).map { MenuItem(label: "Find song on \(n)", mark: .icon(k), url: $0) {} } }
+    }
+    func openMenu(_ st: Station? = nil) {
+        guard let s = st ?? tuned else { return }
+        let g = songOf(s), my = isSaved(s)
+        var it = [MenuItem(label: my ? "Remove from My stations" : "Add to My stations", mark: .save(my)) { self.toggleSave(s) }]
+        if !g.isEmpty { it += songLinks(g) }
+        if s == tuned, !g.isEmpty || !songs.isEmpty { it.append(MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }) }
+        it.append(MenuItem(label: "Share", mark: .icon("share")) { self.share(s, s == self.tuned && self.scope?.kind == .pick ? self.pick : nil) })
+        it.append(MenuItem(label: "Rename", mark: .icon("edit"), keep: true) { self.menu?.rename = s })
+        it.append(MenuItem(label: "Hide this station", mark: .icon("hide"), warn: true) { self.hide(s) })
+        open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.country, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
+    }
+    /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song */
+    func artMenu() {
+        guard let s = tuned, !artT.isEmpty else { return }
+        let p = Songs.parts(artT)
+        open(MenuCard(title: p.b, sub: p.a + " · " + s.name, items: songLinks(artT) + [MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }]))
+    }
+    func cardMenu(_ o: Pick) {
+        let y = isSaved(o), l = o.card, t = o.tags
+        var it = [MenuItem(label: "Tune \(l)", mark: .icon("tune")) { if self.scope?.kind != .pick || self.pick.key != o.key { self.browse.tuneCard(.pick(o)) } },
+                  MenuItem(label: y ? "Remove from My stations" : "Save to My stations", mark: .save(y)) { self.toggleSel(o) },
+                  MenuItem(label: "Share", mark: .icon("share")) { self.share(nil, o) }]
+        if t.count == 1 { it.append(MenuItem(label: "Hide this tag", mark: .icon("hide"), warn: true) { self.hideTag(t[0]) }) }
+        open(MenuCard(title: l, sub: (t.count == 1 ? t[0].f.name + " · " : "") + count(countOf(o)), items: it))
+    }
+    func selMenu(_ o: Pick) {
+        let n = countOf(o)
+        open(MenuCard(title: o.label, sub: "Saved filter · " + count(n), items: [
+            MenuItem(label: "Tune \(count(n))", mark: .icon("tune")) { self.tune(o) },
+            MenuItem(label: "Share", mark: .icon("share")) { self.share(nil, o) },
+            MenuItem(label: "Remove from My stations", mark: .save(true), warn: true) { self.toggleSel(o) }]))
+    }
+    func songMenu(_ x: Song) {
+        let here = tuned?.id == x.s && on && !paused, name = names[x.s] ?? x.n
+        var it = songLinks(x.line)
+        if !here, !hidden.contains(where: { $0.id == x.s }) { it.append(MenuItem(label: "Tune \(name)", mark: .icon("tune")) { self.tuneSong(x) }) }
+        it.append(MenuItem(label: "Copy song", mark: .icon("copy")) { UIPasteboard.general.string = x.line; self.tell("Song copied") })
+        if songs.contains(x) {
+            it.append(MenuItem(label: "Remove from Songs", mark: .icon("minus"), warn: true) {
+                self.tones.unsave(); self.setSongs(self.songs.filter { $0 != x })
+                self.tell("Removed from Songs") { [weak self] in guard let r = self else { return }; r.setSongs((r.songs + [x]).sorted { $0.t > $1.t }) }
+            })
+        }
+        open(MenuCard(title: x.b, sub: [x.a, name, x.t.formatted(date: .omitted, time: .shortened)].joined(separator: " · "), items: it))
+    }
+    func songsMenu() {
+        open(MenuCard(title: "Songs", sub: count(songs.count, "song") + " · only on this device", items: [
+            MenuItem(label: "Copy all songs", mark: .icon("copy")) { UIPasteboard.general.string = self.songs.map(\.line).joined(separator: "\n"); self.tell(count(self.songs.count, "song") + " copied") },
+            MenuItem(label: "Clear songs", mark: .icon("minus"), warn: true) {
+                let was = self.songs
+                self.tones.unsave(); self.setSongs([])
+                self.tell(count(was.count, "song") + " cleared") { [weak self] in guard let r = self else { return }; r.setSongs(r.songs + was) }
+            }]))
+    }
+    func openSongs() { settings = []; setMode(.tags); browse.leaveSearch(); browse.go(.songs) }
+    private func tuneSong(_ x: Song) {
+        Task {
+            var s = byId[x.s]
+            if s == nil { s = await fetch([x.s]).first } // heard on a station this phone didn't load
+            if let s { playFrom(s) } else { tell("Couldn’t find \(names[x.s] ?? x.n). Try again later") }
+        }
+    }
+    func countOf(_ o: Pick) -> Int { stations.reduce(0) { $0 + (o.fits($1) ? 1 : 0) } }
+
+    /* ---------- share: a link that opens welle on the station, inside the filter you're tuned to. nothing personal travels: my stations and your own names stay here ---------- */
+    static func link(_ s: Station?, _ o: Pick?) -> String {
+        var c = URLComponents(string: "https://welle-radio.netlify.app/")!
+        var q: [URLQueryItem] = s.map { [URLQueryItem(name: "station", value: $0.id)] } ?? []
+        q += o?.tags.map { URLQueryItem(name: $0.f.rawValue, value: $0.v) } ?? []
+        if !q.isEmpty { c.queryItems = q }
+        c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").replacingOccurrences(of: "%20", with: "+")
+        return c.string ?? "https://welle-radio.netlify.app/"
+    }
+    static func shareText(_ s: Station?, _ o: Pick?) -> (title: String, text: String) {
+        let o = o?.isEmpty == false ? o : nil, what = [s?.orig, o?.label].compactMap { $0 }.joined(separator: " · ")
+        return what.isEmpty ? ("Welle — world radio", "Thousands of live radio stations from around the world on one dial\n" + link(nil, nil)) : (what + " · Welle", what + " on Welle\n" + link(s, o))
+    }
+    func share(_ s: Station?, _ o: Pick?) { tones.click(); let t = Radio.shareText(s, o); sharing = ShareItem(title: t.title, text: t.text) }
+
+    /* ---------- the song playing ---------- */
+    func songOf(_ s: Station?) -> String { if let g = song, let s, g.id == s.id, on, !paused { return g.t }; return "" }
+    func songStop() { songTask?.cancel(); keepTask?.cancel(); songID = nil; song = nil; fromStream = false }
+    /* the stream often carries its own titles; the reader is asked too, for stations that hide them and for the cover. it's only told the station's id, and only while something plays */
+    func songStart(_ s: Station) {
+        guard songID != s.id else { return }
+        let early = songID == nil && fromStream ? song : nil
+        songStop(); songID = s.id
+        if let m = songMem[s.id], Date().timeIntervalSince(m.at) < Songs.keep { setSong(s, m.t, m.a) }
+        if let early { fromStream = true; setSong(s, early.t, early.a) }
+        guard Songs.isID(s.id) else { return }
+        songTask = Task { [weak self] in
+            var miss = 0, fail = 0, wait = 1.5 // a moment first, so skipping along the scale asks nothing
+            while true {
+                try? await Task.sleep(for: .seconds(wait))
+                guard let r = self, !Task.isCancelled, r.songID == s.id else { return }
+                if r.player.state != .playing { wait = 5; continue }
+                let a = await Songs.ask(s.id)
+                guard !Task.isCancelled, r.songID == s.id else { return }
+                let age = r.songMem[s.id].map { Date().timeIntervalSince($0.at) } ?? .infinity
+                guard let a else { fail += 1; if fail < 3 { wait = 60; continue }; if !r.fromStream { r.setSong(s, "") }; return } // the reader is down: leave it until the next station
+                fail = 0
+                if a.miss != nil { // it couldn't be read, which isn't the same as no song
+                    miss += 1
+                    if age > Songs.keep, !r.fromStream { r.setSong(s, "") }
+                    wait = miss == 1 && r.song == nil ? 10 : miss > 3 ? 120 : 30
+                    continue
+                }
+                if a.no == true { if !r.fromStream { try? await Task.sleep(for: .seconds(max(0, Songs.keep - min(age, Songs.keep)))); if !Task.isCancelled, r.songID == s.id, !r.fromStream { r.setSong(s, "") } }; return }
+                let t = Songs.tidy(a.t, s)
+                if r.fromStream { if t == r.song?.t, let c = a.a, Songs.isArt(c) { r.setSong(s, t, c) } } // the stream itself is never behind
+                else { r.keepRead(s, t, a.a ?? "") }
+                miss = t.isEmpty ? miss + 1 : 0
+                wait = miss > 3 ? 120 : 30
+            }
+        }
+    }
+    private func keepRead(_ s: Station, _ t: String, _ c: String) {
+        let m = songMem[s.id], a = t.isEmpty ? "" : Songs.isArt(c) ? c : m?.t == t ? m!.a : ""
+        songMem[s.id] = t.isEmpty ? nil : (t, a, Date())
+        setSong(s, t, a)
+    }
+    func streamTitle(_ raw: String) {
+        guard let id = live, let s = byId[id] else { return }
+        let t = Songs.tidy(raw, s)
+        if t.isEmpty { if fromStream { setSong(s, "") }; return } // slogans and ads: between songs
+        fromStream = true
+        keepRead(s, t, "")
+    }
+    private func setSong(_ s: Station, _ t: String, _ a: String = "") {
+        if (song?.t ?? "") == t {
+            guard song != nil, song!.a != a, !a.isEmpty else { return }
+            song!.a = a // same song, its cover came later
+            if songMem[s.id]?.t == t { songMem[s.id]!.a = a }
+            if Date().timeIntervalSince(song!.at) > 20 { keepSong(s, song!) }
+        } else {
+            keepTask?.cancel()
+            song = t.isEmpty ? nil : NowSong(id: s.id, t: t, a: a, at: Date())
+            if !t.isEmpty { keepTask = Task { [weak self] in try? await Task.sleep(for: .seconds(20)); if !Task.isCancelled, let r = self, let g = r.song { r.keepSong(s, g) } } }
+        }
+        if tuned == s { syncArt(); describe() }
+    }
+    /* the songs you've heard, newest first, only on this phone. one counts after 20 s, so skipping along the scale keeps nothing */
+    private func keepSong(_ s: Station, _ g: NowSong) {
+        if let l = songLast[s.id] ?? songs.first(where: { $0.s == s.id }), l.line == g.t, g.at.timeIntervalSince(l.t) < 3600 {
+            if !g.a.isEmpty, l.c == nil, let i = songs.firstIndex(of: l) { songs[i].c = g.a; songLast[s.id] = songs[i]; Store.set("songs", songs) }
+            return
+        }
+        let p = Songs.parts(g.t), x = Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a)
+        songLast[s.id] = x
+        setSongs([x] + songs)
+    }
+    func setSongs(_ l: [Song]) { songs = Array(l.prefix(Songs.max)); Store.set("songs", songs) }
+
+    /* its cover. kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song. the last one stays until the next has loaded */
+    func syncArt() {
+        let g = songOf(tuned), a = !g.isEmpty ? song?.a ?? "" : paused && tuned != nil && artFor == tuned?.id ? artA : ""
+        if a == artA { artFor = tuned?.id; if !g.isEmpty, !a.isEmpty { artT = g }; return }
+        artA = a; artFor = tuned?.id
+        artTask?.cancel()
+        guard !a.isEmpty, let u = Songs.art(a, 800) else { if art != nil { glide { self.art = nil }; artRoom() }; return }
+        artTask = Task {
+            let d = try? await URLSession.shared.data(from: u).0
+            guard !Task.isCancelled, artA == a else { return }
+            let had = art != nil
+            if let img = d.flatMap(UIImage.init(data:)) { artT = g; if had { art = img } else { glide { self.art = img } } } else { glide { self.art = nil } }
+            describe(); artRoom()
+        }
+    }
+
+    /* ---------- first run and news ---------- */
+    var needOnb: Bool { !Store.get("onboarded", false) && !Store.get("toured", false) && !stations.isEmpty }
+    func openOnb() { Store.set("onboarded", true); settings = []; menu = nil; onb = 0 }
+    func endOnb(_ o: Pick, done: Bool) {
+        guard onb != nil else { return }
+        tones.click()
+        if !o.isEmpty { learn { $0.like(o, 12); $0.o = o.facets }; browse.stale() } // skipped halfway, what you picked still counts
+        withAnimation(.easeOut(duration: still ? 0.15 : 0.35)) { onb = nil }
+        let ent = stage == .pre
+        enter() // the radio drops in as onboarding fades
+        Task {
+            try? await Task.sleep(for: .seconds((still ? 0 : 0.35) + 0.01))
+            if done, !o.isEmpty {
+                if !isSaved(o) { sels.insert(o, at: 0); Store.set("sels", sels) }
+                tune(o, quiet: true); tones.save(); tell("Saved \(o.label) to My stations")
+            }
+            try? await Task.sleep(for: .seconds((done && !o.isEmpty ? 0.9 : 0.3) + (ent ? 1.1 : 0)))
+            if !Store.get("toured", false) { startTour() }
+        }
+    }
+    func maybeTour() {
+        guard !Store.get("toured", false) else { return }
+        Task { try? await Task.sleep(for: .seconds(1.5)); while !settings.isEmpty || menu != nil { try? await Task.sleep(for: .seconds(0.8)) }; if !Store.get("toured", false), onb == nil { startTour() } }
+    }
+    func startTour() { guard tour == nil else { return }; settings = []; menu = nil; setMode(.map); if deckL > 0 { setLevel(0, quiet: true) }; Store.set("toured", true); Store.set("news", News.number); withAnimation(.easeOut(duration: 0.25)) { tour = 0 }; sway(0) }
+    func tourStep(_ i: Int) { tones.click(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.4)) { tour = i }; sway(i) }
+    func endTour(_ done: Bool) {
+        guard tour != nil else { return }
+        withAnimation(.easeOut(duration: 0.25)) { tour = nil }
+        sway(-1); tones.click()
+        if done { powerUp(); hintDeck(force: true) } // the last tap is a real gesture, so it can start the sound; the deck peeks because the tour ends on its handle
+    }
+    /* steps 1 and 2 show the move: the scale, then the map, sways a little one way and the other and settles back on the station it started from */
+    func sway(_ step: Int) {
+        nudge?.cancel(); cutFlight()
+        nudge = Task {
+            @MainActor func wait(_ ms: Int) async -> Bool { try? await Task.sleep(for: .milliseconds(ms)); return !Task.isCancelled }
+            @MainActor func back() async {
+                nudging = false
+                guard let h = demoHome else { return }
+                if !list.contains(h) { rebuild(also: h) }
+                if let i = list.firstIndex(of: h) { vel = 0; target = Double(i); kick() }
+                if await wait(900) { demoHome = nil }
+            }
+            guard step == 0 || step == 1, !still, !list.isEmpty else { await back(); return }
+            if demoHome == nil { demoHome = anchor }
+            guard let h = demoHome, let i = list.firstIndex(of: h) else { demoHome = nil; return }
+            guard await wait(500) else { return }
+            if step == 0 {
+                for (d, ms) in [(2.0, 700), (-2.0, 800)] { vel = 0; target = Double(idxAt(Double(i) + d)); kick(); if !(await wait(ms)) { return } }
+            } else {
+                let d = min(Double(size.width) * 0.08, 70)
+                for (dx, ms) in [(-d, 800), (2 * d, 800)] {
+                    let x0 = cx, x1 = cx - dx / k
+                    halt(); fm = (nil, k); nudging = true
+                    flight = Flight(dur: 0.65, step: { [weak self] p in guard let r = self else { return }; r.cx = x0 + (x1 - x0) * Radio.inOut(p); r.followMap(); r.autoTune() }, done: { _ in })
+                    ticker.start()
+                    if !(await wait(ms)) { return }
+                }
+            }
+            await back()
+        }
+    }
+    func maybeNews() {
+        guard Store.get("news", 0) < News.number, Store.get("toured", false) else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(4.2))
+            while !settings.isEmpty || menu != nil || tour != nil || onb != nil || flight != nil || Date().timeIntervalSince(touchedAt) < 4 { try? await Task.sleep(for: .seconds(1)) } // when nothing else is open and nobody has touched anything for a while
+            openNews()
+        }
+    }
+    func openNews() { Store.set("news", News.number); hideKeyboard(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.34)) { newsOpen = true } }
+    func closeNews() { tones.click(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)) { newsOpen = false } }
+}
+
+/* near you: once you allow it. the place stays in memory: never stored, shared or sent */
+final class Whereabouts: NSObject, CLLocationManagerDelegate {
+    enum Answer { case at(CLLocationCoordinate2D), denied, failed }
+    private let m = CLLocationManager()
+    private var then: (@MainActor (Answer) -> Void)?
+    var allowed: Bool { m.authorizationStatus == .authorizedWhenInUse || m.authorizationStatus == .authorizedAlways }
+    var denied: Bool { m.authorizationStatus == .denied || m.authorizationStatus == .restricted }
+    func find(_ f: @escaping @MainActor (Answer) -> Void) {
+        then = f
+        m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyKilometer
+        if denied { finish(.denied) } else if allowed { m.requestLocation() } else { m.requestWhenInUseAuthorization() }
+    }
+    private func finish(_ a: Answer) { guard let f = then else { return }; then = nil; Task { @MainActor in f(a) } }
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { guard then != nil else { return }; if denied { finish(.denied) } else if allowed { m.requestLocation() } }
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations l: [CLLocation]) { if let c = l.last?.coordinate { finish(.at(c)) } }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { finish(.failed) }
+}

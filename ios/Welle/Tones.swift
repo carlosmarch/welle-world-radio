@@ -27,7 +27,7 @@ final class Tones {
             }
         }
         st = OSAllocatedUnfairLock(uncheckedState: State(voices: v))
-        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+        _ = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             guard let self, self.started else { return }
             try? self.engine.start()
         }

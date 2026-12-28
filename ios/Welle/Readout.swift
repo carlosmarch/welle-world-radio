@@ -1,296 +1,180 @@
 import SwiftUI
 
-/* station name, the meta line, save and play */
-struct Readout: View {
+/* the bottom panel: what's playing, save and play, the scale, and the handle of the deck above it. in browse it's one slim bar: the scale stays with the map */
+struct DeviceView: View {
     @Environment(Radio.self) private var radio
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var burstSignal = 0
-    @State private var wasSaved = false
-    @State private var showRename = false
-    @State private var renameText = ""
+    let w: CGFloat, safe: CGFloat, screen: CGFloat
 
     var body: some View {
-        let s = radio.displayStation
-        let saved = radio.isSaved(s)
-        let artURL = radio.deckOpen ? nil : radio.player.songArtURL   // fades away when deck opens (--sp logic)
-        HStack(spacing: 12) {
-            // .sart: small song cover beside the name, 44×44, border-radius 10 — matches web .sart
-            if let url = artURL {
-                AsyncImage(url: url) { phase in
-                    if let img = phase.image {
-                        img.resizable().scaledToFill()
-                    } else {
-                        RoundedRectangle(cornerRadius: 10).fill(Tok.sunk)
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
-                .onTapGesture { radio.deckOpen = true }
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                // .top: led + name on same row (matches web .top{display:flex;gap:10px})
-                HStack(spacing: 10) {
-                    Led(state: ledState)
-                    StationNameView(name: s.map { radio.displayName(for: $0) } ?? "—")
-                        .font(.inter(21, .medium)).tracking(-0.3)
-                        .foregroundStyle(Tok.ink).lineLimit(1)
-                        .frame(height: 24)   // matches web #name{line-height:1.15×21≈24px}
-                }
-                Text(meta)
-                    .font(.inter(14)).foregroundStyle(Tok.mute).lineLimit(1)
-                    .monospacedDigit()
-                    .frame(height: 20)   // matches web #meta{line-height:20px}
-                    .id(meta)
-                    .transition(.opacity)
-            }
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .clipped()
-            .contentShape(Rectangle())
-            .onTapGesture { radio.togglePause() }
-            // swipe up opens the deck
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onEnded { v in if v.translation.height < -20 { radio.deckOpen = true } }
-            )
-            .contextMenu {
-                if let s {
-                    let sv = radio.isSaved(s)
-                    Button(sv ? "Remove from My stations" : "Add to My stations",
-                           systemImage: sv ? "minus.circle" : "plus.circle") { radio.toggleSave() }
-                    Button("Rename", systemImage: "pencil") {
-                        renameText = radio.displayName(for: s)
-                        showRename = true
-                    }
-                    Button("Hide station", systemImage: "eye.slash", role: .destructive) { radio.hide(s) }
-                }
-            }
-            .alert("Rename station", isPresented: $showRename) {
-                TextField("Name", text: $renameText).autocorrectionDisabled()
-                Button("Save") {
-                    if let s = radio.displayStation { radio.rename(s, to: renameText) }
-                }
-                Button("Cancel", role: .cancel) {}
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("Tap to pause or resume. Swipe up to open controls.")
-            .accessibilityAddTraits(.updatesFrequently)
-
-            if s != nil {
-                // ⊕ save button with burst
-                ZStack {
-                    Button { radio.toggleSave() } label: { SaveMark(on: saved) }
-                        .buttonStyle(.plain)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .accessibilityLabel(saved ? "Saved in My stations. Tap to remove" : "Add to My stations")
-
-                    SaveBurst(signal: burstSignal)
-                        .allowsHitTesting(false)
-                }
-                .onChange(of: saved) { old, new in
-                    if !old && new { burstSignal += 1 }
-                    wasSaved = new
-                }
-            }
-
-            // quick-play shrinks away as the deck opens (matches web --dp scale)
-            if !radio.deckOpen {
-                Button { radio.togglePause() } label: {
-                    ZStack {
-                        Circle().fill(Tok.ink)
-                        Glyph(kind: playing ? .pause : .play).fill(Tok.bg).frame(width: 20, height: 20)
-                    }
-                    .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(playing ? "Pause" : "Play")
-                .transition(.scale(scale: 0, anchor: .trailing).combined(with: .opacity))
+        let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = radio.mode == .tags && !boot, live = radio.stage == .live, wide = slim && w >= 900 // on a wide screen browse's bar runs edge to edge
+        let foot: CGFloat = (phone ? 44 : 16) + safe, bottom = slim ? phone ? max(28, 8 + safe) : 16 + safe : foot
+        VStack(spacing: 14) {
+            Playing(slim: slim, phone: phone).modifier(Rise(on: live, from: 16, late: 0.08))
+            if !slim {
+                TuningScale(height: phone ? 84 : 96, seeking: boot)
+                    .tourAnchor("band")
+                    .offset(y: boot ? foot + 22 - screen / 2 : 0) // starting: the scale alone, its needle in the middle of the screen
+                    .opacity(radio.stage == .out ? 0 : 1)
+                    .modifier(Rise(on: live || boot, from: 16, late: 0.16))
+                if let sc = radio.scope { ScopePill(label: sc.label, n: sc.list.count).padding(.top, -6).modifier(Rise(on: live, from: 16, late: 0)) }
             }
         }
-        .padding(.horizontal, 16)
-        .tourAnchor("readout")
-        // web .inner.held .rrow>button{opacity:0} — all buttons fade while dragging the scale
-        .opacity(radio.focus > 0.05 ? 0 : 1)
-        .animation(.easeOut(duration: 0.15), value: radio.focus > 0.05)
-        .animation(reduceMotion ? .easeOut(duration: 0.15) : .welle, value: s?.id)
-        .animation(.easeOut(duration: 0.2), value: meta)
-        .animation(reduceMotion ? .easeOut(duration: 0.15) : .welle, value: radio.deckOpen)
+        .frame(maxWidth: wide ? .infinity : 960)
+        .padding(.top, slim ? 20 : 22).padding(.horizontal, wide ? 24 : max(w * 0.04, 16)).padding(.bottom, bottom)
+        .frame(maxWidth: .infinity)
+        .background(Tok.bg)
+        .background(alignment: .top) { DeckView(w: w, wide: wide).offset(y: -radio.deckH).opacity(live && radio.deckH > 0 ? 1 : 0) }
+        .overlay(alignment: .top) { Grip().offset(y: -radio.deckH).opacity(live ? 1 : 0).animation(.easeOut(duration: 0.7).delay(0.16), value: live) }
+        .overlay(alignment: .top) { ToastView().offset(y: -(radio.deckL > 0 ? radio.deckH : 0) - 52) }
     }
-
-    @MainActor private var playing: Bool { radio.on && !radio.paused && radio.displayStation != nil }
-
-    @MainActor private var ledState: Led.Mode {
-        guard playing else { return .idle }
-        switch radio.player.state {
-        case .playing: return .on
-        case .loading: return .wait
-        default: return .idle
-        }
+}
+/* the start: things settle in from a little above or below */
+struct Rise: ViewModifier {
+    let on: Bool, from: CGFloat, late: Double
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content.offset(y: on || still ? 0 : from).animation(on ? .welle(0.9).delay(late) : nil, value: on)
+            .opacity(on ? 1 : 0).animation(on ? .easeOut(duration: 0.7).delay(late) : nil, value: on)
     }
-
-    @MainActor private var meta: String {
-        // when locked + browsing: show needle position
-        if let caption = radio.needleCaption { return caption }
-        guard let s = radio.displayStation else {
-            return radio.stations.isEmpty ? radio.status : "Between stations"
-        }
-        if playing && radio.player.state == .failed { return "This stream won't play here. Try the next one." }
-        if radio.focus > 0 || radio.sliding { return s.meta }
-        return [playing ? radio.player.songTitle : nil, s.meta, radio.paused ? "paused" : nil]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+}
+/* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other */
+struct Held: ViewModifier {
+    let on: Bool, late: Double, small: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content.scaleEffect(on && small && !still ? 0.5 : 1).offset(y: on && !small && !still ? 12 : 0)
+            .animation(on ? .easeOut(duration: 0.15) : (small ? Animation.pop(0.45) : Animation.welle(0.45)).delay(still ? 0 : late), value: on)
+            .opacity(on ? 0 : 1)
+            .animation(on ? .easeOut(duration: 0.15) : .easeOut(duration: 0.25).delay(still ? 0 : late), value: on)
     }
 }
 
-// MARK: - save burst: orange dots fly out radially when saving
-
-struct SaveBurst: View {
-    let signal: Int
-
+struct Playing: View {
+    @Environment(Radio.self) private var radio
+    let slim: Bool, phone: Bool
     var body: some View {
-        ZStack {
-            ForEach(0..<8, id: \.self) { i in
-                BurstDot(angle: Double(i) / 8 * 2 * .pi - .pi / 2)
-                    .id("\(signal)-\(i)")
+        let held = radio.scaleHeld, sp = radio.smallArt, dp = radio.openPart, s = radio.tuned
+        HStack(spacing: 0) {
+            if let art = radio.art { // the song's cover, small while the big one isn't showing
+                Image(uiImage: art).resizable().scaledToFill().frame(width: 44 * sp, height: 44 * sp).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .opacity(sp).padding(.trailing, 12 * sp)
+                    .tapHold({ radio.artMenu() }, hold: { radio.artMenu() })
+                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5)
+                    .modifier(Held(on: held, late: 0.05, small: false))
             }
+            Name(slim: slim, phone: phone).modifier(Held(on: held, late: 0.05, small: false))
+            SaveButton(on: radio.isSaved(s), label: radio.isSaved(s) ? "Remove from My stations" : "Add to My stations") { radio.powerUp(); radio.toggleSave() }
+                .opacity(s == nil ? 0 : 1).disabled(s == nil).padding(.leading, 12)
+                .modifier(Held(on: held, late: 0.12, small: true))
+            PlayButton(playing: radio.playing, pops: radio.pops) { radio.playButton() } // it shrinks away as the deck comes up, and save slides into its place
+                .scaleEffect(1 - dp, anchor: UnitPoint(x: 0.5 + 0.5 * dp, y: 0.5)).frame(width: 44 * (1 - dp), alignment: .trailing).padding(.leading, 12 * (1 - dp))
+                .allowsHitTesting(dp < 1).accessibilityHidden(dp >= 1)
+                .modifier(Held(on: held, late: 0.19, small: true))
         }
+        .frame(minHeight: 48)
+        .tourAnchor("name")
     }
 }
 
-private struct BurstDot: View {
-    let angle: Double
-    @State private var active = false
-
+/* the station's name and what's on. a tap pauses (in browse it leads back to the map), a long press opens its menu, a swipe moves the deck */
+struct Name: View {
+    @Environment(Radio.self) private var radio
+    let slim: Bool, phone: Bool
     var body: some View {
-        Circle()
-            .fill(Tok.or)
-            .frame(width: 4, height: 4)
-            .offset(x: active ? 24 * cos(angle) : 0, y: active ? 24 * sin(angle) : 0)
-            .opacity(active ? 0 : 1)
-            .scaleEffect(active ? 0.4 : 1)
-            .onAppear {
-                withAnimation(.easeOut(duration: 0.42)) { active = true }
+        let name = radio.tuned?.name ?? (radio.stations.isEmpty ? "Welle" : "—"), l = radio.line, size: CGFloat = slim ? 17 : phone ? 21 : 26
+        VStack(alignment: .leading, spacing: slim ? 1 : 3) {
+            HStack(spacing: 10) {
+                Led()
+                Letters(text: name, id: radio.tuned?.id ?? "", size: size, tracking: size * (slim ? -0.01 : -0.015))
             }
+            (Text(l.lead) + Text(l.strong).fontWeight(.medium).foregroundColor(Tok.ink) + Text(l.rest)).font(.inter(slim ? 13 : 14)).foregroundStyle(Tok.mute)
+                .lineLimit(1).truncationMode(.tail).frame(height: slim ? 18 : 20)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+        .tapHold({ if slim { if radio.settings.isEmpty { radio.tones.click() } else { radio.closeSettings() }; radio.setMode(.map) } else { radio.togglePause() } }, hold: { radio.openMenu() })
+        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
+            let y = g.translation.height
+            if abs(y) > 36, abs(y) > abs(g.translation.width) { radio.setLevel(radio.deckL + (y < 0 ? 1 : -1)) }
+        })
+        .accessibilityHint(slim ? "Shows it on the map" : "Pauses or resumes")
     }
 }
 
-// MARK: - LED
-
+/* grey when idle, blinking while loading, steady orange with thin rings spreading from it while playing */
 struct Led: View {
-    enum Mode { case idle, wait, on }
-    let state: Mode
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+    @Environment(Radio.self) private var radio
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var out = false
+    @State private var dim = false
     var body: some View {
-        Circle()
-            .fill(state == .idle ? Tok.land : Tok.or)
-            .frame(width: 9, height: 9)
-            .shadow(color: state == .on ? Tok.or : .clear, radius: 4)
-            .opacity(state == .wait && pulse ? 0.35 : 1)
-            .animation(state == .wait && !reduceMotion
-                ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
-                : .easeOut(duration: 0.2), value: pulse)
-            .onChange(of: state, initial: true) { _, st in pulse = st == .wait }
-            .accessibilityHidden(true)
-    }
-}
-
-// MARK: - save mark (⊕ / filled check)
-
-struct SaveMark: View {
-    let on: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            Circle().fill(on ? Tok.or : .clear)
-            Circle().stroke(on ? Tok.or : Tok.ink, lineWidth: 1.6)
-            Glyph(kind: on ? .check : .plus)
-                .stroke(on ? Color.white : Tok.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: 26, height: 26)
-        .scaleEffect(on ? 1 : 0.94)
-        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.45), value: on)
-    }
-}
-
-// MARK: - rising name (matches web riseName: each grapheme rises from +6px with a cascade delay)
-
-struct StationNameView: View {
-    let name: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var chars: [(ch: String, idx: Int)]? = nil
-    @State private var showing = false
-    @State private var animTask: Task<Void, Never>?
-
-    var body: some View {
-        Text(name)
-            .opacity(chars == nil ? 1 : 0)
-            .overlay(alignment: .leading) {
-                if let chars = chars {
-                    let n = chars.count
-                    let step = min(0.028, 0.260 / Double(max(1, n)))
-                    HStack(spacing: 0) {
-                        ForEach(chars, id: \.idx) { item in
-                            Text(item.ch)
-                                .fixedSize()
-                                .offset(y: showing ? 0 : 6)
-                                .opacity(showing ? 1 : 0)
-                                .animation(
-                                    .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)
-                                        .delay(Double(item.idx) * step),
-                                    value: showing)
-                        }
-                    }
-                }
+        let st = radio.on && !radio.paused && radio.live != nil ? radio.player.state : .idle, lit = st == .playing, wait = st == .loading
+        Circle().fill(lit || wait ? Tok.or : Tok.land).frame(width: 9, height: 9)
+            .shadow(color: lit ? Tok.or : .clear, radius: 4)
+            .opacity(wait && dim ? 0.25 : 1)
+            .background { if lit, !still { ForEach(0..<2, id: \.self) { i in LedRing(late: Double(i) * 1.2) } } }
+            .onChange(of: wait, initial: true) { _, w in
+                guard !still else { return }
+                if w { withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { dim = true } } else { withAnimation(.linear(duration: 0.1)) { dim = false } }
             }
-            .clipped()
-            .onChange(of: name, initial: false) { _, newName in
-                guard !reduceMotion, newName != "—", !newName.isEmpty else {
-                    animTask?.cancel(); animTask = nil; chars = nil; return
-                }
-                animTask?.cancel()
-                let graphemes = newName.map { String($0) }.enumerated().map { (i, c) in (ch: c, idx: i) }
-                let n = graphemes.count
-                let step = min(0.028, 0.260 / Double(max(1, n)))
-                chars = graphemes
-                showing = false
-                animTask = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 16_000_000)  // 1 frame at 60fps
-                    guard !Task.isCancelled else { return }
-                    showing = true
-                    let total = 0.5 + Double(n) * step + 0.05
-                    try? await Task.sleep(nanoseconds: UInt64(total * 1_000_000_000))
-                    guard !Task.isCancelled else { return }
-                    chars = nil
-                }
-            }
+            .animation(.easeOut(duration: 0.2), value: lit).accessibilityHidden(true)
+    }
+    struct LedRing: View {
+        let late: Double
+        @State private var go = false
+        var body: some View {
+            Circle().stroke(Tok.or, lineWidth: 1).frame(width: 9, height: 9).scaleEffect(go ? 2.6 : 1).opacity(go ? 0 : 0.7).opacity(late > 0 && !go ? 0 : 1)
+                .onAppear { withAnimation(.timingCurve(0.2, 0.6, 0.3, 1, duration: 2.4).repeatForever(autoreverses: false).delay(late)) { go = true } }
+        }
     }
 }
 
-// MARK: - icons
-
-struct Glyph: Shape {
-    enum Kind { case play, pause, plus, check }
-    let kind: Kind
-
-    func path(in r: CGRect) -> Path {
-        let s = min(r.width, r.height) / 24
-        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + x * s, y: r.minY + y * s) }
-        var path = Path()
-        switch kind {
-        case .play:
-            path.move(to: p(7, 4)); path.addLine(to: p(20, 12)); path.addLine(to: p(7, 20)); path.closeSubpath()
-        case .pause:
-            path.addRoundedRect(in: CGRect(origin: p(5, 4), size: CGSize(width: 5 * s, height: 16 * s)), cornerSize: CGSize(width: s, height: s))
-            path.addRoundedRect(in: CGRect(origin: p(14, 4), size: CGSize(width: 5 * s, height: 16 * s)), cornerSize: CGSize(width: s, height: s))
-        case .plus:
-            path.move(to: p(12, 7.5)); path.addLine(to: p(12, 16.5))
-            path.move(to: p(7.5, 12)); path.addLine(to: p(16.5, 12))
-        case .check:
-            path.move(to: p(7.5, 12.5)); path.addLine(to: p(10.5, 15.5)); path.addLine(to: p(16.5, 9))
+/* a new station: its name's letters rise from below and fade in, one after another. it stays one line of text, so it's set and cut off as usual */
+struct Letters: View {
+    let text: String, id: String, size: CGFloat, tracking: CGFloat
+    @State private var t0 = Date.distantPast
+    @State private var moving = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.8), endControlPoint: UnitPoint(x: 0.2, y: 1))
+    var body: some View {
+        TimelineView(.animation(paused: !moving)) { tl in
+            Text(moving ? line(tl.date.timeIntervalSince(t0)) : AttributedString(text)).font(.inter(size, .medium)).tracking(tracking).foregroundStyle(Tok.ink)
+                .lineLimit(1).truncationMode(.tail).frame(height: size * 1.25)
         }
-        return path
+        .accessibilityLabel(text)
+        .task(id: id + text) {
+            guard !still, !text.isEmpty else { return }
+            t0 = Date(); moving = true
+            try? await Task.sleep(for: .milliseconds(560 + Int(step * 1000) * text.count))
+            if !Task.isCancelled { moving = false }
+        }
+    }
+    private var step: Double { min(0.028, 0.26 / Double(max(1, text.count))) }
+    private func line(_ t: Double) -> AttributedString {
+        var out = AttributedString()
+        for (i, c) in text.enumerated() {
+            var a = AttributedString(String(c))
+            let p = Self.curve.value(at: max(0, min(1, (t - Double(i) * step) / 0.5)))
+            if p < 1 { a.baselineOffset = -size * 0.6 * (1 - p); a.foregroundColor = Tok.ink.opacity(p) }
+            out += a
+        }
+        return out
+    }
+}
+
+/* what's tuned, under the scale; a tap clears it */
+struct ScopePill: View {
+    @Environment(Radio.self) private var radio
+    let label: String, n: Int
+    var body: some View {
+        Button { radio.clearScope() } label: {
+            HStack(spacing: 8) {
+                HStack(spacing: 4) { Text(label).lineLimit(1).truncationMode(.tail); Text("· " + n.formatted()).monospacedDigit().fixedSize() }.font(.inter(14, .medium)).foregroundStyle(Tok.ink)
+                Text("×").font(.inter(17)).foregroundStyle(Tok.mute)
+            }
+            .padding(.leading, 14).padding(.trailing, 12).frame(height: 32)
+        }
+        .buttonStyle(Sunk(radius: 16)).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) // 44 to the finger
+        .accessibilityLabel("\(label), \(count(n)): clear, back to all stations")
     }
 }

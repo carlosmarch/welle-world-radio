@@ -1,0 +1,344 @@
+import SwiftUI
+import UIKit
+import AVFoundation
+
+/* the pieces every screen is built from: rows, covers, the save ring, round buttons */
+extension Color {
+    static func pair(_ l: UInt32, _ d: UInt32) -> Color { Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: d) : UIColor(hex: l) }) }
+}
+extension Tok {
+    static let sunk2 = Color.pair(0xe9e7e1, 0x2c2c2c) // a sunk button pressed, and the ground under a cover on a tile
+    static let press = Color.pair(0xf4f3ef, 0x222222) // a row pressed
+    static let rim = Color.pair(0xe4e2dc, 0x333333)   // the outline of a chip
+    static let chosen = Color.pair(0xfdf1ea, 0x2a201b)
+}
+extension Animation {
+    static func welle(_ d: Double) -> Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: d) }
+    static func pop(_ d: Double) -> Animation { .timingCurve(0.2, 0.8, 0.2, 1.4, duration: d) }
+}
+
+/* tap, and long-press for the options. a scroll cancels both */
+struct TapHold: ViewModifier {
+    var shrink = false
+    let tap: () -> Void, hold: (() -> Void)?
+    @State private var down = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        let v = content.contentShape(Rectangle())
+            .scaleEffect(shrink && down && !still ? 0.97 : 1).animation(.easeOut(duration: 0.15), value: down)
+            .onTapGesture(perform: tap)
+            .onLongPressGesture(minimumDuration: 0.48, maximumDistance: 8, perform: { hold?() }, onPressingChanged: { down = $0 })
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tap() }
+        if let hold { v.accessibilityAction(named: "Options") { hold() } } else { v }
+    }
+}
+extension View {
+    func tapHold(shrink: Bool = false, _ tap: @escaping () -> Void, hold: (() -> Void)? = nil) -> some View { modifier(TapHold(shrink: shrink, tap: tap, hold: hold)) }
+}
+
+/* buttons answer the finger by giving a little, or by a quiet ground */
+struct Give: ButtonStyle { var to: CGFloat = 0.95; func makeBody(configuration c: Configuration) -> some View { c.label.scaleEffect(c.isPressed ? to : 1) } }
+struct RowPress: ButtonStyle {
+    var radius: CGFloat = 12
+    func makeBody(configuration c: Configuration) -> some View { c.label.contentShape(Rectangle()).background(c.isPressed ? Tok.press : .clear, in: RoundedRectangle(cornerRadius: radius)) }
+}
+struct Fade: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.contentShape(Rectangle()).opacity(c.isPressed ? 0.6 : 1) } }
+struct Sunk: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c: Configuration) -> some View { c.label.background(c.isPressed ? Tok.sunk2 : Tok.sunk, in: RoundedRectangle(cornerRadius: radius)).contentShape(RoundedRectangle(cornerRadius: radius)) } }
+/* the one orange button on a screen */
+struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c: Configuration) -> some View { c.label.foregroundStyle(.white).background(c.isPressed ? Tok.orPressed : Tok.or, in: RoundedRectangle(cornerRadius: radius)).contentShape(RoundedRectangle(cornerRadius: radius)) } }
+
+/* save: one icon everywhere. a plus in a ring, and once saved an orange disc with a check */
+struct SaveRing: View {
+    let on: Bool
+    var size: CGFloat = 26, ring: CGFloat = 1.5, tint = Tok.mute
+    var body: some View {
+        let k = size / 24
+        ZStack {
+            Circle().fill(on ? Tok.or : .clear).frame(width: 20 * k, height: 20 * k)
+            Circle().stroke(on ? Tok.or : tint, lineWidth: ring * k).frame(width: 20 * k, height: 20 * k)
+            Path { p in
+                if on { p.move(to: CGPoint(x: 7.6 * k, y: 12.4 * k)); p.addLine(to: CGPoint(x: 10.6 * k, y: 15.4 * k)); p.addLine(to: CGPoint(x: 16.4 * k, y: 9.2 * k)) }
+                else { p.move(to: CGPoint(x: 12 * k, y: 7.5 * k)); p.addLine(to: CGPoint(x: 12 * k, y: 16.5 * k)); p.move(to: CGPoint(x: 7.5 * k, y: 12 * k)); p.addLine(to: CGPoint(x: 16.5 * k, y: 12 * k)) }
+            }.stroke(on ? .white : tint, style: StrokeStyle(lineWidth: (ring + 0.3) * k, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size, height: size).animation(.easeOut(duration: 0.2), value: on)
+    }
+}
+/* the save button: it pops, and a small burst of orange dots flies out */
+struct SaveButton: View {
+    let on: Bool, label: String, act: () -> Void
+    @State private var pop = false
+    @State private var burst: CGFloat = 1
+    @State private var seed: [Speck] = []
+    @Environment(\.accessibilityReduceMotion) private var still
+    struct Speck { let x, y, s: CGFloat, ink: Bool, late: Double }
+    var body: some View {
+        Button(action: act) {
+            SaveRing(on: on).scaleEffect(pop ? 1.2 : 1).frame(width: 44, height: 44).contentShape(Circle())
+                .background { Burst(p: burst, specks: seed).allowsHitTesting(false) }
+        }
+        .buttonStyle(Fade())
+        .accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
+        .onChange(of: on) { _, v in
+            guard v, !still else { return }
+            withAnimation(.pop(0.14)) { pop = true }
+            withAnimation(.pop(0.21).delay(0.14)) { pop = false }
+            seed = (0..<10).map { i in let a = Double(i) / 10 * 2 * .pi + .random(in: -0.25...0.25), d = Double.random(in: 22...34); return Speck(x: cos(a) * d, y: sin(a) * d, s: .random(in: 4...7), ink: i % 3 == 2, late: .random(in: 0...0.1)) }
+            burst = 0
+            withAnimation(.linear(duration: 0.7)) { burst = 1 }
+        }
+    }
+    struct Burst: View, Animatable {
+        var p: CGFloat
+        let specks: [Speck]
+        var animatableData: CGFloat { get { p } set { p = newValue } }
+        private static let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.15, y: 0.7), endControlPoint: UnitPoint(x: 0.3, y: 1))
+        var body: some View {
+            ZStack {
+                if p < 1 {
+                    ForEach(specks.indices, id: \.self) { i in
+                        let z = specks[i], t = max(0, min(1, (Double(p) * 0.7 - z.late) / 0.6)), e = CGFloat(Self.curve.value(at: t))
+                        Circle().fill(z.ink ? Tok.ink : Tok.or).frame(width: z.s, height: z.s).scaleEffect(0.6 - 0.1 * e).offset(x: z.x * e, y: z.y * e)
+                            .opacity(t <= 0 || t >= 1 ? 0 : t < 0.6 ? 1 : (1 - t) / 0.4)
+                    }
+                }
+            }
+        }
+    }
+}
+/* the round play button. pressed, it gives and springs back; the icon just swaps */
+struct PlayButton: View {
+    let playing: Bool
+    var size: CGFloat = 44, icon: CGFloat = 20, label: String? = nil, pops = 0
+    let act: () -> Void
+    @State private var scale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        Button(action: act) {
+            Icon(name: playing ? "pause" : "play", size: icon).foregroundStyle(Tok.bg).frame(width: size, height: size).background(Tok.ink, in: Circle()).contentShape(Circle())
+        }
+        .buttonStyle(Give()).scaleEffect(scale)
+        .onChange(of: pops) {
+            guard !still else { return }
+            scale = 0.88
+            withAnimation(.welle(0.17)) { scale = 1.07 }
+            withAnimation(.welle(0.17).delay(0.17)) { scale = 1 }
+        }
+        .accessibilityLabel(label ?? (playing ? "Pause" : "Play"))
+    }
+}
+
+/* ---------- covers ---------- */
+struct CoverView: View {
+    let of: CoverOf
+    var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false
+    @Environment(Radio.self) private var radio
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var art: CoverArt?
+    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int }
+    @MainActor private static var kept: [Key: CoverArt] = [:]
+
+    var body: some View {
+        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV)
+        Canvas { c, s in
+            guard let a = art ?? Self.kept[key] else { return }
+            let w = Double(s.width)
+            for q in a.squares {
+                if q.flip { c.fill(Path(CGRect(x: q.x * w, y: q.y * w, width: q.w * w, height: q.w * w)), with: .color(Tok.ink)) }
+                for (dots, col) in [(q.quiet, q.flip ? Tok.mute : Tok.land), (q.on, q.flip ? Tok.bg : Tok.dot)] {
+                    var p = Path()
+                    for d in dots { let r = max(0.25, d.r * w); p.addEllipse(in: CGRect(x: d.x * w - r, y: d.y * w - r, width: 2 * r, height: 2 * r)) }
+                    c.fill(p, with: .color(col))
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit).frame(width: size, height: size)
+        .background(ground)
+        .overlay { Rectangle().fill(Tok.or).frame(width: 3).scaleEffect(x: 1, y: now ? 1 : 0, anchor: .bottom).animation(still ? nil : .welle(0.34), value: now) } // the tuned one gets the needle
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .task(id: key) {
+            if let k = Self.kept[key] { art = k; return }
+            let w = radio.world, o = of
+            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, w) }.value
+            guard !Task.isCancelled else { return }
+            if Self.kept.count > 400 { Self.kept.removeAll() }
+            Self.kept[key] = a; art = a
+        }
+        .accessibilityHidden(true)
+    }
+}
+/* a record's cover, from the song service's id for it */
+struct SongCover: View {
+    let id: String?
+    var size: CGFloat = 44
+    var body: some View {
+        ZStack {
+            Tok.sunk
+            Icon(name: "genre", size: 20, line: 2).foregroundStyle(Tok.mute)
+            if let id, let u = Songs.art(id, 250) { AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 8)).accessibilityHidden(true)
+    }
+}
+
+/* ---------- rows: everything in a list is one ---------- */
+struct RowText: View {
+    let title: String
+    var sub: String? = nil, on = false, dim = false, dot = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                if dot { Circle().fill(Tok.or).frame(width: 6, height: 6) }
+                Text(title).font(.inter(16, .medium)).foregroundStyle(on ? Tok.or : dim ? Tok.mute : Tok.ink)
+            }
+            if let sub, !sub.isEmpty { Text(sub).font(.inter(13)).foregroundStyle(Tok.mute).padding(.top, 2) }
+        }
+        .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+extension View {
+    func rowBox() -> some View { padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading) }
+}
+struct StationRow: View {
+    let s: Station
+    var mark = true, dim = false
+    let go: () -> Void
+    var hold: (() -> Void)? = nil
+    @Environment(Radio.self) private var radio
+    var body: some View {
+        let saved = radio.savedIDs.contains(s.id)
+        HStack(spacing: 12) {
+            RowText(title: s.name, sub: radio.sub(s), on: radio.tuned == s, dim: dim)
+            if mark, saved { SaveRing(on: true, size: 20).accessibilityLabel("saved") }
+        }
+        .rowBox().tapHold(go, hold: hold ?? { radio.openMenu(radio.byId[s.id] ?? s) })
+    }
+}
+struct Sec: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 20, leading: 12, bottom: 6, trailing: 12)).accessibilityAddTraits(.isHeader) } }
+struct Hint: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(EdgeInsets(top: 10, leading: 12, bottom: 2, trailing: 12)) } }
+struct Empty: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(.inter(15)).lineSpacing(4).foregroundStyle(Tok.mute).frame(maxWidth: .infinity, alignment: .leading).padding(12) } }
+
+/* a small segmented control, sunk, the chosen part raised */
+struct Seg<T: Hashable>: View {
+    let items: [(T, String)], on: T, pick: (T) -> Void
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.0) { k, l in
+                Button { pick(k) } label: {
+                    Text(l).font(.inter(14, .medium)).foregroundStyle(k == on ? Tok.ink : Tok.mute).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 40)
+                        .background { if k == on { RoundedRectangle(cornerRadius: 12).fill(Tok.bg).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1) } }.contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(k == on ? .isSelected : [])
+            }
+        }
+        .padding(4).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+/* chips that wrap onto as many lines as they need */
+struct Flow: Layout {
+    var gap: CGFloat = 8
+    private func lay(_ w: CGFloat, _ v: Subviews) -> (CGSize, [CGPoint]) {
+        var x: CGFloat = 0, y: CGFloat = 0, h: CGFloat = 0, at: [CGPoint] = []
+        for s in v {
+            let z = s.sizeThatFits(ProposedViewSize(width: w, height: nil))
+            if x > 0, x + z.width > w { x = 0; y += h + gap; h = 0 }
+            at.append(CGPoint(x: x, y: y)); x += z.width + gap; h = max(h, z.height)
+        }
+        return (CGSize(width: w, height: y + h), at)
+    }
+    func sizeThatFits(proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { lay(p.width ?? 320, subviews).0 }
+    func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (i, o) in lay(b.width, subviews).1.enumerated() { subviews[i].place(at: CGPoint(x: b.minX + o.x, y: b.minY + o.y), anchor: .topLeading, proposal: ProposedViewSize(width: b.width, height: nil)) }
+    }
+}
+/* the tour's and onboarding's dots: the step you're on is a short orange bar */
+struct Dots: View {
+    let n: Int, on: Int
+    var body: some View {
+        HStack(spacing: 6) { ForEach(0..<n, id: \.self) { i in Capsule().fill(i == on ? Tok.or : Tok.land).frame(width: i == on ? 16 : 6, height: 6) } }
+            .animation(.easeOut(duration: 0.2), value: on).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+    }
+}
+
+/* ---------- the scroll view under a page: where it is, moving it without a jump, and pulling a sheet down from its top ---------- */
+@MainActor final class ScrollGrip {
+    weak var view: UIScrollView?
+    private var due: CGFloat = 0
+    func top() { guard let v = view else { return }; v.setContentOffset(CGPoint(x: 0, y: -v.adjustedContentInset.top), animated: false) }
+    /* something above what you tapped came or went: move by as much, in the same frame as the page gets its new height */
+    func shift(_ d: CGFloat) { due += d; DispatchQueue.main.async { [weak self] in self?.settle() } }
+    func settle() {
+        guard due != 0, let v = view else { due = 0; return }
+        let d = due; due = 0
+        v.contentOffset.y = max(0, min(max(0, v.contentSize.height - v.bounds.height), v.contentOffset.y + d))
+    }
+}
+struct ScrollSpy: UIViewRepresentable {
+    var grip: ScrollGrip? = nil
+    var moved: ((CGFloat) -> Void)? = nil
+    var pull: ((CGFloat, CGFloat, Bool) -> Void)? = nil // how far below its top the finger is, how fast (points a millisecond), and whether it has let go
+    var back: ((CGFloat, CGFloat, Bool) -> Void)? = nil // the same for a swipe to the right
+    func makeUIView(context: Context) -> Spy { let v = Spy(); v.isUserInteractionEnabled = false; return v }
+    func updateUIView(_ v: Spy, context: Context) { v.spy = self; v.look() }
+
+    final class Spy: UIView {
+        var spy: ScrollSpy?
+        private weak var sv: UIScrollView?
+        private var obs: [NSKeyValueObservation] = [], from: CGFloat?, side = false
+        override func didMoveToWindow() { super.didMoveToWindow(); look() }
+        func look() {
+            if sv == nil {
+                var p = superview
+                while let q = p, !(q is UIScrollView) { p = q.superview }
+                guard let s = p as? UIScrollView else { return }
+                sv = s
+                obs = [s.observe(\.contentOffset) { [weak self] s, _ in MainActor.assumeIsolated { self?.spy?.moved?(s.contentOffset.y + s.adjustedContentInset.top) } },
+                       s.observe(\.contentSize) { [weak self] _, _ in MainActor.assumeIsolated { self?.spy?.grip?.settle() } }]
+                s.panGestureRecognizer.addTarget(self, action: #selector(pan))
+            }
+            spy?.grip?.view = sv
+        }
+        @objc private func pan(_ g: UIPanGestureRecognizer) {
+            guard let spy, spy.pull != nil || spy.back != nil, let s = sv else { return }
+            let y = g.translation(in: nil).y, x = g.translation(in: nil).x, v = g.velocity(in: nil), top = -s.adjustedContentInset.top
+            func tell(_ end: Bool) {
+                guard let f = from else { return }
+                if side { spy.back?(max(0, x - f), v.x / 1000, end) } else { s.contentOffset.y = top; spy.pull?(max(0, y - f), v.y / 1000, end) } // the page holds still while the sheet moves
+            }
+            switch g.state {
+            case .began: from = nil
+            case .changed:
+                if from == nil {
+                    if spy.back != nil, x > 8, x > abs(y) * 1.3 { side = true; from = x }
+                    else if spy.pull != nil, s.contentOffset.y <= top, y > 0, y > abs(x) * 1.3 { side = false; from = y }
+                }
+                tell(false)
+            default: tell(true); from = nil
+            }
+        }
+    }
+}
+
+/* a silent clip that plays round and round while it's on screen */
+struct Clip: UIViewRepresentable {
+    let url: URL
+    func makeUIView(context: Context) -> Screen { let v = Screen(); v.isUserInteractionEnabled = false; v.show(url); return v }
+    func updateUIView(_ v: Screen, context: Context) { v.show(url) }
+    static func dismantleUIView(_ v: Screen, coordinator: ()) { v.end() }
+    final class Screen: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        private var player: AVQueuePlayer?, loop: AVPlayerLooper?, url: URL?
+        func show(_ u: URL) {
+            guard u != url else { return }
+            url = u
+            let p = AVQueuePlayer()
+            p.isMuted = true; p.preventsDisplaySleepDuringVideoPlayback = false
+            loop = AVPlayerLooper(player: p, templateItem: AVPlayerItem(url: u))
+            let l = layer as! AVPlayerLayer
+            l.player = p; l.videoGravity = .resizeAspectFill
+            player = p; p.play()
+        }
+        func end() { player?.pause(); loop?.disableLooping(); loop = nil; player = nil }
+    }
+}

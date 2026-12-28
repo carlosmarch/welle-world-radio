@@ -6,11 +6,7 @@ struct LandMask: Sendable {
     static let w = 2048, h = 1024
     let bits: [UInt8]
 
-    func isLand(x: Double, y: Double) -> Bool {
-        let mx = Int(x * Double(Self.w)), my = Int(y * Double(Self.h))
-        guard mx >= 0, mx < Self.w, my >= 0, my < Self.h else { return false }
-        return bits[my * Self.w + mx] > 127
-    }
+    func at(_ mx: Int, _ my: Int) -> Bool { mx >= 0 && mx < Self.w && my >= 0 && my < Self.h && bits[my * Self.w + mx] > 100 }
 
     /* natural earth ne_110m_land ships inside the app, so the grille draws offline and on first launch */
     static func load() -> LandMask? {

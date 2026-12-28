@@ -1,0 +1,364 @@
+import SwiftUI
+
+/* browse: the search box, the chips, and under them the page of covers or one list */
+struct BrowseView: View {
+    @Environment(Radio.self) private var radio
+    @FocusState private var typing: Bool
+    @State private var off: CGFloat = 0 // how far the page is scrolled: the box leaves with it, the chips stay
+    let w: CGFloat
+    private var g: CGFloat { w >= 900 ? 24 : 16 }
+
+    var body: some View {
+        @Bindable var b = radio.browse
+        let top: CGFloat = b.searching ? 64 : 112, list = b.isList, side = list ? g - 12 : g
+        ZStack(alignment: .top) {
+            ScrollView {
+                Group { if list { ListPage() } else { HomePage(w: w - 2 * g, g: g) } }
+                    .frame(maxWidth: list ? 664 : .infinity, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, side).padding(.top, top).padding(.bottom, 40 + radio.deckH)
+                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }) }
+            }
+            .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+            .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
+            VStack(spacing: 0) {
+                box($b.query, b).padding(.horizontal, g).padding(.top, 4)
+                if b.searching { Color.clear.frame(height: 4) } else { Chips(g: g) }
+            }
+            .background(Tok.bg)
+            .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).offset(y: 10).allowsHitTesting(false) }
+            .offset(y: b.searching ? 0 : -off)
+        }
+        .clipped()
+        .onChange(of: typing) { _, on in
+            if on { b.enterSearch() } else { Task { try? await Task.sleep(for: .milliseconds(150)); if b.searching, !typing, b.query.trimmingCharacters(in: .whitespaces).isEmpty { b.leaveSearch() } } } // tapped away from an empty box
+        }
+        .onChange(of: b.searching) { _, on in if !on { typing = false } }
+    }
+
+    private func box(_ q: Binding<String>, _ b: Browse) -> some View {
+        HStack(spacing: 0) {
+            TextField("", text: q, prompt: Text(b.tab == .mine || b.tab == .songs ? "Search \(b.tab.name.lowercased())" : "What do you want to listen to?").foregroundStyle(Tok.mute))
+                .font(.inter(16)).foregroundStyle(Tok.ink).focused($typing).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+                .onSubmit { b.remember(); b.typing() }
+                .onChange(of: b.query) { b.typing() }
+                .padding(.leading, 16).padding(.trailing, 48).frame(height: 48)
+                .background(Tok.sunk, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { if typing { RoundedRectangle(cornerRadius: 15).stroke(Tok.or, lineWidth: 2).padding(-1) } }
+                .contentShape(Rectangle()).onTapGesture { typing = true }
+                .overlay(alignment: .trailing) {
+                    if !b.query.isEmpty {
+                        Button { radio.tones.click(); b.query = ""; typing = true } label: { Icon(name: "cross", size: 20, line: 2.2).foregroundStyle(Tok.sunk).background { Circle().fill(Tok.mute).frame(width: 17, height: 17) }.frame(width: 44, height: 44) }
+                            .buttonStyle(Fade()).padding(.trailing, 2).accessibilityLabel("Clear the search")
+                    }
+                }
+                .accessibilityLabel("Search stations and tags")
+            if b.searching {
+                Button { radio.tones.click(); b.leaveSearch() } label: { Text("Cancel").font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44) }
+                    .buttonStyle(Fade()).padding(.leading, 12).transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: 640).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48).animation(.welle, value: b.searching)
+    }
+}
+
+/* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
+struct Chips: View {
+    @Environment(Radio.self) private var radio
+    let g: CGFloat
+    var body: some View {
+        let b = radio.browse, picked = b.isList ? [] : radio.pick.tags
+        ScrollViewReader { at in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(picked, id: \.self) { t in
+                        let n = Pick(t.f, t.v).card
+                        Button { b.tap(t) } label: { HStack(spacing: 6) { Text(n).font(.inter(14, .medium)).foregroundStyle(Tok.ink); Text("×").font(.inter(17)).foregroundStyle(Tok.mute) }.padding(.leading, 14).padding(.trailing, 11).frame(height: 36) }
+                            .buttonStyle(Sunk(radius: 18)).accessibilityLabel("Remove \(n)").id("pick" + t.key)
+                    }
+                    if !picked.isEmpty {
+                        let on = radio.isSaved(radio.pick), l = radio.pick.label
+                        SaveButton(on: on, label: on ? "Remove \(l) from My stations" : "Save \(l) to My stations") { radio.toggleSel(radio.pick) }.padding(EdgeInsets(top: -4, leading: -8, bottom: -4, trailing: 4))
+                    }
+                    ForEach(b.tabs, id: \.self) { t in
+                        let on = t == b.tab
+                        Button { b.go(t) } label: { Text(t.name).font(.inter(14, .medium)).foregroundStyle(on ? Tok.bg : Tok.ink).padding(.horizontal, 14).frame(height: 36).background(on ? Tok.ink : Tok.bg, in: Capsule()).overlay { Capsule().strokeBorder(on ? Tok.ink : Tok.rim, lineWidth: 1) }.padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
+                            .buttonStyle(Fade()).accessibilityAddTraits(on ? .isSelected : []).id(t.rawValue)
+                    }
+                }
+                .padding(.horizontal, g).padding(.vertical, 8).fixedSize(horizontal: false, vertical: true)
+            }
+            .scrollIndicators(.hidden).frame(height: 52)
+            .onAppear { at.scrollTo(b.tab.rawValue) }
+            .onChange(of: b.tab) { _, t in withAnimation(.welle) { at.scrollTo(t.rawValue) } }
+            .onChange(of: radio.pick) { _, p in if let t = p.tags.first { withAnimation(.welle) { at.scrollTo("pick" + t.key, anchor: .leading) } } }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Show")
+    }
+}
+
+/* ---------- the page of covers ---------- */
+struct HomePage: View {
+    @Environment(Radio.self) private var radio
+    @Environment(\.accessibilityReduceMotion) private var still
+    let w: CGFloat, g: CGFloat
+    var body: some View {
+        let b = radio.browse, p = b.page
+        VStack(alignment: .leading, spacing: 0) {
+            if b.tab == .all {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
+                if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
+                if let f = p.feat {
+                    Head("More like " + p.like).modifier(Enter(i: 2, go: b.opened))
+                    Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading).modifier(Enter(i: 3, go: b.opened))
+                    shelf(p.kin).padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
+                }
+                if p.popular.count > 1 { stations("Popular stations", p.popular, .popular) { b.show(.popular) }.modifier(Enter(i: 5, go: b.opened)) }
+                if p.trending.count > 1 { stations("Trending stations", p.trending, .trending) { b.show(.trending) }.modifier(Enter(i: 6, go: b.opened)) }
+                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(p.land + " on the air"); shelf(p.air) }.modifier(Enter(i: 7, go: b.opened)) }
+                ForEach(p.order, id: \.self) { f in
+                    if let s = b.secs[f], !s.cards.isEmpty {
+                        let t = Browse.Tab(rawValue: f.rawValue)!
+                        VStack(alignment: .leading, spacing: 0) { Head(t.name, all: s.total > 14 ? { b.go(t) } : nil); shelf(s.cards, f) }.modifier(Enter(i: 8, go: b.opened))
+                    }
+                }
+            } else if let f = b.tab.facet, let s = b.secs[f] {
+                Head(s.total > 0 ? "\(s.total.formatted()) \(s.total == 1 ? f.name.lowercased() : b.tab.name.lowercased())" : b.tab.name, above: 4).modifier(Enter(i: 0, go: b.opened))
+                if s.cards.isEmpty { Text("No \(b.tab.name.lowercased()) on these stations.").font(.inter(15)).foregroundStyle(Tok.mute).padding(.vertical, 12) }
+                else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: w >= 852 ? 168 : 148), spacing: 14, alignment: .top)], spacing: 20) { ForEach(s.cards) { TagCard(card: $0, shelf: f, size: nil) } }.modifier(Enter(i: 1, go: b.opened))
+                    if s.total > 120 { Hint("Showing the 120 biggest. Search to find the rest.") }
+                }
+            }
+        }
+    }
+    private func shelf(_ c: [Browse.Card], _ f: Facet? = nil) -> some View { Shelf(g: g) { ForEach(c) { TagCard(card: $0, shelf: f, size: w >= 852 ? 168 : 148) } } }
+    private func stations(_ t: String, _ l: [Station], _ k: Browse.Lists, all: (() -> Void)?) -> some View {
+        VStack(alignment: .leading, spacing: 0) { Head(t, all: all); Shelf(g: g) { ForEach(l.prefix(14)) { StationCard(s: $0, list: k, size: w >= 852 ? 168 : 148) } } }
+    }
+}
+/* the page comes in from a little below, one part after another */
+struct Enter: ViewModifier {
+    let i: Int, go: Int
+    @State private var on = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content.opacity(on ? 1 : 0).offset(y: on || still ? 0 : 14)
+            .onChange(of: go, initial: true) { on = false; DispatchQueue.main.async { withAnimation(still ? .easeOut(duration: 0.2) : .welle(0.5).delay(min(Double(i) * 0.04, 0.32))) { on = true } } }
+    }
+}
+struct Head: View {
+    @Environment(Radio.self) private var radio
+    let t: String
+    var above: CGFloat = 26, all: (() -> Void)?
+    init(_ t: String, above: CGFloat = 26, all: (() -> Void)? = nil) { self.t = t; self.above = above; self.all = all }
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(t).font(.inter(20, .semibold)).tracking(-0.2).foregroundStyle(Tok.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            if let all { Button(action: all) { Text("Show all").font(.inter(14, .medium)).foregroundStyle(Tok.mute).padding(.horizontal, 8).frame(height: 44) }.buttonStyle(Fade()).padding(EdgeInsets(top: -4, leading: 0, bottom: -4, trailing: -8)).accessibilityLabel("Show all: \(t)") }
+        }
+        .frame(minHeight: 36).padding(.top, above).padding(.bottom, 10)
+    }
+}
+struct Shelf<C: View>: View {
+    let g: CGFloat
+    @ViewBuilder let cards: C
+    var body: some View {
+        ScrollView(.horizontal) { LazyHStack(alignment: .top, spacing: 14) { cards }.scrollTargetLayout().padding(.vertical, 4) }
+            .contentMargins(.horizontal, g, for: .scrollContent).scrollTargetBehavior(.viewAligned(limitBehavior: .never)).scrollIndicators(.hidden)
+            .padding(.horizontal, -g).fixedSize(horizontal: false, vertical: true)
+    }
+}
+struct Tile: View {
+    @Environment(Radio.self) private var radio
+    let of: CoverOf
+    var body: some View {
+        let b = radio.browse, now = b.isNow(of), name: String = { if case .pick(let o) = of { return o.card }; return "My stations" }()
+        HStack(spacing: 12) {
+            CoverView(of: of, size: 56, radius: 0, ground: Tok.sunk2, now: now)
+            Text(name).font(.inter(14, .medium)).foregroundStyle(now ? Tok.or : Tok.ink).lineLimit(2).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: 56).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 12))
+        .tapHold(shrink: true, { b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
+    }
+}
+struct CardFace: View {
+    let of: CoverOf, name: String, sub: String, now: Bool, size: CGFloat?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CoverView(of: of, size: size, now: now)
+            Text(name).font(.inter(15, .medium)).foregroundStyle(now ? Tok.or : Tok.ink).frame(height: 20).padding(.top, 8)
+            Text(sub).font(.inter(13)).monospacedDigit().foregroundStyle(Tok.mute).frame(height: 18)
+        }
+        .lineLimit(1).truncationMode(.tail).frame(width: size, alignment: .leading).accessibilityAddTraits(now ? .isSelected : [])
+    }
+}
+struct TagCard: View {
+    @Environment(Radio.self) private var radio
+    let card: Browse.Card, shelf: Facet?, size: CGFloat?
+    var body: some View {
+        let b = radio.browse, of = CoverOf.pick(card.pick)
+        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.card, sub: count(card.count), now: b.isNow(of), size: size)
+            .tapHold(shrink: true, { b.tapCard(of, shelf: shelf) }, hold: { b.holdCard(of) })
+    }
+}
+struct StationCard: View {
+    @Environment(Radio.self) private var radio
+    let s: Station, list: Browse.Lists, size: CGFloat
+    var body: some View {
+        CardFace(of: .spot(s), name: s.name, sub: radio.sub(s), now: radio.tuned == s, size: size)
+            .tapHold(shrink: true, { radio.browse.tapStation(s, list) }, hold: { radio.openMenu(radio.byId[s.id] ?? s) })
+    }
+}
+/* the big card: the tag closest to what you like, with save and play */
+struct Feature: View {
+    @Environment(Radio.self) private var radio
+    let card: Browse.Card, lands: String
+    var body: some View {
+        let b = radio.browse, o = card.pick, of = CoverOf.pick(o), now = b.isNow(of), saved = radio.isSaved(o), l = o.card, on = now && radio.playing
+        VStack(spacing: 14) {
+            HStack(spacing: 16) {
+                CoverView(of: of, size: 112, ground: Tok.sunk2, now: now)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l).font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(now ? Tok.or : Tok.ink)
+                    Group { Text(o.tags.first?.f.name ?? ""); Text(count(radio.countOf(o))).monospacedDigit() }.font(.inter(13)).foregroundStyle(Tok.mute)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .tapHold({ b.tapCard(of) }, hold: { b.holdCard(of) })
+            HStack(spacing: 8) {
+                Text("Mostly " + lands).font(.inter(13)).foregroundStyle(Tok.mute).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                SaveButton(on: saved, label: saved ? "Remove \(l) from My stations" : "Save \(l) to My stations") { radio.toggleSel(o) }
+                PlayButton(playing: on, label: on ? "Pause" : "Play \(l)") { if now { radio.togglePause() } else { b.tapCard(of) } }
+            }
+        }
+        .padding(16).background { RoundedRectangle(cornerRadius: 20).fill(Tok.sunk).onTapGesture { b.tapCard(of) } }
+    }
+}
+
+/* ---------- the lists and the search: rows, under a heading that plays the whole list ---------- */
+struct ListPage: View {
+    @Environment(Radio.self) private var radio
+    var body: some View {
+        let b = radio.browse
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if !b.searching { heading(b) }
+            recents(b)
+            if b.searching, b.term.isEmpty {
+                if b.seg == .songs { Hint("Search songs, artists and stations.") }
+                else if radio.recent.isEmpty { Hint(b.tab == .mine ? "Search my stations." : b.seg.map { "Search \($0.name.lowercased())." } ?? "Search stations, genres, moods, languages and countries.") }
+            } else {
+                switch b.seg {
+                case .songs: songs(b)
+                case .mine: mine(b)
+                case .some(let l): stations(b, l)
+                case nil: results(b)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func heading(_ b: Browse) -> some View {
+        if let l = b.seg {
+            HStack(spacing: 8) {
+                Text(l.name).font(.inter(20, .semibold)).tracking(-0.2).foregroundStyle(Tok.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if l == .songs {
+                    if !radio.songs.isEmpty { Button { radio.songsMenu() } label: { Icon(name: "more", size: 20, line: 2.2).foregroundStyle(Tok.ink).frame(width: 40, height: 40) }.buttonStyle(Sunk()).accessibilityLabel("More: copy all songs or clear them") }
+                } else if !b.pool(l).isEmpty { let on = b.listOn && radio.playing; PlayButton(playing: on, label: on ? "Pause" : "Play \(l.name)") { b.playList() } }
+            }
+            .frame(minHeight: 44).padding(.top, 4).padding(.horizontal, 12)
+            if b.tab == .stations { Seg(items: [Browse.Lists.popular, .trending, .near, .me].map { ($0, $0.name) }, on: b.st) { b.show($0) }.padding(.top, 8).padding(.horizontal, 12) }
+        }
+    }
+    @ViewBuilder private func recents(_ b: Browse) -> some View {
+        let l = b.recents
+        if !l.isEmpty {
+            HStack {
+                Text("Recent searches").font(.inter(13)).foregroundStyle(Tok.mute); Spacer()
+                if b.term.isEmpty || !b.typed { Button { radio.tones.click(); b.setRecent([]) } label: { Text("Clear").font(.inter(13, .medium)).foregroundStyle(Tok.mute).padding(.leading, 8).frame(height: 44) }.buttonStyle(Fade()).padding(.vertical, -12) }
+            }.padding(EdgeInsets(top: 20, leading: 12, bottom: 6, trailing: 12))
+            ForEach(l, id: \.self) { r in
+                HStack(spacing: 4) {
+                    Button { radio.tones.click(); b.query = r; b.typed = true; b.remember() } label: { HStack(spacing: 12) { RowText(title: r); Icon(name: "fill", size: 20, line: 2).foregroundStyle(Tok.mute) }.rowBox() }.buttonStyle(RowPress())
+                    Button { b.setRecent(radio.recent.filter { $0 != r }) } label: { Text("×").font(.inter(18)).foregroundStyle(Tok.ink).frame(width: 36, height: 36).background(Tok.sunk, in: Circle()).padding(4).contentShape(Circle()) }.buttonStyle(Fade()).padding(.trailing, 4).accessibilityLabel("Remove \(r)")
+                }
+            }
+        }
+    }
+    @ViewBuilder private func mine(_ b: Browse) -> some View {
+        let ws = b.words, sf = radio.sels.filter { o in let l = Txt.norm(o.label); return ws.allSatisfy(l.contains) }, st = radio.mine.filter { Browse.hit($0.hay, ws) }
+        if !sf.isEmpty {
+            Sec("Saved filters · \(sf.count)")
+            ForEach(sf, id: \.key) { o in
+                RowText(title: o.label, sub: "Saved filter · " + count(radio.countOf(o)), on: radio.scope?.kind == .pick && radio.pick.key == o.key, dot: true).rowBox()
+                    .tapHold({ radio.tones.click(); radio.tune(o) }, hold: { radio.selMenu(o) })
+            }
+        }
+        if !st.isEmpty {
+            Sec("Stations · \(st.filter { radio.savedIDs.contains($0.id) }.count)")
+            ForEach(st) { s in
+                let on = radio.savedIDs.contains(s.id)
+                HStack(spacing: 4) {
+                    StationRow(s: s, mark: false, dim: !on) { radio.playFrom(s, .saved, label: "My stations") }
+                    Button { radio.toggleCheck(s) } label: { SaveRing(on: on, size: 22, ring: 1.6).frame(width: 44, height: 44).contentShape(Circle()) }.buttonStyle(Fade()).padding(.trailing, 4)
+                        .accessibilityLabel(on ? "Remove \(s.name) from My stations" : "Add \(s.name) back to My stations")
+                }
+            }
+        }
+        if sf.isEmpty, st.isEmpty { Empty(ws.isEmpty ? "Nothing here yet. Long-press a station’s name to add it, or save a filter." : "No matches.") }
+    }
+    @ViewBuilder private func stations(_ b: Browse, _ l: Browse.Lists) -> some View {
+        if l == .me, b.here == nil || b.geo != .on {
+            if b.term.isEmpty {
+                Button { radio.tones.click(); b.locate() } label: { HStack(spacing: 12) { Icon(name: "pin").foregroundStyle(Tok.mute); RowText(title: "Use my location", sub: b.geo == .asking ? "Finding you…" : b.geo == .denied ? "Location is off for Welle on this device" : "Your location stays on this device") }.rowBox() }
+                    .buttonStyle(RowPress()).disabled(b.geo == .asking)
+            }
+        } else {
+            let st = b.rows(l)
+            Sec(st.isEmpty ? "No stations match" : b.term.isEmpty ? b.head(l) : (st.count >= 100 ? "100+" : "\(st.count)") + " results")
+            ForEach(st) { s in StationRow(s: s, go: { b.pickRow(s, l, st) }) }
+        }
+    }
+    @ViewBuilder private func results(_ b: Browse) -> some View {
+        let f = b.found
+        if !f.tags.isEmpty {
+            Sec("Tags")
+            ForEach(f.tags, id: \.tag) { t, n in
+                let of = CoverOf.pick(Pick(t.f, t.v)), now = b.isNow(of)
+                HStack(spacing: 12) { CoverView(of: of, size: 44, radius: 8, now: now); RowText(title: Pick(t.f, t.v).card, sub: t.f.name, on: now); Text(n.formatted()).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+                    .rowBox().tapHold({ b.remember(); b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
+            }
+        }
+        if !f.stations.isEmpty { Sec("Stations · " + (f.stations.count >= 100 ? "100+" : "\(f.stations.count)")); ForEach(f.stations) { s in StationRow(s: s, go: { b.pickFound(s) }) } }
+        else if f.state == .none { Sec("No stations match") }
+        switch f.state {
+        case .asking: Sec("Searching all of Radio Browser…")
+        case .failed: Sec("Couldn’t search all of Radio Browser. Try again in a moment")
+        case .done where !f.far.isEmpty: Sec("More stations · " + (f.far.count >= 100 ? "100+" : "\(f.far.count)")); ForEach(f.far) { s in StationRow(s: s, go: { b.pickFound(s) }, hold: { b.holdFound(s) }) }
+        case .done where f.stations.isEmpty: Sec("No stations match")
+        default: EmptyView()
+        }
+    }
+
+    /* what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune */
+    private struct Line: Identifiable { let song: Song?, day: String, now: Bool; var id: String { song.map { $0.s + String($0.t.timeIntervalSince1970) } ?? "day" + day } }
+    private func lines(_ b: Browse) -> [Line] {
+        let ws = b.words, hit = { (x: Song) -> Bool in let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
+        var out: [Line] = [], day = "", cur: Song?
+        if let s = radio.tuned, let g = radio.song, !radio.songOf(s).isEmpty {
+            let p = Songs.parts(g.t)
+            cur = radio.songs.first { $0.s == s.id && $0.line == g.t && g.at.timeIntervalSince($0.t) < 3600 } ?? Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a)
+            if hit(cur!) { out += [Line(song: nil, day: "Now", now: false), Line(song: cur, day: "", now: true)] }
+        }
+        for x in radio.songs where x != cur && hit(x) { let d = Songs.day(x.t); if d != day { day = d; out.append(Line(song: nil, day: d, now: false)) }; out.append(Line(song: x, day: "", now: false)) }
+        return out
+    }
+    @ViewBuilder private func songs(_ b: Browse) -> some View {
+        let l = lines(b)
+        ForEach(l) { z in
+            if let x = z.song {
+                HStack(spacing: 12) { SongCover(id: x.c); RowText(title: x.b, sub: x.a + " · " + (radio.names[x.s] ?? x.n), on: z.now); Text(x.t.formatted(date: .omitted, time: .shortened)).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+                    .rowBox().tapHold({ radio.songMenu(x) }, hold: { radio.songMenu(x) })
+            } else { Sec(z.day) }
+        }
+        if l.isEmpty { Empty(b.term.isEmpty ? "No songs yet. Songs you hear are kept here, when the station says what’s playing." : "No matches.") }
+    }
+}
