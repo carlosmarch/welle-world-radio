@@ -2442,7 +2442,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null;
 const newsOpen=()=>!!newsFrom;
 /* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
-function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
+function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');else if(deckL)setLevel(0,true);if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
   const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
   if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
