@@ -1769,10 +1769,11 @@ const tops=f=>{const m=new Map(facetCounts(f,{}));return Object.keys(taste.t).fi
 /* For you: stations that share the tags you like, rarer ones counting for more (up to a point), leaving out what you've saved or already know. at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
 function forYou(){const n=new Map(),w=new Map(),mine=new Set(saved.map(z=>z.id));for(const s of stations)for(const t of s.tags||[])n.set(t,(n.get(t)||0)+1);
   for(const k in taste.t){const f=k.slice(0,k.indexOf('|'));if(!htSet.has(k))w.set(k,Math.sqrt(liked(k))*(f==='country'||f==='lang'?.6:1))}
-  const out=[];stations.forEach((s,i)=>{if(mine.has(s.id)||(taste.h[s.id]||0)>=5||s.name.length>60)return; // a name that long is stuffed with search words
+  const tagged=['genre','mood','era','topic'].some(f=>tops(f).length),out=[];stations.forEach((s,i)=>{if(mine.has(s.id)||(taste.h[s.id]||0)>=5||s.name.length>60)return; // a name that long is stuffed with search words
     let sum=0,lead='',lw=0;
     for(const t of s.tags||[]){const z=(w.get(kindOf(t)+'|'+t)||0)*Math.log(stations.length/Math.max(n.get(t),stations.length/60));sum+=z;if(z>lw){lw=z;lead=t}}
-    if(!lead)return;sum=sum/Math.sqrt(s.tags.length)+(w.get('country|'+s.country)||0)+Math.max(0,...(s.langs||[]).map(l=>w.get('lang|'+l)||0));out.push({s,lead,p:sum*(1-.5*i/stations.length)})}); // the list runs from the most played, so of two alike the better known comes first
+    const cw=w.get('country|'+s.country)||0,lg=Math.max(0,...(s.langs||[]).map(l=>w.get('lang|'+l)||0));if(!lead){if(tagged||!cw&&!lg)return;lead=cw>lg?'country':'lang'} // a place or a language alone counts only while there's no tag to go by
+    sum=sum/Math.sqrt(Math.max(1,(s.tags||[]).length))+cw+lg;out.push({s,lead,p:sum*(1-.5*i/stations.length)})}); // the list runs from the most played, so of two alike the better known comes first
   out.sort((a,b)=>b.p-a.p);const pickd=[],rest=[],c={};for(const o of out){if(pickd.length>=100)break;const lim=4*(1+Math.floor(pickd.length/14));if((c[o.lead]||0)<lim){c[o.lead]=(c[o.lead]||0)+1;pickd.push(o.s)}else rest.push(o.s)}
   return[...pickd,...rest].slice(0,100)}
 function forgetTaste(){const was=taste;track('taste_reset');sfx.unsave();unseeded=false;taste={t:{},h:{}};store.set('taste',taste);homeSig='';renderResults();toast('Suggestions start over',()=>{taste=was;store.set('taste',taste);homeSig='';renderResults()})}
@@ -1849,7 +1850,8 @@ function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&
   for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=b.dataset.k==='region'&&!pick.country}
   const ps=inList()?[]:FACETS.flatMap(([f])=>arr(pick[f]).map(v=>{const n=cardName({[f]:[v]}),b=el('button','pill pk');b.append(el('span',null,n),el('span','x','×'));b.setAttribute('aria-label','Remove '+n);b.onclick=()=>tapTag(f,v,'chip');return b}));
   if(ps.length){const o=clonePick(pick),y=selIndex(o)>=0,l=selLabel(o),sv=el('button','sbtn psv');sv.append(saveIco(y));sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${l} from My stations`:`Save ${l} to My stations`);sv.onclick=()=>{toggleSel(o);const n=hchips.querySelector('.psv');if(n&&selIndex(o)>=0){n.firstChild.classList.add('pop');burst(n)}};ps.push(sv)}
-  hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+  hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});if(ps.length&&tagTab==='all'){hchips.scrollLeft=0;return} // your picks in full, from the first
+  
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
 function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?'; // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
   const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
@@ -1857,16 +1859,16 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
   const secs=k=>{for(const f of k){const e=el('div','asec');e.dataset.f=f;hbody.append(e);fillSec(e)}};if(tagTab!=='all')secs([tagTab]);
   else{const by=Object.fromEntries(['genre','mood','era','topic','lang','country'].map(f=>[f,homeVals(f)])),tl=[],seen=new Set(),add=o=>{const k=cardKey(o);if(!seen.has(k)&&tl.length<6&&(o==='saved'||selCount(o))){seen.add(k);tl.push(o)}};
     if(listStations('saved').length)add('saved');for(const o of lately.slice(0,3))add(o);for(const z of sels.slice(0,2))add(z.pick);
-    seedTaste();const my={genre:tops('genre'),mood:tops('mood'),country:tops('country')};for(let i=0;i<3;i++)for(const f in my)if(my[f][i])add({[f]:[my[f][i]]}); // then what you like
+    seedTaste();const my=Object.fromEntries(['genre','mood','country','era','lang','topic'].map(f=>[f,tops(f)])),mine=Object.keys(my).flatMap(f=>my[f].slice(0,3).map(v=>[f,v])).sort((a,b)=>liked(b.join('|'))-liked(a.join('|')));for(const [f,v] of mine)add({[f]:[v]}); // then what you like, most first
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
-    youPool=my.genre.length||my.mood.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
+    youPool=mine.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
     const g0=arr(pick.genre)[0]||my.genre[Math.floor(Date.now()/864e5)%Math.min(3,my.genre.length)]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
     for(const k of ['popular','trending']){const lp=listPool(k).slice(0,14);shelfOf(k==='popular'?'Popular stations':'Trending stations',lp.map(s=>stCard(s,k)),k,()=>{stSeg=k;setTagTab('stations')})}
     if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
-    secs(['mood','genre','era','country','region','lang','topic']);addCounts()}
+    const fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1;secs(['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)));addCounts()} // the kinds you picked in onboarding come first
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
   hbody.classList.remove('in');if(!again){void hbody.offsetWidth;hbody.classList.add('in')}
   hbody.scrollTop=top;htopY();for(const s of hbody.querySelectorAll('.shelf'))if(side[s.dataset.shelf])s.scrollLeft=side[s.dataset.shelf];homeNow(true)}
@@ -2244,7 +2246,7 @@ async function loadStations(){
   useStations(sampleStations(),'Sample stations · generated sound');
 }
 /* ---------- onboarding: three quick taps, shown once before the tour. What you pick is saved to My stations as a filter and tuned ---------- */
-const OSTEPS=[{t:'What do you like to hear?',x:'Pick any. You can change it later.',fs:[['genre',11],['topic',3]],name:'sound'},
+const OSTEPS=[{t:'What do you like to hear?',x:'Pick any. Browse starts from these.',fs:[['genre',11],['topic',3]],name:'sound'},
   {t:'How should it feel?',x:'A mood, a decade, or neither.',fs:[['mood',8],['era',6]],name:'mood'},
   {t:'From where?',x:'A language, a country, or anywhere.',fs:[['lang',6],['country',8]],name:'where'}];
 const onb=$('onb'),obody=$('obody');let oI=-1,oPick={},oMore=null;
@@ -2281,10 +2283,10 @@ function oFoot(){const n=selCount(oPick),last=oI===OSTEPS.length-1,nx=$('onext')
   nx.textContent=oMore?'Done':last?(Object.keys(oPick).length?`Tune ${nst(n)}`:`Show all ${nst(n)}`):Object.keys(oPick).length?`Next · ${nst(n)}`:'Next';nx.disabled=!oMore&&n===0}
 function closeOnb(then){oI=-1;oMore=null;onb.classList.add('out');const ent=enterApp(); // the radio drops in as onboarding fades
   setTimeout(()=>{onb.hidden=true;onb.classList.remove('out');then&&then(ent?1100:0)},RM.matches?0:350)}
-function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();
+function endOnb(done){if(!onbOpen())return;const o=normPick(oPick),k=Object.keys(o).length,step=oI+1;sfx.click();if(k){likePick(o,12,1);taste.o=Object.keys(o);keepTaste();homeSig=''} // skipped halfway, what you picked still counts
   if(!done){track('onboarding_skip',{step});closeOnb(w=>setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},300+w));return}
   track('onboarding_complete',{filter:k?selLabel(o):'All stations',count:selCount(o)});
-  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});likePick(o,6);store.set('sels',sels)}tunePick(o,true);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
+  closeOnb(w=>{if(k){if(selIndex(o)<0){sels.unshift({pick:clonePick(o)});store.set('sels',sels)}tunePick(o,true);sfx.save();toast(`Saved ${selLabel(o)} to My stations`)}
     setTimeout(()=>{if(!store.get('toured',false))startTour('auto')},(k?900:300)+w)})}
 $('onext').onclick=()=>{if(oMore){sfx.click();oMore=null;oRender(-1);return}if(oI>=OSTEPS.length-1)endOnb(true);else{sfx.click();oStep(oI+1,1)}};
 $('oback').onclick=()=>{sfx.click();if(oMore){oMore=null;oRender(-1)}else if(oI>0)oStep(oI-1,-1)};
