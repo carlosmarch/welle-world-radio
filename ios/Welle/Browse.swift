@@ -2,7 +2,7 @@ import SwiftUI
 import CoreLocation
 
 /* browse: what there is to hear, on one page. your lists, the search and a shelf for each kind of tag. a tap turns the scale into that tag, worldwide.
-   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the needle from cover to cover */
+   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the orange disc from cover to cover */
 @MainActor @Observable final class Browse {
     enum Tab: String, Codable, CaseIterable {
         case all, mine, songs, stations, genre, mood, era, topic, lang, country, region
