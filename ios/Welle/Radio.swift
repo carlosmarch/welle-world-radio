@@ -55,7 +55,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     var stations: [Station] = []   // without the ones you hid
     var pts: [Pt] = []
     var land: LandMask?
-    var world = CoverWorld() { didSet { worldV += 1 } }
+    var world = CoverWorld() { didSet { worldV += 1; if tuned != nil { describe() } } }
     var worldV = 0                 // covers drawn from an older one are drawn again
     var offline = false            // no list and no network: the loader says so
     @ObservationIgnored var byId: [String: Station] = [:]
@@ -127,6 +127,9 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     var songs: [Song] = Store.get("songs", [Song]())
     var art: UIImage? // the cover in view, and its song
     var artT = ""
+    @ObservationIgnored private var lockArt: UIImage? // the station's cover, for the lock screen
+    @ObservationIgnored private var lockKey = ""
+    @ObservationIgnored private var lockTask: Task<Void, Never>?
     @ObservationIgnored var artA = ""
     @ObservationIgnored var artFor: String?
     @ObservationIgnored var artTask: Task<Void, Never>?
@@ -147,7 +150,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     var recent: [String] = Store.get("recent", [String]())
     var lately: [Pick] = Store.get("lately", [Pick]())
     var taste: Taste = Store.get("taste", Taste())
-    var theme: Theme = Store.get("theme", Theme.auto) { didSet { Store.set("theme", theme) } }
+    var theme: Theme = Store.get("theme", Theme.auto) { didSet { Store.set("theme", theme); if tuned != nil { describe() } } }
     @ObservationIgnored var htSet: Set<Tag> = []
     @ObservationIgnored var unseeded = false
     var ghosts: [Station] = []     // unchecked in my stations, kept in the list until you leave it
@@ -395,8 +398,25 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     func describe() {
         guard let s = tuned else { player.describe(title: nil); return }
         let g = songOf(s), tag = s.tags.indices.first { !htSet.contains(Tag(f: s.kinds[$0], v: s.tags[$0])) }.map { Txt.title(s.tags[$0]) }
-        let place = [s.place, s.country].filter { !$0.isEmpty }.joined(separator: ", ")
-        player.describe(title: g.isEmpty ? s.name : g, artist: g.isEmpty ? (place.isEmpty ? "Welle" : place) : s.name, album: tag ?? "Welle — world radio", art: !g.isEmpty && artT == g ? art : nil)
+        let land = Pick.land(s.country), full = [s.place, land].filter { !$0.isEmpty }.joined(separator: " · "), place = full.count > 32 && !land.isEmpty ? land : full // a long region would push the country off the line
+        let own = !g.isEmpty && artT == g ? art : nil
+        if own == nil { lockDraw(s) }
+        player.describe(title: g.isEmpty ? s.name : g, artist: g.isEmpty ? (place.isEmpty ? "Welle" : place) : s.name, album: tag ?? "Welle — world radio", art: own ?? lockArt)
+    }
+    /* without a song's cover it shows the station's own: the land around it. until that's drawn the last one stays, so stepping through stations never flashes the logo */
+    private func lockDraw(_ s: Station) {
+        guard land != nil else { return }
+        let dark = theme == .dark || theme == .auto && UIScreen.main.traitCollection.userInterfaceStyle == .dark, k = "\(s.id) \(worldV) \(dark)"
+        guard k != lockKey else { return }
+        lockKey = k; lockTask?.cancel()
+        let w = world
+        lockTask = Task {
+            try? await Task.sleep(for: .milliseconds(120)) // passing stations aren't worth a picture
+            guard !Task.isCancelled else { return }
+            let img = await Task.detached(priority: .userInitiated) { LockCover.image(Covers.draw(.spot(s), small: false, w), dark: dark) }.value
+            guard !Task.isCancelled else { return }
+            lockArt = img; describe()
+        }
     }
 
     /* ---------- the line under the name ---------- */
