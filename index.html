@@ -111,10 +111,11 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* the cover of the song playing, above the controls; it makes room as the filter's list comes up (--ds, 1 to 0) */
 .dart{--ds:1;flex:none;height:calc(var(--da,0px) * var(--ds));overflow:hidden;opacity:var(--ds);display:flex;justify-content:center;align-items:flex-start}
 .dart[hidden]{display:none}
-.dart img{display:block;margin-top:6px;height:calc(100% - 24px);aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--sunk);animation:artIn .34s cubic-bezier(.2,.8,.2,1)}
+.dart button{height:calc(100% - 24px);aspect-ratio:1;margin-top:6px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transition:transform .15s}.dart button:active{transform:scale(.97)}.dart button:focus-visible{outline-offset:-2px}
+.dart img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;background:var(--sunk);animation:artIn .34s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dart{transition:height .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 @keyframes artIn{from{opacity:0;transform:scale(.94)}}
-@media(prefers-reduced-motion:reduce){.dart img{animation:none}}
+@media(prefers-reduced-motion:reduce){.dart img{animation:none}.dart button{transition:none}.dart button:active{transform:none}}
 .dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
 .pbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--sunk);color:var(--ink)}
 .pbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -928,7 +929,8 @@ let song=null,songT=0,songId=null; // song: {id,t}, songId: the station being as
 const songMem=new Map(),SONGKEEP=180000; // the last song read from each station, {t,a,at}: stations refuse now and then, so a song outlives a missed read, and is there when you come back
 const songOf=s=>song&&s&&song.id===s.id&&on&&!paused?song.t:'';
 /* a search, not a match: stations send only text. brackets like [1sZV and slashes only get in its way */
-const songUrl=t=>'https://open.spotify.com/search/'+encodeURIComponent(t.replace(' – ',' ').replace(/\[[^\]]*\]?/g,' ').replace(/[/\\]/g,' ').replace(/\s+/g,' ').trim());
+const FIND={spotify:['Spotify','https://open.spotify.com/search/'],deezer:['Deezer','https://www.deezer.com/search/']};
+const songUrl=(t,k)=>FIND[k][1]+encodeURIComponent(t.replace(' – ',' ').replace(/\[[^\]]*\]?/g,' ').replace(/[/\\]/g,' ').replace(/\s+/g,' ').trim());
 /* its cover: the worker finds it on deezer and sends the picture's id, so this device never sends a title anywhere */
 const artUrl=(a,n)=>`https://cdn-images.dzcdn.net/images/cover/${a}/${n}x${n}-000000-80-0-0.jpg`;
 function artImg(a,n,bad){const i=new Image();i.referrerPolicy='no-referrer';i.decoding='async';i.draggable=false;i.alt='';i.onerror=bad;i.src=artUrl(a,n);return i}
@@ -1128,18 +1130,22 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
-let artA='',artFor=null,artOk=false; // the cover above the controls: which, whose station, and whether it has loaded
+let artA='',artFor=null,artOk=false,artT=''; // the cover above the controls: which, whose station, whether it has loaded, and its song
 const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(178,innerHeight*.2))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
 /* the sheet's mini player shows only while something plays; paused from it, it stays until the sheet closes, so play is still under the finger */
 let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true;else if(!s||$('sheet').getAttribute('aria-hidden')!=='false')miniOn=false;
   $('mini').hidden=!miniOn;$('sheet').classList.toggle('hasmini',miniOn);if(miniOn){$('mtitle').textContent=s.name;$('mmeta').textContent=songOf(s)||sub(s)}songsNow()}
 function syncDeck(){markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
-function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(a===artA){artFor=s&&s.id;return}
+function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
   artA=a;artFor=s&&s.id;const box=$('dart');if(!a){artOk=false;box.hidden=true;box.textContent='';artRoom();return}
-  const i=artImg(a,500,()=>{if(artA===a){artOk=false;box.hidden=true;box.textContent='';artRoom()}});i.onload=()=>{if(artA!==a)return;box.replaceChildren(i);box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
+  const i=artImg(a,500,()=>{if(artA===a){artOk=false;box.hidden=true;box.textContent='';artRoom()}});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu);box.replaceChildren(b);artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
+function artName(){const b=$('dart').firstChild;if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
+/* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
+function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT);track('menu_open',{menu:'cover',...stP(s)});
+  showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');$('dart').style.setProperty('--ds',Math.max(0,1-Math.max(0,deckH-dc)/90));device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
+function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const ar=Math.max(0,1-Math.max(0,deckH-dc)/90);$('dart').style.setProperty('--ds',ar);$('dart').inert=!ar;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
 /* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
 function deckStops(){const dc=deckC();if(!scope||dlist.hidden)return [0,dc];const c=document.querySelector('.ctl'),full=Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.max(Math.min(380,innerHeight*.48),dc+60);
   return mid<full-80?[0,dc,mid,full]:[0,dc,full]}
@@ -1581,7 +1587,7 @@ function vSongs(term){songSig=songNowKey();const words=term?term.split(/\s+/):[]
   for(const x of songs){if(x===cur||!hit(x))continue;const d=SDAY(x.t);if(d!==day){day=d;sec(d)}results.append(songRow(x));n++}
   if(!n)results.append(el('div','empty',term?'No matches.':'No songs yet. Songs you hear are kept here, when the station says what’s playing.'))}
 function songMenu(x){const t=x.a+' – '+x.b,p={station_id:x.s},st=byId.get(x.s),here=tuned&&tuned.id===x.s&&on&&!paused;track('menu_open',{menu:'song',...p});
-  showMenu(x.b,[x.a,songSt(x),STIME(x.t)].join(' · '),[songLink(t,st?stP(st):p),
+  showMenu(x.b,[x.a,songSt(x),STIME(x.t)].join(' · '),[...songLinks(t,st?stP(st):p),
     ...(here||hidden.some(h=>h.id===x.s)?[]:[['Tune '+songSt(x),()=>{closeMenu();tuneSong(x)},'','tune']]),
     ['Copy song',()=>{closeMenu();copySongs([x],'Song copied')},'','copy'],
     ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const i=songs.indexOf(x);if(i<0)return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>y!==x));
@@ -1628,6 +1634,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   songs:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
   copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>',
+  deezer:'<path class="pf" transform="translate(1.5 1.5) scale(.875)" d="M.693 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807C.312 4.41 0 5.666 0 7.217s.312 2.808.693 2.808ZM21.038 1.56c-.364 0-.684.805-.91 2.096C19.765 1.446 19.184 0 18.526 0c-.78 0-1.464 2.036-1.784 5-.312-2.158-.788-3.536-1.325-3.536-.745 0-1.386 2.704-1.62 6.472-.442-1.932-1.083-3.145-1.793-3.145s-1.35 1.213-1.793 3.145c-.242-3.76-.874-6.463-1.628-6.463-.537 0-1.013 1.378-1.325 3.535C6.938 2.036 6.262 0 5.474 0c-.658 0-1.247 1.447-1.602 3.665-.217-1.291-.546-2.105-.91-2.105-.675 0-1.221 2.807-1.221 6.272 0 3.466.546 6.273 1.221 6.273.277 0 .537-.476.736-1.273.32 2.928.996 4.938 1.776 4.938.606 0 1.143-1.204 1.507-3.11.251 3.622.875 6.195 1.602 6.195.46 0 .875-1.023 1.187-2.677C10.142 21.6 11 24 12.004 24c1.005 0 1.863-2.4 2.235-5.822.312 1.654.727 2.677 1.186 2.677.728 0 1.352-2.573 1.603-6.195.364 1.906.9 3.11 1.507 3.11.78 0 1.455-2.01 1.775-4.938.208.797.46 1.273.737 1.273.675 0 1.22-2.807 1.22-6.273-.008-3.457-.553-6.272-1.23-6.272ZM23.307 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807-.381 0-.693 1.256-.693 2.807s.312 2.808.693 2.808Z"/>',
   spotify:'<path class="pf" transform="translate(1.5 1.5) scale(.875)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>',
   mine:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
   sync:'<path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>',
@@ -1982,13 +1989,13 @@ function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.
   menu.textContent='';const head=el('div','mhead');head.append(el('b',null,title),el('small',null,sub||''));menu.append(head);
   for(const it of items||[]){if(it.nodeType){menu.append(it);continue}const [label,fn,cls,sv]=it,b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)}
   menu.classList.add('show');menuBg.classList.add('show');menu.setAttribute('aria-hidden','false')}
-/* a real link, so a phone hands it to the Spotify app */
-function songLink(t,p){const a=el('a','mitem','Find song on Spotify');a.href=songUrl(t);a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor('spotify'));a.append(chev('out'));a.onclick=()=>{track('song_find',{...p,service:'spotify'});closeMenu()};return a}
+/* real links, so a phone hands them to the Spotify or Deezer app */
+const songLinks=(t,p)=>Object.keys(FIND).map(k=>{const a=el('a','mitem','Find song on '+FIND[k][0]);a.href=songUrl(t,k);a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor(k));a.append(chev('out'));a.onclick=()=>{track('song_find',{...p,service:k});closeMenu()};return a});
 function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP(s)});try{getSelection().removeAllRanges()}catch(e){}const mine=saved.some(z=>z.id===s.id);
   const sg=songOf(s);showMenu(s.name,sg||[s.state&&s.state!==s.country?s.state:'',s.country,s.approx?'approximate place':''].filter(Boolean).join(' · '));
   const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave(s)},'',mine);
-  if(sg)menu.append(songLink(sg,stP(s)));
+  if(sg)menu.append(...songLinks(sg,stP(s)));
   if(s===tuned&&(sg||songs.length))item('Songs heard',()=>{closeMenu();openSongs()},'','songs');
   item('Share',()=>{closeMenu();share(s,s===tuned?tunedPick():null)},'','share');
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
