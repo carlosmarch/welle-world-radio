@@ -126,19 +126,21 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .pbtn svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pbtn.main{width:60px;height:60px;background:var(--ink);color:var(--bg)}
 .pbtn.main svg{width:26px;height:26px;stroke:none}
-.pbtn.lock{position:absolute;right:0;top:6px}
-.pbtn.rand{position:absolute;left:0;top:6px}
-.pbtn.lock svg,.pbtn.rand svg{fill:none}
+/* one spot on the left: Lock on the map, Random in Browse, where there's no scale to lock */
+.pbtn:is(.lock,.rand){position:absolute;left:0;top:6px}.pbtn.list{position:absolute;right:0;top:6px}
+.device:not(.slim) .rand{display:none}
+.pbtn:is(.lock,.rand,.list) svg{fill:none}
+.pbtn.list[aria-expanded=true]{background:var(--land)}.pbtn.list[aria-expanded=true] .cap{color:var(--ink)} /* open is ink on grey: orange stays with the lock */
 .pbtn.lock .lc,.pbtn.lock[aria-pressed=true] .un{display:none}
 /* needle off what's playing: a small play badge on the lock says it will tune */
 .pbtn.lock .tn{position:absolute;right:-3px;top:-3px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 2px var(--body);transform:scale(0);transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
 .pbtn.lock .tn svg{width:11px;height:11px;fill:currentColor;stroke:none;margin-left:1px}
 .pbtn.lock.tuning .tn{transform:scale(1)}.pbtn.lock[aria-pressed=true] .lc{display:block}
 .pbtn.lock[aria-pressed=true]{background:var(--or);color:#fff}
-/* captions under the two buttons whose icons don't say it all */
+/* captions under the buttons whose icons don't say it all */
 .pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
 .pbtn.lock[aria-pressed=true] .cap{color:var(--or)}
-/* tuned to a filter, the deck has one more stop: its stations in scale order above the controls, up to the header. tap one and the list stays */
+/* the deck's last stop: the scale's stations as a list above the controls, up to the header. tap one and the list stays */
 .dlist{flex:1 1 0;min-height:0;width:100%;max-width:960px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
   -webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent)}
 .dlist[hidden]{display:none}
@@ -578,6 +580,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
       <button class="pbtn main" id="playBtn" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
       <button class="pbtn" id="next" aria-label="Next station" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></button>
       <button class="pbtn lock" id="lockBtn" aria-pressed="false" aria-label="Lock the station: browse the scale without changing what plays" title="Lock the station (L)"><span class="cap" aria-hidden="true">Lock</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lc" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="un" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span class="tn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></button>
+      <button class="pbtn list" id="listBtn" aria-expanded="false" aria-controls="dlist" aria-label="Stations on the scale" title="Stations on the scale"><span class="cap" aria-hidden="true">List</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
     </div>
   </div></div>
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
@@ -1128,12 +1131,12 @@ function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT)
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;ds.setProperty('--lp',lp);$('sart').inert=lp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
-/* where the deck rests: closed, the player (the cover and the controls), and with something tuned its list, up to the header */
-function deckStops(){const dc=deckC();if(!scope||dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
+function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;ds.setProperty('--lp',lp);$('sart').inert=lp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
+/* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
+function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?l>1?'list':'controls':'closed'})}
-  deckL=l;deckOpen=open;placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
+  deckL=l;deckOpen=open;$('listBtn').setAttribute('aria-expanded',l>1?'true':'false');placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
 {let g=null;
   dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);deckDrag=true;g={y:e.clientY,h:deckH,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
@@ -1148,12 +1151,21 @@ function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,
   dgrip.addEventListener('click',e=>{if(e.detail===0)tapGrip()})} // keyboard
 function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
 addEventListener('resize',()=>placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false));
-/* tuned to a filter, the deck lists what's in it, in scale order. a tap tunes like next/previous do, and the deck and the filter stay put */
+/* the deck lists what's on the scale, in its order: all of what's tuned, or with nothing tuned the stations around the needle. a tap tunes like next/previous do, and the deck and the filter stay put */
 let dlKey='',dlNow=null;
-function deckList(){const show=!!scope,k=show?[scope.key,mode,list.length,list[0]&&list[0].id,list[list.length-1]&&list[list.length-1].id,saved.length,Object.keys(names).length].join('|'):'';
-  dlist.hidden=!show;if(!show&&deckL>1)setLevel(1,true);if(k===dlKey)return;dlKey=k;dlNow=null;
-  dlist.replaceChildren(...(show?list.map(s=>{const b=row(s,()=>deckPick(s),()=>{track('deck_list_hold',stP(s));stationHold(s)});b._s=s;return b}):[]));dlist.scrollTop=0;markDeckList(true)}
-function markDeckList(reveal){if(!dlist||dlist.hidden)return;const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
+const dlRow=s=>{const b=row(s,()=>deckPick(s),()=>{track('deck_list_hold',stP(s));stationHold(s)});b._s=s;return b};
+function deckList(){dlist.hidden=!list.length;if(!list.length){if(deckL>1)setLevel(1,true);return}
+  if(!scope){dlKey='';markDeckList();return}
+  const k=[scope.key,mode,list.length,list[0].id,list[list.length-1].id,saved.length,Object.keys(names).length].join('|');if(k===dlKey)return;dlKey=k;dlNow=dlNear=null;
+  dlist.replaceChildren(...list.map(dlRow));dlist.scrollTop=0;markDeckList(true)}
+/* nothing tuned: the stations around what's playing, NEAR each way. the scale changes as the map moves, but the rows hold still until what's playing leaves them or gets near their end, and then its row keeps its place */
+let dlNear=null,dlSig='';const NEAR=50;
+function nearList(){const t=tuned,g=[saved.length,Object.keys(names).length,stations.length].join('|'),i=t?list.indexOf(t):-1;
+  if(dlNear&&g===dlSig){const n=t?dlNear.indexOf(t):0,m=dlNear.length-1-n;if(!t||n>=0&&(i<0||(n>=8||i<=n)&&(m>=8||list.length-1-i<=m)))return false}
+  const c=i>=0?i:idxAt(pos),a=Math.max(0,c-NEAR),v=list.slice(a,c+NEAR+1),old=t&&dlNear?[...dlist.children].find(b=>b._s===t):null,y=old?old.offsetTop-dlist.scrollTop:null;
+  if(t&&i<0)v.splice(c-a,0,t); // what's playing can be off the scale
+  dlNear=v;dlSig=g;dlNow=null;dlist.replaceChildren(...v.map(dlRow));const b=old&&[...dlist.children].find(b=>b._s===t);if(b)dlist.scrollTop=b.offsetTop-y;return true}
+function markDeckList(reveal){if(!dlist||dlist.hidden)return;if(!scope){if(deckH<=deckC())return;if(nearList())reveal=true}const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
   if(cur&&(reveal||moved)&&deckOpen&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
     if(top<dlist.scrollTop||top+cur.offsetHeight>dlist.scrollTop+h)dlist.scrollTop=top-(h-cur.offsetHeight)/2}}
@@ -1174,7 +1186,7 @@ function hintDeck(force){if(deckOpen||mode==='tags'||!force&&store.get('deckSeen
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
 $('saveBtn').onclick=()=>{powerUp();toggleSave()};$('msave').onclick=()=>{powerUp();toggleSave(tuned,'mini')};
-$('randBtn').onclick=()=>{sfx.click();surprise()};
+$('randBtn').onclick=()=>{sfx.click();surprise()};$('listBtn').onclick=()=>setLevel(deckL>1?1:2);
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));via='lock_tune';powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 /* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
 function setLock(v){if(v===locked||v&&mode==='tags')return;
@@ -2304,7 +2316,7 @@ const TOUR=[
   {el:()=>win,nudge:'map',t:'Or drag the map',x:'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
   {el:()=>$('views'),t:'Map or Browse',x:'Swap the map for a page to <b>browse</b>: search, My stations and tags. Tap Rock, then Germany, to hear rock from Germany.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
-  {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
+  {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, the <b>list</b> of stations, and Lock to browse without changing what plays.'}];
 /* steps 1 and 2 show the move: the scale, then the map, sways a little one way and the other and settles back on the station it started from */
 function tourNudge(kind){const tok=++nudgeTok;clearTimeout(nudgeT);if(mapNudge){mapNudge=false;sel.interrupt('nudge')}
   const wait=(f,ms)=>{nudgeT=setTimeout(()=>{if(tok===nudgeTok)f()},ms)};
