@@ -1762,7 +1762,7 @@ let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length)
 const hbody=$('hbody'),hchips=$('hchips'),homeVals=(f,o={},m=1)=>facetCounts(f,o).filter(([v,c])=>c>m&&!GENERIC.has(v));
 const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
 /* covers. each kind of tag has its own way of filling the grille: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
-   a decade its numerals, a language a letter of its own, a topic a small picture, a country its own map with its stations lit.
+   a decade its numerals, a language a letter of its own, a topic a pattern of its own, a country its own map with its stations lit.
    a pattern gets the dot's place (u, v from -1 to 1; i, j of n), a pace k and the tag's own number p. waves stay four dots long or more, or the grille turns them into noise */
 const saw=t=>Math.abs((t%1+1)%1*2-1),hump=(d,w)=>Math.exp(-d*d/w/w);
 const FIELD={rings:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.9,v-(.5-hseed(p+'y'))*.9)*k*2.2),
@@ -1785,35 +1785,35 @@ const FIELD={rings:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.9,v-(.5-hseed(
   glow:(u,v,k,p)=>Math.max(hump(Math.hypot(u-(p-.5)*.7,v-.25+hseed(p+'g')*.5),.62),.7*hump(Math.hypot(u+(p-.5)*1.7,v+.75),.3)),
   ball:(u,v,k,p)=>{const r=Math.hypot(u,v)/.94;if(r>1)return 0;const z=Math.sqrt(1-r*r),l=Math.max(0,.62*z+(p>.5?.5:-.5)*u-.55*v);return .3+.7*Math.min(1,l*1.3)*(Math.cos(Math.atan2(u,z)*7)*Math.cos(Math.asin(v/.94)*7)>-.1?1:.45)},
   disc:(u,v,k,p)=>{const r=Math.hypot(u,v);return r>.97||r<.1?0:r<.36?.95:r<.5?0:.74+.24*Math.cos(Math.atan2(v,u)*2-p*6)}};
-/* pictures, filled into the grille from a 100 by 100 path */
-const disk=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`,PIC={
-  news:'M10 12h80v18h-80zM10 40h36v48h-36zM56 40h34v9h-34zM56 59h34v9h-34zM56 78h24v9h-24z',
-  talk:'M18 14h64a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10h-32l-22 20v-20h-10a10 10 0 0 1-10-10v-36a10 10 0 0 1 10-10zM22 34v12h12v-12zM44 34v12h12v-12zM66 34v12h12v-12z',
-  quote:'M10 22h34v34l-14 24h-14l8-24h-14zM56 22h34v34l-14 24h-14l8-24h-14z',
-  sport:disk(50,50,43)+'M18 21a46 46 0 0 1 0 58l6 5a54 54 0 0 0 0-68zM82 21a46 46 0 0 0 0 58l-6 5a54 54 0 0 1 0-68z',
-  kids:'M32 8h36v36h-36zM10 54h36v36h-36zM54 54h36v36h-36z',
-  smile:disk(50,50,42)+'M30 30h10v14h-10zM60 30h10v14h-10zM24 56h52a26 24 0 0 1-52 0z',
-  arch:'M12 90v-42a38 38 0 0 1 76 0v42zM30 90h14v-50a20 20 0 0 0-14 14zM56 90h14v-36a20 20 0 0 0-14-14z',
-  moon:'M62 10a42 42 0 1 0 28 62a34 34 0 1 1-28-62zM72 32h12v12h-12z',
-  culture:'M50 8l42 22v8h-84v-8zM16 46h12v30h-12zM44 46h12v30h-12zM72 46h12v30h-12zM8 82h84v10h-84z',
-  people:disk(30,32,14)+disk(70,32,14)+'M8 84v-12a22 20 0 0 1 38-14v26zM54 84v-26a22 20 0 0 1 38 14v12z',
-  mast:'M45 44h10l12 48h-12l-5-22l-5 22h-12zM42 28h16v12h-16zM24 10l8 7a28 28 0 0 0 0 34l-8 7a40 40 0 0 1 0-48zM76 10l-8 7a28 28 0 0 1 0 34l8 7a40 40 0 0 0 0-48z',
-  cap:'M50 16l44 20l-44 20l-44-20zM24 54l26 12l26-12v18c-12 14-40 14-52 0zM84 46h7v32h-7z',
-  info:disk(50,18,11)+'M32 38h28v42h12v10h-44v-10h14v-32h-10z',
-  weather:'M26 58a18 18 0 0 1 0-36a26 26 0 0 1 48-2a19 19 0 0 1 2 38zM26 68h9l-6 22h-9zM48 68h9l-6 22h-9zM70 68h9l-6 22h-9z',
-  road:'M28 8h10l-16 84h-16zM62 8h10l22 84h-16zM46 8h8v16h-8zM45 36h10v20h-10zM44 68h12v24h-12z',
-  vote:'M8 38h18v26h-18zM32 36l34-22v74l-34-22zM74 34a18 18 0 0 1 0 34zM12 70h14v20h-14z',
-  pin:'M50 6a32 32 0 0 1 32 32c0 22-22 36-32 56c-10-20-32-34-32-56a32 32 0 0 1 32-32z'+disk(50,38,12),
-  heart:'M50 88l-36-36a22 22 0 0 1 36-28a22 22 0 0 1 36 28z',
-  tree:'M50 4l20 26h-10l18 24h-12l20 26h-30v14h-12v-14h-30l20-26h-12l18-24h-10z'};
-const TPIC={news:'news',talk:'talk',sports:'sport',sport:'sport',kids:'kids',children:'kids',comedy:'smile',religious:'arch',christian:'arch',gospel:'arch',islam:'moon',culture:'culture','public radio':'mast',community:'people','community radio':'people',college:'cap',university:'cap',education:'cap',information:'info',weather:'weather',traffic:'road',politics:'vote','spoken word':'quote','local news':'pin'};
+/* topics are patterns too, never little pictures: each takes the shape of the thing rather than drawing it. news runs from headline to small print, talk is two voices taking turns */
+Object.assign(FIELD,{
+  print:(u,v,k,p,i,j,n)=>{const b=n>12?[4,1,3,1,2,1,1,1,1,1,1]:[3,1,2,1,1,1,1,1];let y=0,x=0;while(x<b.length-1&&j>=y+b[x])y+=b[x++];return x%2?0:i<n*(x?.62+.38*hseed(p+'p'+x):1)?.95:0},
+  turns:(u,v,k,p,i,j,n)=>{const b=j/3|0,l=n*(.35+.3*hseed(p+'t'+b));return j%3>1?0:(b%2?i>=n-l:i<l)?.95:0},
+  voice:(u,v,k,p,i)=>i%2?0:Math.abs(v)<.12+.8*Math.abs(Math.sin(u*2.1+p*6))*(.45+.55*hseed(p+'v'+i))?.95:0,
+  lanes:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(Math.max(0,Math.abs(u+(p-.5)*.5)-.45),v)*13),
+  blocks:(u,v,k,p,i,j,n)=>i<1||j<1||i>n-2||j>n-2?0:hseed(p+'k'+((i-1)/3|0)+','+((j-1)/3|0))**1.2,
+  slip:(u,v,k,p,i,j,n)=>{const c=u>(p-.5)*.6;return(j+(c?2:0))%4<2?.95:0},
+  arches:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u,Math.min(0,v-.1))*12.5),
+  star:(u,v,k,p)=>{const x=Math.abs(u),y=Math.abs(v);return .5+.5*Math.cos(Math.min(Math.max(x,y),(x+y)/1.414)*(p>.5?13:11.5))},
+  fade:(u,v,k,p,i)=>i%3>1?0:.95-.75*(p>.5?1-u:1+u)/2,
+  sends:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.8,v-1.05)*10-1),
+  spot:(u,v,k,p)=>{const d=Math.hypot(u-(p-.5)*.6,v-(hseed(p+'y')-.5)*.6);return Math.max(hump(d,.24),.9*hump(d-.68,.13))},
+  meet:(u,v,k,p)=>{const a=Math.hypot(u+.33,v+(p-.5)*.5)<.62,b=Math.hypot(u-.33,v-(p-.5)*.5)<.62;return a&&b?1:a||b?.52:0},
+  stairs:(u,v,k,p,i,j,n)=>{const w=n>12?3:2;return(n-1-j)/w<<0<=((p>.5?i:n-1-i)/w|0)-1?.95:0},
+  code:(u,v,k,p,i,j)=>i%3>1||j%3>1?0:hseed(p+'d'+(i/3|0)+','+(j/3|0))>.48?.95:.2,
+  isobar:(u,v,k,p)=>.5+.5*Math.cos((Math.hypot(u+.7,v*1.2-.3)+.45*Math.sin(u*2+p*6)+.4*Math.cos(v*2.4+p*4))*8),
+  flow:(u,v,k,p,i,j,n)=>{if(j%2)return 0;const l=n*.6,d=(j>>1)%2,x=((d?i:n-i)+hseed(p+'f'+j)*n)%l/l;return x<.12?0:x**1.4},
+  house:(u,v,k,p)=>{const y=v-.75,d=Math.hypot(u,y);return y>.06||d<.42||d>1.7?0:.5+.5*Math.cos(d*15.7+(p>.5?0:3.14))},
+  braid:(u,v,k,p)=>{const y=.5*Math.sin(u*k*.8+p*6);return Math.max(hump(v-y,.17),hump(v+y,.17))},
+  snow:(u,v,k,p,i,j)=>(i+j)%2?0:hseed(p+'z'+i+','+j)**2.6});
+const TFIELD={news:'print',talk:'turns',sports:'lanes',sport:'lanes',kids:'blocks',children:'blocks',comedy:'slip',religious:'arches',christian:'arches',gospel:'arches',islam:'star',culture:'fade','public radio':'sends',community:'meet','community radio':'meet',college:'stairs',university:'stairs',education:'stairs',information:'code',weather:'isobar',traffic:'flow',politics:'house','spoken word':'voice','local news':'spot'};
 /* a genre's family, by the words in its name; the first line that fits wins, so what says most about the sound comes first */
-const GFAM=[['moon','islam\\w*|quran|coran|adhan|awwab|muslim|nasheed'],['tree','christmas|xmas|navidad|weihnacht|noel'],['news','news|notici\\w*|nachrichten|actualidad'],['sport','sports?|deportes?|futbol|football|soccer'],['talk','talk|podcasts?|hablada'],['cap','college|campus|universi\\w*'],
-  ['heart','balad\\w*|ballads?|romantic\\w*|love songs?'],['bars','drum and bass|drum n bass|dnb|jungle|dubstep|breakbeat|breaks|hip hop|hiphop|rap|trap|urban\\w*|grime'],['zig','\\w*metal|punk|hardcore|grunge|hardstyle|emo'],['notes','jazz\\w*|swing|bossa|bossanova|big band|bebop'],['bend','blues'],['hatch','indie|altern\\w*'],['slant','rock\\w*'],
+const GFAM=[['star','islam\\w*|quran|coran|adhan|awwab|muslim|nasheed'],['snow','christmas|xmas|navidad|weihnacht|noel'],['print','news|notici\\w*|nachrichten|actualidad'],['lanes','sports?|deportes?|futbol|football|soccer'],['turns','talk|podcasts?|hablada'],['stairs','college|campus|universi\\w*'],
+  ['braid','balad\\w*|ballads?|romantic\\w*|love songs?'],['bars','drum and bass|drum n bass|dnb|jungle|dubstep|breakbeat|breaks|hip hop|hiphop|rap|trap|urban\\w*|grime'],['zig','\\w*metal|punk|hardcore|grunge|hardstyle|emo'],['notes','jazz\\w*|swing|bossa|bossanova|big band|bebop'],['bend','blues'],['hatch','indie|altern\\w*'],['slant','rock\\w*'],
   ['offbeat','reggae|reggaeton|dub|ska|dancehall|dembow'],['ball','disco'],['swirl','trance|psy\\w*|goa|soul|funk\\w*|motown|rnb|r b|rhythm and blues'],['step','electro|electronic\\w*|synth\\w*|idm|experimental|new wave|industrial'],['beat','\\w*house|techno|\\w*dance|edm|club|dj|minimal'],
   ['glow','ambient|chill\\w*|lounge|downtempo|new age|relax\\w*|easy|smooth|meditat\\w*|nature'],['staff','classical|klassi\\w*|clasica|classique|opera|symphon\\w*|orchestr\\w*|baroque|piano|instrumental'],['pluck','folk|country|bluegrass|americana|acoustic|celtic|singer'],
   ['sway','salsa|latin\\w*|cumbia|banda|gruper\\w*|bachata|merengue|samba|sertanejo|tropical|norten\\w*|rancher\\w*|mexican\\w*|mpb|forro|tango|flamenco|afro\\w*|vallenato'],['weave','world|schlager|manele|popular\\w*|ethnic|bollywood|balkan|traditional|folclor\\w*|mundo'],
-  ['disc','oldies|classics?|clasicos?|retro|vinyl|gold|nostalg\\w*|old time|recuerdo'],['climb','\\w*hits?|top|charts?|exitos|contemporary|chr'],['rings','\\w*pop'],['mast','local|public|community|regional|city|ciudad']].map(([k,w])=>[k,new RegExp(' (?:'+w+') ')]);
+  ['disc','oldies|classics?|clasicos?|retro|vinyl|gold|nostalg\\w*|old time|recuerdo'],['climb','\\w*hits?|top|charts?|exitos|contemporary|chr'],['rings','\\w*pop'],['sends','local|public|community|regional|city|ciudad']].map(([k,w])=>[k,new RegExp(' (?:'+w+') ')]);
 const gfam=new Map(),famOf=v=>{let k=gfam.get(v);if(!k){const t=flat(v),p=hseed('genre'+v);k=(GFAM.find(([,x])=>x.test(t))||[['rings','weave','slant','swirl','staff','hatch','beat','sway'][p*8|0]])[0];gfam.set(v,k)}return k};
 const MSPEED={sleep:1.3,meditation:1.6,calm:2,relax:2.2,relaxing:2.2,chill:2.8,chillout:2.6,'chill out':2.6,smooth:3,'easy listening':3,mellow:2.4,romantic:3.4,love:3.8,focus:5,study:4.6,'feel good':6,happy:6.5,energy:9,workout:10,party:8};
 const GLYPH={spanish:'ñ',german:'ß',french:'ç',english:'th',portuguese:'ã',italian:'è',russian:'Я',arabic:'ع',japanese:'あ',chinese:'中',mandarin:'中',korean:'한',hindi:'अ',greek:'Ω',turkish:'ğ',polish:'ł',czech:'ř',romanian:'ț',hungarian:'ő',swedish:'å',danish:'ø',norwegian:'ø',dutch:'ij',finnish:'ä',ukrainian:'ї',hebrew:'א',thai:'ก',catalan:'l·l',basque:'tx',tamil:'அ',persian:'پ',urdu:'ے',bulgarian:'Ж',serbian:'Ђ',croatian:'đ',slovak:'ľ',slovenian:'š',vietnamese:'ơ',icelandic:'þ',estonian:'õ',latvian:'ā',lithuanian:'ė',macedonian:'ѓ'};
@@ -1825,7 +1825,6 @@ const gridOf=(w,q,n)=>{const d=glyphX.getImageData(0,0,w,w).data,g=new Float32Ar
 function glyphGrid(t,n){const q=6,w=n*q;glyphC.width=glyphC.height=w;glyphX.textAlign='center';glyphX.textBaseline='alphabetic';let fs=w*.8;const set=()=>{glyphX.font=`600 ${fs}px "Inter Tight",Helvetica,Arial,sans-serif`;return glyphX.measureText(t)};
   let m=set();fs*=Math.min(1.5,w*.84/Math.max(1,m.width),w*.72/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));m=set();
   glyphX.fillText(t,w/2,w/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);return gridOf(w,q,n)}
-function picGrid(k,n){const q=6,w=n*q;glyphC.width=glyphC.height=w;glyphX.setTransform(w/100,0,0,w/100,0,0);glyphX.fill(new Path2D(PIC[k]),'evenodd');return gridOf(w,q,n)}
 let inLand=new Map(),inLandN=0;function landOf(c){if(inLandN!==stations.length){inLandN=stations.length;inLand=new Map();for(const s of stations){const a=inLand.get(s.country);if(a)a.push(s);else inLand.set(s.country,[s])}}return inLand.get(c)||[]}
 function placeGrid(c,n,f,g0){const st=f==='region'?stations.filter(s=>s.state===c):landOf(c);if(!st.length)return()=>0;const mid=a=>a[a.length>>1],rx=mid(st.map(s=>s.x).sort((a,b)=>a-b)),xs=st.map(s=>s.x+nearOff(s.x,rx)).sort((a,b)=>a-b),ys=st.map(s=>s.y).sort((a,b)=>a-b),lo=xs.length*.04|0,hi=xs.length-1-lo;
   const cx=(xs[lo]+xs[hi])/2,cy=(ys[lo]+ys[hi])/2,w=Math.max(16,(xs[hi]-xs[lo])*1.3,(ys[hi]-ys[lo])*1.3),q=w/n,x0=cx-w/2,y0=cy-w/2,g=new Float32Array(n*n); // the box most of its stations fit in, so one far island doesn't shrink the rest
@@ -1835,18 +1834,18 @@ function placeGrid(c,n,f,g0){const st=f==='region'?stations.filter(s=>s.state===
 /* a station's cover: where it is, the land around it with one big dot in the middle */
 function spotGrid(s,n){const q=56/n,m=n>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-m);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-m)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
-const patOf=(f,v,n,small)=>{const kind=f==='saved'?'bars':f==='mood'?'wave':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
-function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||spot,pic=f==='topic'?TPIC[v]||'talk':f==='genre'&&PIC[famOf(v)]?famOf(v):v==='oldies'?'':null,fine=land||pic||f==='era'&&pic==null||f==='lang',n=fine?(small?15:land?23:21):small?11:17,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
+const patOf=(f,v,n,small)=>{const kind=f==='saved'?'bars':f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
+function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?15:land?23:21):small?11:17,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
   if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,w)} // otherwise the surface under it shows, a shade darker on a tile
-  const g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):pic?picGrid(pic,n):f==='lang'?glyphGrid(glyphOf(v),n):f==='era'&&pic==null?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):f==='era'?(i,j)=>FIELD.disc(i/(n-1)*2-1,j/(n-1)*2-1,4,.3):patOf(f,v,n,small);
+  const g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small);
   const ground=under&&patOf('genre',under,n,small),pad=w*.07,q=(w-pad*2)/n,base=fine?.15:.1;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
     if(ground&&(quiet||r<.3)){quiet=true;r=.15+(flip?.55:.8)*ground(i,j)}
     x.fillStyle=quiet?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;c.width=c.height=w;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
-  const gi=vs.findIndex(([f,v])=>f==='genre'&&!PIC[famOf(v)]);if(vs.length===2&&gi>=0&&vs[1-gi][0]!=='genre'){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
-  const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up
+  const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
+  const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
 /* only covers near the screen hold a picture; the rest give theirs back */
 const coverIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target.firstChild;c._in=e.isIntersecting;if(c._in)paintCover(c);else c.width=c.height=0}},{root:$('tags'),rootMargin:'200px'});
 function paintCovers(){if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
@@ -2452,10 +2451,11 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.1.2','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
+  ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
+  ['2.1.2','2026-12-28','Quieter topics','Covers of topics, each a pattern of dots',[],['Topics have patterns for covers, like genres, in place of small pictures']],
   ['2.1.1','2026-12-28','Straight to Browse',0,[],['The clip in What’s new shows the new covers'],['Open Browse closes the player’s list, so the page is in view']],
   ['2.1.0','2026-12-28','Every release in one place',0,['What’s new lists every version of Welle, with pictures']],
-  ['2.0.1','2026-12-28','Clearer covers','Covers of topics, each with a small picture of its own',[],['Covers say what they are: a pattern for each family of genres, a small picture for each topic','A genre mixed with a country shows that country in the genre’s pattern']],
+  ['2.0.1','2026-12-28','Clearer covers','Covers of genres, each with the pattern of its family',[],['Covers say what they are: a pattern for each family of genres','A genre mixed with a country shows that country in the genre’s pattern']],
   ['2.0.0','2026-12-28','Browse','Browse with Jazz and France picked, and covers for more tags',['Browse, in place of Tags and the filters: search, your stations and every kind of radio on one page','Tap tags to mix them','Suggestions that learn from what you save and play, only on this device','A List button in the player'],['The player slides from closed to controls to list, in Browse too','Lock sits in the player on the map, Random in Browse']],
   ['1.13.0','2026-12-28','The song playing','A song’s artist and title under the station’s name',['The song playing, under the station’s name','Song covers in the player and on the lock screen','Find a song on Spotify or Deezer','Songs: a list of what you’ve heard'],[],['Play works again from the iPhone lock screen after a pause']],
   ['1.12.0','2026-12-27','Rings while it plays','*The scale is dragged and let go, and the name, save and play come back in turn',['Rings spread from the orange dot while a station plays'],['The name, save and play come back in turn when you let go of the scale','The play button springs when pressed']],
