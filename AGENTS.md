@@ -185,18 +185,18 @@ On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`):
 
 | Kind | Drawn as | Where |
 | --- | --- | --- |
-| Genre | The pattern of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in pace and direction. The first line that fits wins. A few say more as a picture (*Balada* a heart, *Christmas* a tree). A name no line knows gets a pattern by its hash | `GFAM`, `famOf()`, `FIELD` |
+| Genre | The pattern of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in pace and direction. The first line that fits wins. A name no line knows gets a pattern by its hash | `GFAM`, `famOf()`, `FIELD` |
 | Mood | One to three waves: calm is slow, a party is fast and runs alone | `MSPEED`, `FIELD.wave` |
 | Decade | Its two numerals; *Oldies* is a record | `glyphGrid()`, `FIELD.disc` |
-| Topic | A small picture | `TPIC`, `PIC`, `picGrid()` |
+| Topic | A pattern in the shape of the thing, never a picture of it: news runs from headline to small print, talk is two voices taking turns, sports the lanes of a track | `TFIELD`, `FIELD` |
 | Language | A letter of its own, found by word too, so *Español - Latinoamerica* gets its ñ | `GLYPH`, `GWORD`, `glyphOf()` |
 | Country, region | Its map with its stations lit | `placeGrid()` |
 | Station | The land around it, with one big dot | `spotGrid()` |
 | My stations | Bars, as on the scale | `FIELD.bars` |
-| A genre and one other tag | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
+| A genre and one other tag but a topic | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
 | Any other mix | Up to four covers in a square | `paintCover()` |
 
-They're graphite only: orange is the needle on the tuned one. The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise, and draw a picture (a `PIC` path in a 100×100 box, holes by even-odd) with parts at least 8 wide. A new genre word goes in `GFAM`, a new topic in `TPIC`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
+They're graphite only: orange is the needle on the tuned one. The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 
