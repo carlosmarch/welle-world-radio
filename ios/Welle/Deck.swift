@@ -29,11 +29,12 @@ struct Grip: View {
 struct DeckView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
-    let w: CGFloat
+    let w: CGFloat, wide: Bool
     var body: some View {
-        let lp = radio.listPart, ds = 1 - lp, art = radio.artH, pad = max(w * 0.04, 16)
+        let most: CGFloat = wide ? .infinity : 960
+        let lp = radio.listPart, ds = 1 - lp, art = radio.artH, pad = wide ? 24 : max(w * 0.04, 16)
         VStack(spacing: 0) {
-            if radio.deckH > radio.deckC { DeckList().frame(maxWidth: 960, maxHeight: .infinity) }
+            if radio.deckH > radio.deckC { DeckList().frame(maxWidth: most, maxHeight: .infinity) }
             if let img = radio.art, art > 0 {
                 let side = max(0, art - 24)
                 Button { radio.artMenu() } label: { Image(uiImage: img).resizable().scaledToFill().frame(width: side * ds, height: side * ds).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 14)) }
@@ -43,7 +44,7 @@ struct DeckView: View {
                     .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(lp > 0.5)
                     .transition(.opacity)
             }
-            Controls().frame(maxWidth: 960).frame(height: 60)
+            Controls().frame(maxWidth: most).frame(height: 60)
         }
         .padding(.top, 24).padding(.horizontal, pad).padding(.bottom, 22)
         .frame(maxWidth: .infinity).frame(height: max(radio.deckH, radio.deckC), alignment: .top)

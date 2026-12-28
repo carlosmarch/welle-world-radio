@@ -6,7 +6,7 @@ struct DeviceView: View {
     let w: CGFloat, safe: CGFloat, screen: CGFloat
 
     var body: some View {
-        let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = radio.mode == .tags && !boot, live = radio.stage == .live
+        let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = radio.mode == .tags && !boot, live = radio.stage == .live, wide = slim && w >= 900 // on a wide screen browse's bar runs edge to edge
         let foot: CGFloat = (phone ? 44 : 16) + safe, bottom = slim ? phone ? max(28, 8 + safe) : 16 + safe : foot
         VStack(spacing: 14) {
             Playing(slim: slim, phone: phone).modifier(Rise(on: live, from: 16, late: 0.08))
@@ -19,11 +19,11 @@ struct DeviceView: View {
                 if let sc = radio.scope { ScopePill(label: sc.label, n: sc.list.count).padding(.top, -6).modifier(Rise(on: live, from: 16, late: 0)) }
             }
         }
-        .frame(maxWidth: 960)
-        .padding(.top, slim ? 20 : 22).padding(.horizontal, max(w * 0.04, 16)).padding(.bottom, bottom)
+        .frame(maxWidth: wide ? .infinity : 960)
+        .padding(.top, slim ? 20 : 22).padding(.horizontal, wide ? 24 : max(w * 0.04, 16)).padding(.bottom, bottom)
         .frame(maxWidth: .infinity)
         .background(Tok.bg)
-        .background(alignment: .top) { DeckView(w: w).offset(y: -radio.deckH).opacity(live && radio.deckH > 0 ? 1 : 0) }
+        .background(alignment: .top) { DeckView(w: w, wide: wide).offset(y: -radio.deckH).opacity(live && radio.deckH > 0 ? 1 : 0) }
         .overlay(alignment: .top) { Grip().offset(y: -radio.deckH).opacity(live ? 1 : 0).animation(.easeOut(duration: 0.7).delay(0.16), value: live) }
         .overlay(alignment: .top) { ToastView().offset(y: -(radio.deckL > 0 ? radio.deckH : 0) - 52) }
     }
