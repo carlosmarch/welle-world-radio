@@ -268,6 +268,7 @@ body { font-feature-settings: normal; font-variant-numeric: tabular-nums; }
 .pbtn.main svg { fill: #fff; stroke: none; width: 36px; height: 36px; }
 .pbtn.lock { background: var(--or); }
 .pbtn.lock svg { fill: none; stroke: #fff; }
+.pbtn.list svg { fill: none; }
 .pbtn .tn { position: absolute; right: -4px; top: -4px; width: 36px; height: 36px; border-radius: 50%; background: var(--demo-ink); display: grid; place-items: center; box-shadow: 0 0 0 4px #fff; }
 .pbtn .tn svg { width: 17px; height: 17px; fill: #fff; stroke: none; margin-left: 2px; }
 .cap { font-size: 20px; font-weight: 500; color: var(--demo-mute); text-align: center; margin-top: 10px; }
@@ -349,14 +350,18 @@ body { padding: 24px; gap: 24px; justify-content: center; }
   <div class="layer window edge" style="--x:-60px; --y:118px; --w:1160px; --h:680px; display:block; padding:22px 0 0 160px;">
     <div class="grip" style="margin-left:430px"></div>
     <div style="display:flex; align-items:flex-start; margin-top:34px; width:940px">
-      <div style="display:flex; gap:26px; align-items:center; margin-left:250px">
+      <div style="display:grid; justify-items:center" data-keep="lock button">
+        <span class="pbtn lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></span>
+        <div class="cap or">Tune</div>
+      </div>
+      <div style="display:flex; gap:26px; align-items:center; margin-left:228px">
         <span class="pbtn"><svg viewBox="0 0 24 24"><path d="M6 5v14" fill="none"/><path d="M19 5.5v13L9.5 12z" stroke="none"/></svg></span>
         <span class="pbtn main"><svg viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></span>
         <span class="pbtn"><svg viewBox="0 0 24 24"><path d="M18 5v14" fill="none"/><path d="M5 5.5v13l9.5-6.5z" stroke="none"/></svg></span>
       </div>
-      <div style="margin-left:auto; display:grid; justify-items:center" data-keep="lock button">
-        <span class="pbtn lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="tn"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span></span>
-        <div class="cap or">Tune</div>
+      <div style="margin-left:auto; display:grid; justify-items:center">
+        <span class="pbtn list"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>
+        <div class="cap">List</div>
       </div>
     </div>
     <div class="readout" style="margin-top:34px; width:940px; grid-template-columns:auto 1fr">

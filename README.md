@@ -15,11 +15,11 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 <table>
 <tr>
 <td width="50%"><img src="media/welle-hero.webp" alt="Jazz Radio in Lyon on the map of Europe, with its name, a saved check, pause and the tuning scale with its orange needle"><br><b>One dial.</b> Every station is a bar on the scale, west to east, and the map moves with it.</td>
-<td width="50%"><img src="media/welle-filter.webp" alt="Browse with Rock and Germany picked: both sit first in the chips with a × each, their covers carry the orange needle, and every other cover says how many stations it would leave"><br><b>Mix tags by tapping.</b> Rock, then Germany: rock from Germany.</td>
+<td width="50%"><img src="media/welle-filter.webp" alt="Browse with Rock and Germany picked: both sit first in the chips with a × each, their covers carry the orange needle, and every other cover says how many stations it would leave; the bar below has the handle, the station playing, save and pause"><br><b>Mix tags by tapping.</b> Rock, then Germany: rock from Germany.</td>
 </tr>
 <tr>
 <td><img src="media/welle-globe.webp" alt="The map zoomed out into a globe of grille dots facing the Americas, with an orange ring on a station in Mexico and the scale below"><br><b>A globe.</b> Zoom out and the map curves into a globe that spins with the dial.</td>
-<td><img src="media/welle-lock.webp" alt="The open deck while locked: a padlock on the needle, Needle on Radio Swiss Jazz under Jazz Radio, and the orange lock button reading Tune with a play badge"><br><b>Lock.</b> Keep what's playing while the needle browses; Tune switches.</td>
+<td><img src="media/welle-lock.webp" alt="The open deck while locked: a padlock on the needle, Needle on Radio Swiss Jazz under Jazz Radio, and on the left the orange lock button reading Tune with a play badge, with List on the right"><br><b>Lock.</b> Keep what's playing while the needle browses; Tune switches.</td>
 </tr>
 <tr>
 <td><img src="media/welle-tags.webp" alt="Browse: tiles, a card for more music like what is playing, and shelves of covers drawn in the speaker grille"><br><b>Browse.</b> The same stations by what they play, each tag with its own cover.</td>
@@ -32,13 +32,13 @@ On a phone:
 <table>
 <tr>
 <td width="33%"><img src="media/phone-tour.webp" alt="The first-visit tour on a phone: the scale cut out of a dark veil and the card Tune with the scale, with Skip and Next"></td>
-<td width="33%"><img src="media/phone-deck.webp" alt="The player deck on a phone: Random, previous, pause, next and Lock above Radio Transdutor in São Paulo, saved, with the toast Added to My stations · Undo"></td>
+<td width="33%"><img src="media/phone-deck.webp" alt="The player deck on a phone: Lock, previous, pause, next and List above Radio Transdutor in São Paulo, saved, with the toast Added to My stations · Undo"></td>
 <td width="33%"><img src="media/phone-filter.webp" alt="Rock and Germany picked on a phone: both first in the chips, the needle on Germany among the countries, and one slim bar with the station playing"></td>
 </tr>
 <tr>
 <td><img src="media/phone-tags.webp" alt="Browse at night: tiles and shelves of covers drawn in the speaker grille"></td>
 <td><img src="media/phone-share.webp" alt="The station menu for SOUND UP STATION NFRS in Osaka: Add to My stations, Share, Rename and Hide this station"></td>
-<td><img src="media/phone-sync-devices.webp" alt="The Sync screen on an iPhone: Devices · 2, iPhone (this device) and Mac, then Add a device, Stop syncing on this device and Start over"></td>
+<td><img src="media/phone-sync-devices.webp" alt="The Sync screen on an iPhone: Devices · 2, iPhone (this device) and Mac, under a phone sending a wave to a laptop, then Add a device and Send a one-time copy"></td>
 </tr>
 </table>
 
@@ -46,12 +46,12 @@ On a laptop, and on the lock screen:
 
 <table>
 <tr>
-<td width="72%"><img src="media/desktop-globe.webp" alt="Welle on a laptop zoomed out to the globe, Europe in the middle, Studio Uno Abruzzo in Italy playing and the long tuning scale below"></td>
+<td width="72%"><img src="media/desktop-globe.webp" alt="Welle on a laptop zoomed out to the globe, with Europe above the middle, Antenna Web La Valletta in Malta playing and the long tuning scale below"></td>
 <td width="28%"><img src="media/phone-lockscreen.webp" alt="An iPhone lock screen with Welle's player: the icon, KEXP in Washington, pause, previous and next"></td>
 </tr>
 </table>
 
-The shots at the top are rebuilt from the interface for the site (`demo/demo.html`), with the map and globe taken from the running app, except Tags, which is a screenshot; the rest are screenshots from the [case study](https://carlosmarch.es/playground/welle), which also has the videos, with sound.
+The shots at the top are rebuilt from the interface for the site (`demo/demo.html`), with the map and globe taken from the running app, except the two of Browse, which are screenshots; the rest are screenshots of the app. The lock screen comes from the [case study](https://carlosmarch.es/playground/welle), which also has the videos, with sound.
 
 ## How it works
 
