@@ -1126,7 +1126,7 @@ private struct SettingsScreen: View {
             Section {
                 if radio.hiddenIDs.isEmpty {
                     Text("Stations and tags you hide show up here, so you can bring them back.")
-                        .font(.inter(14)).foregroundStyle(Tok.mute)
+                        .font(.inter(13)).foregroundStyle(Tok.mute)
                         .listRowBackground(Tok.bg)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                         .listRowSeparator(.hidden)
@@ -1224,7 +1224,7 @@ private struct SettingsScreen: View {
                         Spacer()
                         Text("↗").foregroundStyle(Tok.mute)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: 56)
                 }
                 .listRowBackground(Tok.bg)
                 .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
@@ -1235,7 +1235,7 @@ private struct SettingsScreen: View {
                         Spacer()
                         Text("↗").foregroundStyle(Tok.mute)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: 56)
                 }
                 .listRowBackground(Tok.bg)
                 .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
@@ -1246,7 +1246,7 @@ private struct SettingsScreen: View {
                         Spacer()
                         Text("↗").foregroundStyle(Tok.mute)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: 56)
                 }
                 .listRowBackground(Tok.bg)
                 .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))

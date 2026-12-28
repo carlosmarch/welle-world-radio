@@ -9,15 +9,7 @@ struct TuningScale: View {
     @State private var moved = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            // scope pill — shown when a filter is active
-            if radio.filterActive {
-                scopePill
-                    .padding(.bottom, 4)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-            }
-
-            GeometryReader { geo in
+        GeometryReader { geo in
                 let w = geo.size.width, base = w < 500 ? 11.0 : 14.0
                 let list = radio.list, pos = radio.pos, focus = radio.focus, tuned = radio.tuned
                 let n = Double(max(1, radio.stations.count)), savedIDs = Set(radio.saved.map(\.id))
@@ -26,15 +18,16 @@ struct TuningScale: View {
                 TimelineView(.animation(paused: !loading || reduceMotion)) { tl in
                     Canvas { ctx, sz in
                         let cx = sz.width / 2, floor = sz.height - 8
-                        let room = floor - 34
-                        let maxH = room * (0.55 + 0.45 * focus)
+                        // maxH matches web: (bh-22)*(.5+.5*max(rise,focus))*(1+.8*focus)
+                        // no hover on touch so rise=0; bars idle at 50% and grow when dragged
+                        let maxH = (sz.height - 22) * (0.5 + 0.5 * focus) * (1.0 + 0.8 * focus)
                         if loading {
                             seek(ctx, sz, cx: cx, floor: floor, base: base, t: tl.date.timeIntervalSinceReferenceDate)
                             return
                         }
                         if list.isEmpty {
                             ctx.draw(Text("No stations in view. Zoom out on the map.").font(.inter(14)).foregroundStyle(Tok.mute),
-                                     at: CGPoint(x: cx, y: floor - room / 2))
+                                     at: CGPoint(x: cx, y: floor - maxH / 2))
                             return
                         }
                         let S = base * (1 + 1.6 * focus), bw = 2 + focus
@@ -56,7 +49,7 @@ struct TuningScale: View {
                                 }
                             }
                         }
-                        let ntop = floor - maxH - 12
+                        let ntop = floor - maxH - 16
                         // the needle
                         ctx.fill(Path(CGRect(x: cx.rounded() - 1.5, y: ntop, width: 3, height: sz.height - ntop)), with: .color(Tok.or))
                         // lock indicator above needle
@@ -105,7 +98,6 @@ struct TuningScale: View {
                             else { radio.scaleEnd(velocity: 0, base: base); radio.scaleTap(offset: v.location.x - w / 2, base: base) }
                         }
                 )
-            }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: radio.filterActive)
         .accessibilityElement()
@@ -118,31 +110,6 @@ struct TuningScale: View {
             @unknown default: break
             }
         }
-    }
-
-    // scope pill: "Genre · Country · N ×" with clear button
-    @MainActor private var scopePill: some View {
-        HStack(spacing: 6) {
-            Text(radio.filterDescription)
-                .font(.inter(13, .medium))
-                .foregroundStyle(Tok.or)
-            Text("· \(radio.filteredCount)")
-                .font(.inter(13))
-                .foregroundStyle(Tok.mute)
-                .monospacedDigit()
-            Button {
-                radio.clearFilter()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Tok.mute)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Clear filter")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Tok.sunk, in: Capsule())
     }
 
     /* before any station arrives: an empty scale, the needle drifting as if searching for a signal */
