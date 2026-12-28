@@ -546,10 +546,18 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .nx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
+/* the news fills the card but for the first line of the releases, which shows there is more below */
+.ntop{flex:none;display:flex;flex-direction:column;min-height:calc(100% - 52px)}
 .nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
-.nbody>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
+.ntop>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
 .nclip{flex:1 0 auto;position:relative;min-height:min(272px,72vw);margin:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk) center/cover;cursor:pointer}
 .nclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.nclip video.on{opacity:1}
+.nrel{flex:none}.nrel article{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.nrel article:first-child{margin-top:20px;padding-top:0;border-top:0}
+.nrel h3{margin:0;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em;color:var(--ink)}.nrel article>p{margin:2px 0 0;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nshot{position:relative;margin:14px 0 16px;aspect-ratio:13/10;border-radius:20px;overflow:hidden;background:var(--sunk)}.nshot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line)}
+.nshot :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}.nshot video{opacity:0}.nshot video.on{opacity:1}
+.nkind{display:grid;grid-template-columns:56px 1fr;gap:8px;margin-top:12px;font-size:16px;line-height:1.4}.nkind h4{margin:0;font-size:14px;line-height:22.4px;font-weight:400;color:var(--mute)}
+.nkind ul{list-style:none;margin:0;padding:0}.nkind li+li{margin-top:8px}
 .nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom))}
 .nfoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.nfoot .go{flex:1;font-size:16px}
 @media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(720px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
@@ -1619,7 +1627,7 @@ function vSettings(){sPair=0; // the pairing code shows again only when asked
   else if(!saved.length&&!sels.length&&!hidden.length&&!hiddenTags.length&&!Object.keys(names).length)results.append(el('div','hint','Save stations or filters, then send them to your other devices with a sync link.'));
   else{const sy=icoRow('button','sync','Send to another device','A QR code or link with My stations',chev());sy.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(sy)}
   sec('Help');
-  if(!sample){const nw=icoRow('button','news','What’s new','Browse, the song playing and a wider search',chev());nw.onclick=()=>{sfx.click();openNews('settings')};results.append(nw)}
+  if(!sample){const nw=icoRow('button','news','What’s new',`Version ${RELEASES[0][0]}, and every one before it`,chev());nw.onclick=()=>{sfx.click();openNews('settings')};results.append(nw)}
   const tr=icoRow('button','tour','Take the tour','A quick look at how Welle works',chev());tr.onclick=()=>startTour('settings');results.append(tr);
   if(matchMedia('(pointer:fine)').matches){const k=icoRow('button','keys','Keyboard shortcuts','Tune, play and browse without the mouse',chev());k.onclick=()=>{track('settings_view',{view:'keys'});push({v:'keys'})};results.append(k)}
   sec('About');
@@ -2391,21 +2399,52 @@ addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
   const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
-/* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. For the next announcement, rewrite vNews() and raise NEWS ---------- */
-const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null;
+/* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. Every release is listed under them. For the next announcement, rewrite vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
+const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
+/* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.0 were put together from the pull requests, a day at a time; what a later one took away is left out */
+const RELEASES=[
+  ['2.1.0','2026-12-28','Every release in one place',0,['What’s new lists every version of Welle, with pictures']],
+  ['2.0.0','2026-12-28','Browse','Browse with Jazz and France picked, and covers for more tags',['Browse, in place of Tags and the filters: search, your stations and every kind of radio on one page','Tap tags to mix them','Suggestions that learn from what you save and play, only on this device','A List button in the player'],['The player slides from closed to controls to list, in Browse too','Lock sits in the player on the map, Random in Browse']],
+  ['1.13.0','2026-12-28','The song playing','A song’s artist and title under the station’s name',['The song playing, under the station’s name','Song covers in the player and on the lock screen','Find a song on Spotify or Deezer','Songs: a list of what you’ve heard'],[],['Play works again from the iPhone lock screen after a pause']],
+  ['1.12.0','2026-12-27','Rings while it plays','*The scale is dragged and let go, and the name, save and play come back in turn',['Rings spread from the orange dot while a station plays'],['The name, save and play come back in turn when you let go of the scale','The play button springs when pressed']],
+  ['1.11.0','2026-12-26','All of Radio Browser','A search for fado listing more stations',['Search all of Radio Browser, not just the stations on this device','Thousands more popular stations, placed by state or country'],['Stations without tags get them from their name','Tuning a filter fetches the rest of its stations']],
+  ['1.10.0','2026-12-21','Back to where you left off','*A small globe turns, zooms in and settles on the last station',['Come back on a globe that turns to your last station'],['Return visits start at once: the station list stays on the device']],
+  ['1.9.0','2026-12-15','Swipe to go back','*A Settings screen swiped away to the right',['Swipe right to go back in Settings'],['The first visit stays quiet until you touch the scale, the map or play']],
+  ['1.8.1','2026-12-14','Steadier loading',0,[],[],['Stations load from live Radio Browser servers only']],
+  ['1.8.0','2026-12-13','Start with what you like','What do you like to hear?, with genres to pick',['Pick what you like to hear on the first visit'],['Search moves to the top, with Cancel and an × to clear']],
+  ['1.7.0','2026-12-08','Mini player','The mini player at the bottom of Settings',['What’s playing stays at hand in Settings on phones, with save'],['Settings rises from below on phones']],
+  ['1.6.0','2026-12-05','Long-press any station','A station’s menu: add to My stations, share, rename, hide',['The menu to save, share, rename or hide opens from every list']],
+  ['1.5.0','2026-12-04','The list in the player','The player open on its list of stations',['The player lists the stations you’ve tuned','Long-press one to save, share, rename or hide it']],
+  ['1.4.0','2026-12-03','Lists on the scale','Popular, Trending, Nearby and Near you, with a play button',['Tune the scale to My stations, Popular, Trending or Nearby','Near you, once you allow your location']],
+  ['1.3.0','2026-12-02','Sync and share','*A laptop sends a wave to a phone, and the phone sends it back',['Keep devices in sync: encrypted, no account','Send your stations to another device with a QR code or link','Share a station or a filter as a link','Tap a dot on the map to tune it'],['The map and the scale move as one','Random sweeps the needle to the station','Press the keys in Keyboard shortcuts to use them'],['A quick double tap no longer zooms the page','Dragging the map always lands on a station']],
+  ['1.2.0','2026-12-01','Waves through the map','*Play sends a wave out through the map’s dots, and pause draws it back',['Play sends a wave through the map, and pause draws it back'],['With Lock on, dragging the map moves the needle, not what plays','The design system opens over the radio, which keeps playing']],
+  ['1.1.0','2026-11-30','The globe and the tour','*The map curves into a globe as it zooms out, and lies flat again',['Zoom out and the map becomes a globe','A short tour of how Welle works','Play and pause beside the station’s name'],['Station names rise in letter by letter','Random keeps to what’s tuned','More room under the scale on phones'],['Saving a station no longer stops it','No more blur or haze at the top of iPhone screens']],
+  ['1.0.0','2026-11-29','The first Welle','The map above the tuning scale and its orange needle',['A world map and one tuning scale, in light and dark','My stations, and filters by genre, mood, era, language and country','Rename or hide any station','A player behind the handle, with Lock to browse while you listen']]];
+const newsTheme=()=>document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+/* clips load as they come near and play only while in view; with reduced motion the still stays */
+let relIO=null;
+function relPic(v,alt,th){const f=el('div','nshot'),i=el('img'),src=`media/new-${v}-${th}`,clip=alt[0]==='*';i.loading='lazy';i.width=780;i.height=600;i.alt=clip?alt.slice(1):alt;i.src=src+'.webp';f.append(i);
+  if(clip&&!RM.matches){const m=el('video');m.muted=m.loop=m.playsInline=true;m.setAttribute('muted','');m.setAttribute('playsinline','');m.setAttribute('aria-hidden','true');m.disableRemotePlayback=true;m.preload='none';m.dataset.src=src+'.mp4';m.onplaying=()=>m.classList.add('on');f.append(m);relIO.observe(m)}
+  return f}
+function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('aria-label','Every release');if(relIO)relIO.disconnect();
+  relIO=new IntersectionObserver(es=>{for(const {target:m,isIntersecting:on} of es){if(on){if(!m.src)m.src=m.dataset.src;m.play().catch(()=>{})}else m.pause()}},{root:nbody,threshold:.25});
+  for(const [v,d,title,pic,...kinds] of RELEASES){const a=el('article'),m=el('p',null,v+' · '),t=el('time',null,new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));t.dateTime=d;m.append(t);a.append(el('h3',null,title),m);if(pic)a.append(relPic(v,pic,th));
+    kinds.forEach((items,i)=>{if(!items.length)return;const r=el('div','nkind'),u=el('ul');for(const x of items)u.append(el('li',null,x));r.append(el('h4',null,['New','Better','Fixed'][i]),u);a.append(r)});w.append(a)}
+  return w}
 const newsOpen=()=>!!newsFrom;
 /* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
 function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
-  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
+  const t=newsTheme(),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
   if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
-  nbody.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c)}
-function openNews(from){if(newsOpen())return;newsFrom=from;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
+  const top=el('div','ntop');top.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c);nbody.append(top,relList())}
+function openNews(from){if(newsOpen())return;newsFrom=from;newsRead=false;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
   clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;ncard.focus({preventScroll:true})}
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
-  newsT=setTimeout(()=>{news.hidden=true;nbody.textContent=''},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
+  newsT=setTimeout(()=>{news.hidden=true;nbody.textContent='';if(relIO)relIO.disconnect()},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
 $('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
 $('ngo').onclick=newsGo;
+nbody.addEventListener('scroll',()=>{if(newsRead||!newsOpen()||nbody.scrollTop<80)return;newsRead=true;track('news_releases',{source:newsFrom})},{passive:true});
 /* swipe down to put it away, from the top or from the list once it's scrolled up */
 let nw=null;
 ncard.addEventListener('touchstart',e=>{const t=e.touches[0];nw=e.touches.length>1||side.matches?null:{x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:nbody.scrollTop<=0||!!e.target.closest('.nhead')}},{passive:true});
@@ -2419,6 +2458,7 @@ const nwEnd=()=>{const w=nw;nw=null;if(!w||!w.on||!newsOpen())return;
 ncard.addEventListener('touchend',nwEnd);ncard.addEventListener('touchcancel',nwEnd);
 addEventListener('keydown',e=>{if(!newsOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
   if(e.key==='Escape'){e.preventDefault();closeNews('esc')}
+  else if(/^(Arrow|Page)(Up|Down)$/.test(e.key)){e.preventDefault();nbody.scrollBy({top:(e.key.endsWith('Up')?-1:1)*(e.key[0]==='P'?nbody.clientHeight*.85:80),behavior:RM.matches?'auto':'smooth'})}
   else if(e.key==='Tab'){const f=[...ncard.querySelectorAll('button')],a=f.indexOf(document.activeElement);e.preventDefault();f[a<0?(e.shiftKey?f.length-1:0):(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 /* once, on a return visit: after the way home, and only when nothing else is open and nobody is in the middle of tuning */
 function maybeNews(){const due=()=>!sample&&!viaShare&&store.get('toured',false)&&store.get('news',0)<NEWS;if(!due())return;
