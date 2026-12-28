@@ -397,7 +397,7 @@ Versions follow semantic versioning, as semantic-release does it, but by hand, s
 - **Replacing or removing something people know** raises the major number (2.1.0 → 3.0.0).
 - Docs, tests, analytics and the workers' insides aren't releases.
 
-Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. When it shows, add a picture: a scene in `demo/news/shots.js`, then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp`, and `.mp4` for a clip. Use a clip only where the movement is the point. It films the real app with analytics blocked; keep record covers and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.0 were put together from the PRs, a day at a time.
+Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. When it shows, add a picture: a scene in `demo/news/shots.js`, then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp`, and `.mp4` for a clip. Use a clip only where the movement is the point. It films the real app with analytics blocked; keep record covers and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.1 were put together from the PRs, a day at a time.
 
 ---
 
