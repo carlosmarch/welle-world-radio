@@ -28,6 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '3.0.0':[110,async p=>{await browse(p);await chip(p,'Genres');await card(p,/^Rock/);await wait(p,2500);await p.evaluate(()=>document.getElementById('hbody').scrollTop=0);await wait(p,900)}],
   '2.1.2':[110,async p=>{await browse(p);await chip(p,'Topics');await wait(p,1500)}],
   '2.0.1':[110,async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500)}],
   '2.0.0':[52,async p=>{await browse(p);await chip(p,'Genres');await card(p,/^Jazz/);await chip(p,'Countries');await card(p,/^France/);await chip(p,/^All$/);await wait(p,1500);await p.evaluate(()=>document.getElementById('hbody').scrollTop=0);await wait(p,600)}],

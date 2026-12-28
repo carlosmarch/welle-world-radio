@@ -36,6 +36,10 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - The design system opens in Safari.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
 
+## Behind the web app
+
+- Tag covers: since 3.0.0 the web app draws each tag as a close-up of a knot of tubes, orange when tuned. Not here yet.
+
 ## Files
 
 `Welle.xcodeproj` lists every file by name, so add new ones to the target in Xcode. `Info.plist` holds background audio, plain-`http` media streams, the bundled font and why the app asks for your location (*Near you*).

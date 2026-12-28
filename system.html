@@ -14,7 +14,9 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#161616);--body:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);
   --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);
-  --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
+  --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f;
+  /* covers, the same in both themes: a tube's shade, body and light, then its ground from dark to lit */
+  --tnight:#0d0d0c #5e5a54 #f0ece3 #0d0d0c #2f2d2a;--tpaper:#70685c #d0c8bb #fffdf7 #c4bdb1 #ece8df;--ttuned:#541404 #ef5a1f #ffd6b2 #210b04 #5c200c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 </style>
 <style id="page">
@@ -372,17 +374,16 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 
   <h3>Tag covers · <code>.hcard .cvr .tile</code></h3>
   <div class="stage" style="align-items:flex-start">
-    <span class="hcard" style="width:120px"><span class="cvr" data-cover="wave"></span><b>Chill</b><small>48 stations</small></span>
-    <span class="hcard" style="width:120px"><span class="cvr" data-cover="slant"></span><b>Rock</b><small>403 stations</small></span>
-    <span class="hcard now" style="width:120px"><span class="cvr" data-cover="rings"></span><b>Pop</b><small>723 stations</small></span>
-    <span class="tile" style="width:200px"><span class="cvr" data-cover="beat"></span><b>House</b></span>
-    <span class="hcard" style="width:120px"><span class="cvr" data-cover="mix"></span><b>Rock · 1980s</b><small>41 stations</small></span>
+    <span class="hcard" style="width:120px"><span class="cvr" data-cover="chill" data-on="paper"></span><b>Chill</b><small>48 stations</small></span>
+    <span class="hcard" style="width:120px"><span class="cvr" data-cover="rock" data-on="night"></span><b>Rock</b><small>403 stations</small></span>
+    <span class="hcard now" style="width:120px"><span class="cvr" data-cover="pop" data-on="tuned"></span><b>Pop</b><small>723 stations</small></span>
+    <span class="tile" style="width:200px"><span class="cvr" data-cover="house" data-on="night"></span><b>House</b></span>
+    <span class="hcard" style="width:120px"><span class="cvr" data-cover="mix" data-on="night"></span><b>Rock · Pop</b><small>41 stations</small></span>
   </div>
-  <p class="note">Covers are the speaker grille, its dots sized to draw the tag: a genre is the pattern of its family, a mood a wave, a decade its numerals, a topic a pattern in the shape of the thing (never a picture of it), a language a letter, a country its own map. A genre mixed with a mood, decade, language or place draws its pattern in grey around that tag’s figure. Graphite only; the needle marks the tuned one.</p>
-  <script>{const F={wave:(u,v)=>Math.exp(-((v-.42*Math.sin(u*2.8))**2)*9),slant:(u,v)=>.5+.5*Math.sin((u-v)*5),rings:(u,v)=>.5+.5*Math.cos(Math.hypot(u,v)*11),beat:(u,v)=>Math.max(0,Math.cos(u*6)*Math.cos(v*6))},n=17;
-  const N80=['.###.###.','.#.#.#.#.','.###.#.#.','.#.#.#.#.','.###.###.'];
-  for(const e of document.querySelectorAll('[data-cover]')){const mix=e.dataset.cover==='mix';let h='';for(let j=0;j<n;j++)for(let i=0;i<n;i++){const on=mix&&(N80[j-6]||'')[i-4]==='#',r=mix?on?1:.15+.6*F.slant(i/8-1,j/8-1):.1+.9*F[e.dataset.cover](i/8-1,j/8-1);h+=`<circle cx="${i+1.75}" cy="${j+1.75}" r="${(r*.47).toFixed(2)}" fill="var(${mix?on?'--dot':'--land':r>.16?'--dot':'--land'})"/>`}
-    e.innerHTML=`<svg viewBox="0 0 19.5 19.5" style="display:block;width:100%" aria-hidden="true">${h}</svg>`}}</script>
+  <p class="note">A cover is a close-up of a knot of soft tubes, lit from one top corner. Tags of a family share a knot and show different parts of it; a decade is its numerals and a language a letter, too big to fit; a country is a flat map in dots of one size, with no light or grain; a station takes the knot of what it plays. Never the whole knot, and never a picture of the thing. Covers are graphite, on ink (<code>--tnight</code>) or paper (<code>--tpaper</code>); the tuned one is orange (<code>--ttuned</code>). These are drawn by the app’s own <code>knotter()</code>, read live from <code>index.html</code>.</p>
+  <script>(async()=>{try{const t=await(await fetch('index.html',{cache:'no-cache'})).text(),m=t.match(/function knotter\(\)\{[\s\S]*?(?=\nconst TFIELD=)/);if(!m)return;const draw=new Function(m[0]+';return knotter()')(),S=240,
+    P={pop:[.2,.55,.6,.4],rock:[.3,.35,.5,.5],house:[.15,.4,.5,.5],chill:[.6,.2,.4,.6],mix:[.7,.6,.5,.4]},K={pop:'rings',rock:'slant',house:'beat',chill:'wave',mix:'rings'},c=k=>getComputedStyle(document.documentElement).getPropertyValue('--t'+k).trim().split(/\s+/).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+    for(const e of document.querySelectorAll('[data-cover]')){const k=e.dataset.cover,v=document.createElement('canvas');v.width=v.height=S;v.setAttribute('aria-hidden','true');v.getContext('2d').putImageData(new ImageData(draw({S,c:c(e.dataset.on),k:[...(k==='mix'?[{f:'slant',p:P.rock}]:[]),{f:K[k],p:P[k]}]}),S,S),0,0);e.replaceChildren(v)}}catch(e){}})()</script>
 
   <h3>Rows, search and sheet · <code>.shead .qbox .row .seg</code></h3>
   <div class="stage col" style="max-width:460px">
@@ -596,7 +597,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
 /* colour swatches: resolve each token in a forced-light and a forced-dark box */
 const TOKENS=[['--bg','Background','Page, sheets, panels'],['--ink','Ink','Text, primary icons, filled buttons'],['--mute','Mute','Secondary text, captions'],
   ['--sunk','Sunk','Inputs, secondary buttons, segments'],['--line','Line','Hairline dividers'],['--land','Land','Grille dots, idle LED'],
-  ['--dot','Dot','Station dots, the dots of tag covers'],['--key','Key','Physical key buttons'],['--or','Orange','The one accent']];
+  ['--dot','Dot','Station dots'],['--key','Key','Physical key buttons'],['--or','Orange','The one accent']];
 const probe=document.createElement('i');probe.style.display='none';
 function hex(c){const m=c.match(/[\d.]+/g);if(!m)return c;return '#'+m.slice(0,3).map(n=>(+n|0).toString(16).padStart(2,'0')).join('')}
 function resolve(v,scheme){const b=document.createElement('div');b.style.colorScheme=scheme;b.style.display='none';b.appendChild(probe);document.body.appendChild(b);probe.style.color=`var(${v})`;const c=getComputedStyle(probe).color;b.remove();return hex(c)}
