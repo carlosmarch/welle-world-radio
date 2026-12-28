@@ -148,7 +148,8 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 | What you do | Points | Where |
 | --- | --- | --- |
 | Save a station | +10 (removing it: −10) | `toggleSave()` |
-| Save a filter, or finish onboarding with one | +6 to each of its tags (removing it takes nothing back) | `toggleSel()`, `endOnb()` |
+| Pick a tag in onboarding, whether you finish or skip | +12 to each | `endOnb()` |
+| Save a filter | +6 to each of its tags (removing it takes nothing back) | `toggleSel()` |
 | Stay on a mix for 4 s, or tune a ready-made one | +4 to each of its tags | `keepLately()` |
 | Pick a station from a search | +4 to each tag the search names, in full or by one word; +3 for the station | `likeFound()` |
 | Listen | +1 a minute for the station, from 20 s, at most 20 at a time | `heardFor()`, called by `listenFlush()` |
@@ -161,14 +162,14 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 
 **What they shape**, each time the page is drawn and never under the finger:
 
-- **Tiles:** My stations, the last 3 of `lately`, 2 saved filters, then your genres, moods and countries in turn, then the biggest tags, up to 6.
+- **Tiles:** My stations, the last 3 of `lately`, 2 saved filters, then your tags (up to 3 of each kind but region) by points, then the biggest tags, up to 6.
 - ***More like …*:** the genre picked, else one of your top 3 genres, by day, else the one playing.
-- **Shelves of tags:** what's picked, then up to 4 of yours, then the rest by size.
-- **For you** (`forYou()`), once you have a genre or mood and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
+- **Shelves of tags:** the kinds you picked from in onboarding come first (`taste.o`), so the order holds still from visit to visit. In each: what's picked, then up to 4 of yours, then the rest by size.
+- **For you** (`forYou()`), once you have a tag and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
 
   `(Σ √points × ln(all stations ÷ stations with the tag)) ÷ √(number of tags) + 0.6 × √(country points) + 0.6 × √(best language's points)`
 
-  A tag's rarity stops counting below one station in 60, and the score falls by up to half towards the least played, so of two alike the better known comes first. At most 4 of every 14 lean on the same tag. The shelf shows 14; tapping one tunes the scale to all 100.
+  A tag's rarity stops counting below one station in 60, and the score falls by up to half towards the least played, so of two alike the better known comes first. When all you have is a country or a language, stations that match those are enough. At most 4 of every 14 lean on the same tag. The shelf shows 14; tapping one tunes the scale to all 100.
 
 *Start suggestions over* in Settings (`forgetTaste()`) clears it, with Undo. To tune the feel, change the points here and in the code together.
 
@@ -228,7 +229,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 
 1. **Boot:** only the scale is shown, centred, with the needle drifting as if searching for a signal. It stays for at least 1.4 s from the start (`seekT0`), so a list kept on the device doesn't make it flash by.
 2. When stations arrive the scale fades. The map and header drop in from above and the readout and scale rise from below (staggered by 0.08 s and 0.16 s; `enterApp()`). On a first visit that gets onboarding, the loader hands straight over to it with the radio still hidden (`pre`), and the entrance plays as onboarding fades out.
-3. **Onboarding** (`openOnb()`, the `onboarding` section of the script): a full-screen layer (`.onb`) with three steps of chips, *What do you like to hear?* (genre, topic), *How should it feel?* (mood, era) and *From where?* (language, country), using the tour's dots and buttons. Counts come from `facetCounts(f, oPick)`, so they narrow as you pick; **More…** lists a facet in full with a search box. The last step sums up the filter, and **Tune N stations** saves it to `sels` (unless it's already there) and tunes it (`tunePick()`); with nothing picked it reads *Show all N stations*. **Skip**, `Esc` on the first step, or finishing all lead into the tour. It's shown once (`welle.onboarded`), never to someone who has toured, and never from a shared, sync or pairing link. It doesn't start the sound: the tour's *Start listening* still does.
+3. **Onboarding** (`openOnb()`, the `onboarding` section of the script): a full-screen layer (`.onb`) with three steps of chips, *What do you like to hear?* (genre, topic), *How should it feel?* (mood, era) and *From where?* (language, country), using the tour's dots and buttons. Counts come from `facetCounts(f, oPick)`, so they narrow as you pick; **More…** lists a facet in full with a search box. The last step sums up the filter, and **Tune N stations** saves it to `sels` (unless it's already there) and tunes it (`tunePick()`); with nothing picked it reads *Show all N stations*. **Skip**, `Esc` on the first step, or finishing all lead into the tour. Whatever was picked also shapes Browse from the first visit (§4 *Taste*), even when it's skipped halfway. It's shown once (`welle.onboarded`), never to someone who has toured, and never from a shared, sync or pairing link. It doesn't start the sound: the tour's *Start listening* still does.
 4. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It plays on the map (`startTour()` switches to it) and has five steps: scale, map, view switch, play and save, handle. On the scale and map steps the scale, then the map, sways a little each way and settles back on the station it started from (`tourNudge()`); the stations it passes don't play, and reduced motion skips it. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
 5. **Every visit after the tour** (`welle.toured`, not from a sync or pairing link) is one move from the loader to the last station (`homeIn()`, `intro`), 4.2 s in all, each part starting before the last ends. As the loader fades, a small globe (half the zoomed-out size) fades in on `#map` alone (`body.home`), already turning west to east; the spin runs over the first 72% (easing out) and the zoom from 8% to the end (easing in and out), so the spin has settled before the map lies flat; at 42% the controls rise in (`enterApp()`). It runs under `flying` so nothing retunes on the way, `autoTune()` aims at where it will land (`intro.c`, `intro.k`), and `welle.view` isn't written until it does. A shared link moves the landing to its station (`intro.to()`). A touch of the map, the scale or a key stops it where it is and brings the controls in. Reduced motion and Browse skip it. The address bar carries `?station=` for what's tuned, so a reload on the station you left counts as a return, not a shared link (`own` in `openShared()`).
 6. **What's new** (`openNews()`, `vNews()`, the `what's new` section) announces the latest additions to people who already know Welle, since there are no accounts to write to. It's a sheet almost as tall as the screen (`.news`, 48px of map left above it; a 520px card at ≥ 900px) with one orange button. The example at the top is live: `newsMix()` finds a genre, mood and country that share stations, starting from your tags, and lights their covers in turn with the count left; with reduced motion they're all lit. `maybeNews()` opens it by itself once per announcement, after the way home, when nothing else is open and nobody has touched anything for 4 s. First visits are marked as having seen it, shared links put it off to the next visit, and sample mode leaves it out. For the next announcement, rewrite `vNews()` and its line in Settings, and raise `NEWS`. It interrupts, so keep it for changes people need to know about.
@@ -326,7 +327,7 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `recent` | Recent searches |
 | `tagTab` | The chip chosen in Browse |
 | `lately` | The last 8 tags tuned from Browse, newest first. Never synced |
-| `taste` | What Browse has learned: `{t: {'facet\|value': [points, when]}, h: {station id: minutes heard}}`, at most 300 of each. Never synced |
+| `taste` | What Browse has learned: `{t: {'facet\|value': [points, when]}, h: {station id: minutes heard}, o: [kinds picked in onboarding]}`, at most 300 of each. Never synced |
 | `theme` | `auto` / `light` / `dark` |
 | `mode`, `view` | Map (`map`) or Browse (`tags`), and the last view |
 | `deck`, `deckSeen` | Deck state and whether it has peeked once |
