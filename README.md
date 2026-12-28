@@ -119,6 +119,7 @@ It's a single static page with no build step.
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
 | `media/` | Images for this README: the brand sheet, rebuilt feature shots and screenshots |
 | `demo/` | The page that builds the feature shots (`demo.html`, `stage.css`) and what it lifts from the app (`lift.json`, `lifted/`); `welle-demo.html` is a self-contained copy |
+| `ios/` | A native iPhone version in SwiftUI, in progress. See `ios/README.md` to run it. |
 
 Built with [d3](https://d3js.org/) for the map, and the Web Audio API for the interface sounds.
 
