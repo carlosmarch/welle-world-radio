@@ -67,7 +67,7 @@ The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 - **Mark:** a row of short graphite bars that fade toward the edges, with one tall orange needle in the middle. It's the tuning scale reduced to an icon (`icon.svg`, `favicon.svg`). The favicon switches to light-on-dark bars with `prefers-color-scheme`. Keep the needle orange `#ef5a1f` in every version.
 - **Wordmark:** "Welle" set in Inter Tight 600, 20px, letter-spacing −0.01em, top-left over the map. On wider screens a muted 13px status line sits beside it (station count, or "Sample stations · generated sound").
 - **Colour story:** off-white body, graphite ink and **one orange accent**. At night it becomes a "black edition". Orange is the only colour in the product.
-- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille (places are drawn in it), the knots of tubes on tag covers (§4 *Browse*), bars, rings and dots, and the cover of the song playing.
+- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille, the knots of tubes on tag covers (§4 *Browse*), bars, rings and dots, and the cover of the song playing.
 
 ---
 
@@ -179,7 +179,7 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 
 **The bar.** In Browse the bottom panel is one slim bar (`setMode()` sets `.device.slim`): the scale, the pill and Lock are the map's. The handle and the deck work as on the map, stops and list included (`setLevel()`), and the page gets room to scroll clear of it (`--dk`). Going to Browse closes the deck, so the page is in view, and turns Lock off, since it's about the scale. `setMode()` also measures the map again and keeps its centre, because the panel changes height.
 
-On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular and trending stations (`stCard()`, on a cover of where each one is, `spotGrid()`), the genres of the tuned station's country, and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change; a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the orange.
+On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular and trending stations (`stCard()`, on a cover of what each one plays, `playsOf()`), the genres of the tuned station's country, and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change; a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the orange.
 
 **Covers** (`paintCover()`) are close-ups of a knot of thick tubes, lit from one top corner, on canvas. `knotter()` does all the drawing: a knot is a few closed 2D paths (`K`), `weave()` finds where they cross and passes them over and under by turns, and the light, shadows and colours are worked out dot by dot. It leans on nothing outside itself, because `knots()` runs its text in a worker (or on the page where workers fail), one picture at a time, and keeps the last 140. The same tag always gets the same cover: `nums()` turns its name into the turn, the crossing and the offset that choose the part.
 
@@ -190,10 +190,10 @@ On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`):
 | Decade | Its two numerals as a tube, running off the cover; *Oldies* is a record | `glyphMask()`, `K.disc` |
 | Topic | A knot of its own: news runs back and forth like lines of print, talk is two rings, sports the lanes of a track | `TFIELD`, `K` |
 | Language | A letter as a tube, found by word too, so *Español - Latinoamerica* gets its ñ. It needn't be readable | `GLYPH`, `GWORD`, `glyphOf()`, `glyphMask()` |
-| Country, region | Its map in the grille, with a lit bead for each spot with stations | `drawPlace()`, `placeGrid()` |
-| Station | The land around it, with one big bead | `drawPlace()`, `spotGrid()` |
+| Country, region | A big ball, or a few, with a tube round or through them; `s` in the knot says where to look, so a ball always shows. Not a map | `knotOf()`, `K` (*places*) |
+| Station | A part of the knot of what it plays, from the first of its tags that has one | `playsOf()` |
 | My stations | The scale's bars | `K.scale` |
-| A mix | The place, or the first tag that isn't a genre, in front; the genre's knot dimmed behind. On a country only that genre's stations are lit | `paintCover()` |
+| A mix | The place, or the first tag that isn't a genre, in front; the genre's knot dimmed behind | `paintCover()` |
 
 Every cover is on ink or on paper, by its hash, leaning towards the theme; the colours are `--tnight`, `--tpaper` and `--ttuned` (shade, body, light, then the ground from dark to lit). **The tuned cover turns orange**: `lightCovers()` lays a second canvas over it in `--ttuned`, which rises in 0.34 s, and just appears with reduced motion. Show parts, never the whole knot: every tube is about half the cover wide. Suggest, don't illustrate: no icons, faces or objects, and nothing that reads as a religious or political sign. A tube thicker than its bends are round creases, so lower `r` when you add a tight one. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
