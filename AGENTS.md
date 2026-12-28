@@ -12,16 +12,16 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 - **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
 - **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead; it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
 - **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
-- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins. All personal state lives in the browser; the one server it can use is an optional, blind sync mailbox that only ever holds encrypted data (§4 *Live sync*).
+- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins. All personal state lives in the browser; the sync server is an optional, blind mailbox that only ever holds encrypted data (§4 *Live sync*). A second optional service reads song titles: it is told the playing station's id and keeps nothing (§4 *The song*).
 
 ### Stack and shape
 
 | | |
 | --- | --- |
 | App | **One static file**, `index.html`: markup, `<style>` and `<script>` inline. No build step, no framework, no package manager. |
-| Libraries | [d3 7.9.0](https://d3js.org/) from cdnjs for the map projection, zoom and tag graph. [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), also from cdnjs, loads only when the sync screen opens. |
+| Libraries | [d3 7.9.0](https://d3js.org/) from cdnjs for the map projection and zoom. [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), also from cdnjs, loads only when the sync screen opens. |
 | Font | **Inter Tight** 400/500/600 from Google Fonts, falling back to Helvetica and Arial. |
-| Data | [Radio Browser](https://www.radio-browser.info/) API (mirrors `de1`, `fi1`, `de2`): about 8,000 of the most-played stations that have coordinates. Coastlines come from Natural Earth `ne_110m_land` via jsDelivr. |
+| Data | [Radio Browser](https://www.radio-browser.info/) API (mirrors `de1`, `fi1`, `de2`): about 8,000 of the most-played stations that have coordinates, plus up to 6,000 popular ones that don't (`approx`, placed by `settle()`). Christian stations are left out everywhere (`creed()`, called from `fromApi()` and on kept lists), by the owner's choice; ones already in My stations stay. Stations without tags get up to four from their name (`tell()`, the `TELL` table; `told` marks them). Before adding a word there, check it against stations that have tags, and leave it out if under about two in three agree. Coastlines come from Natural Earth `ne_110m_land` via jsDelivr. |
 | Audio | `<audio>` for streams. The Web Audio API handles interface sounds, the between-stations chord and the generated sound of demo stations. |
 | Fallbacks | If the API fails, the app uses built-in fictional sample stations with generated sound (force it with `#demo`). If the coastline fails, rough hand-drawn continents (`LANDLITE`) are used. |
 | Storage | `localStorage`, every key prefixed `welle.` (see §7), and the station list in Cache Storage. |
@@ -29,6 +29,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | Analytics | GA4 (`window.GA_ID`) through `track(name, params)` (see §8). |
 | Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
 | Sync service | `sync/` is a Cloudflare Worker with one Durable Object per sync group, live at `https://welle-sync.carlosmarchinfo.workers.dev` (§10). The app finds it through `window.SYNC_API` in `<head>`; empty hides live sync. |
+| Song service | `now/` is a Cloudflare Worker, `https://welle-now.carlosmarchinfo.workers.dev` (§4 *The song*, §10). The app finds it through `window.NOW_API` in `<head>`; empty turns the song line off. |
 
 ### Files
 
@@ -42,9 +43,10 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
-| `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). The only code outside `index.html`; keep it as small and as blind as it is |
+| `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). Keep it as small and as blind as it is |
+| `now/worker.js`, `now/wrangler.toml` | The song service (§4 *The song*). With `sync/`, the only code outside `index.html` |
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
-| `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). Rerun it when the look changes |
+| `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
 | `ios/` | **Native iOS app** in SwiftUI (iOS 17+, Xcode 16+), in progress. A separate app that shares this guide as its spec; see `ios/README.md`. |
 
@@ -52,7 +54,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 The script is split into sections marked with `/* ---------- name ---------- */` comments. Search for them rather than relying on line numbers:
 
-`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (graph) → `data` → `customize` (rename and hide, share links, the one-time sync copy) → `live sync` (pairing, encryption, merge, the Sync screen) → `onboarding` → `the tour`.
+`sample data` → `sound` (between-stations chord, demo audio) → `interface sounds` (`sfx`) → `colours` (reads CSS tokens into `C`) → `map` → `tuning & playback` → `the song` → `the tuning scale` (band canvas, motion loop) → `the deck` (prev · play · next, lock) → `saved` → `the sheet` (search, filters, My stations, settings) → `discovery` (facets: genre, mood, era, topic, language, country, region) → `tag view` (groups on the scale) → `the tags home` (tiles, shelves, covers) → `data` → `customize` (rename and hide, share links, the one-time sync copy) → `live sync` (pairing, encryption, merge, the Sync screen) → `onboarding` → `the tour` → `what's new`.
 
 The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 
@@ -65,7 +67,7 @@ The GA bootstrap and keyboard tracking sit in a separate `<script>` in `<head>`.
 - **Mark:** a row of short graphite bars that fade toward the edges, with one tall orange needle in the middle. It's the tuning scale reduced to an icon (`icon.svg`, `favicon.svg`). The favicon switches to light-on-dark bars with `prefers-color-scheme`. Keep the needle orange `#ef5a1f` in every version.
 - **Wordmark:** "Welle" set in Inter Tight 600, 20px, letter-spacing −0.01em, top-left over the map. On wider screens a muted 13px status line sits beside it (station count, or "Sample stations · generated sound").
 - **Colour story:** off-white body, graphite ink and **one orange accent**. At night it becomes a "black edition". Orange is the only colour in the product.
-- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille, bars, rings and dots.
+- **Imagery:** there are no photos or illustrations. The only pictures are the dot grille (tag covers are drawn in it, §4 *Browse*), bars, rings and dots, and the cover of the song playing.
 
 ---
 
@@ -106,24 +108,95 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | --- | --- | --- | --- | --- |
 | **Scale** (`#band`) | Tune to that bar | Tune; flick for momentum; bars grow while held | — | `←` `→` |
 | **Map** (`#map`) | Tune to that dot (with Lock on, move the needle there) | The station nearest the centre tunes in, and the scale slides along in sync (ticks as bars pass; letting go settles both on the station); pinch or scroll to zoom (out far enough, it becomes a globe you spin) | — | — |
-| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, share, rename, hide | `space` |
+| **Station name** (`#readout`) | Pause / resume | Swipe up to open the deck | Station menu: save, find song on Spotify or Deezer (while one shows), songs heard, share, rename, hide | `space` |
 | **⊕ save** (`#saveBtn`) | Toggle My stations (orange burst and chime) | — | — | `S` |
 | **Play** (`#qplay`) | Play / pause | — | — | `space` |
-| **Handle** (`#dgrip`) | Open the deck one stop more (controls · list · full height with a filter tuned, `deckStops()`); from the top, close it | Slide up or down a stop at a time | — | — |
-| **Deck list** (`#dlist`, with a filter tuned) | Tune that station; the deck and the filter stay | Scroll | Tune it and open the station menu: save, share, rename, hide (`stationHold()`) | `Tab` then `Enter` |
-| **Deck** | Random · previous · play/pause · next · Lock | — | — | `R`, `←`/`→`, `L`, `Enter` |
-| **Map / Tags** | Switch view (remembered) | — | — | `V` |
-| **Filter button** (`#pull`) | Open the sheet | — | — | `/` |
-| **Tag node** | Sweep the dial to it | Move the node | Play · Tune only · Save · Hide | — |
-| **List rows** | Open or choose; a station tunes the scale to its list (search results, My stations, Popular, Trending, Nearby, matching stations) and opens the deck on it (`playFrom()`); a station picked from a search just plays (even after a pause) and leaves the deck's list shut | Scroll | Hide this tag; on a station, the station menu: save, share, rename, hide (`row()`, `openMenu(s)`) | — |
+| **Handle** (`#dgrip`) | Open the deck one stop more (the player, then the list up to the header, `deckStops()`); from the top, close it | Slide up or down a stop at a time | — | — |
+| **Deck list** (`#dlist`: what's tuned, or with nothing tuned the 50 stations each side of what's playing, `nearList()`) | Tune that station; the deck and the filter stay | Scroll | Tune it and open the station menu: save, share, rename, hide (`stationHold()`) | `Tab` then `Enter` |
+| **Deck** | Lock (on the map) or Random (in Browse) · previous · play/pause · next · List (opens and closes the deck list) | — | — | `R`, `←`/`→`, `L`, `Enter` |
+| **Cover** (`.dart`, above the deck's controls; `.sart`, beside the name whenever the big one isn't showing) | The song's menu: find on Spotify or Deezer, songs heard (`artMenu()`), while paused too | — | The same menu | `Tab` then `Enter` |
+| **Map / Browse** | Switch view (remembered) | — | — | `V` |
+| **What's tuned** (`#scope`, under the scale on the map) | Clear it | — | — | `Esc` |
+| **Browse's bar** (`.device.slim`: the same panel without scale, pill and Lock) | The name goes to the map; ⊕ saves; play plays or pauses; the handle opens the deck | Swipe up or down on the name or the handle: the deck, as on the map | Station menu | `V`, `S`, `space` |
+| **Picked chip** (`.pk`, first in Browse's chips) | Take that tag out; the ⊕ after them (`.psv`) saves the mix | Scroll | — | `Tab` then `Enter` |
+| **Tag cover** (Browse: tile, card or the big card) | Another kind narrows what's tuned, the same kind takes its place, a lit one goes (`tapTag()`). My stations and ready-made mixes tune as they are; lit, they clear (`tuneCard()`). The big card's play button pauses | Scroll the shelf or the page | Tune only this · Save · Share · Hide (`cardMenu()`) | `Tab` then `Enter` |
+| **Tag chips** (`#hchips`) | Show one kind of tag in full (`setTagTab()`, remembered) | Scroll | — | `Tab` then `Enter` |
+| **List rows** (Browse's lists and search) | A station tunes the scale to its list and plays, even after a pause; the deck's list stays shut (`playFrom()`). A tag follows the covers' rule (`tagRow()`) | Scroll | On a station, the station menu: save, share, rename, hide (`row()`, `openMenu(s)`); on a tag, its menu; on a saved filter, tune, share, remove (`selMenu()`) | `Tab` then `Enter` |
+| **Song row** (Songs chip) | The song's menu: find on Spotify or Deezer, tune its station, copy, remove | Scroll | The same menu | `Tab` then `Enter` |
 | **Check in My stations** (`.sck`) | Remove from or add back to My stations; the row stays, unchecked, and a toast with Undo stays up until you leave the list (`srow()`, `ghosts`) | — | — | `Tab` then `Space` |
 | **Keycap in Keyboard shortcuts** (`button.kbd`, `KACT`) | Does what that key does | — | — | The real key presses the cap down and does the same, even with the sheet open |
 | **Sheet** (phones) | — | Swipe down from the header, or from the list at its top, to close; it follows the finger | — | `Esc` |
-| **Sheet, one level in** (a Settings screen, a facet's list) | Back arrow | Swipe right to go back, as on iOS: the whole screen, header included, follows the finger over the screen behind, which comes in from a little to the left; a flick or a release past a third goes back (`pageOpen()`, `pageX()`, `pageEnd()`, `.spage`) | — | `Esc` |
-| **Mini player** (`#mini`, sheet on phones) | The name closes the sheet back to the radio; ⊕ saves; the button plays or pauses | — | — | `S`, `space` |
+| **Sheet, one level in** (a screen inside Settings) | Back arrow | Swipe right to go back, as on iOS: the whole screen, header included, follows the finger over the screen behind, which comes in from a little to the left; a flick or a release past a third goes back (`pageOpen()`, `pageX()`, `pageEnd()`, `.spage`) | — | `Esc` |
 | **Anything open** | — | — | — | `Esc` goes back one level, then closes |
 
 Other keys: `H` hides the station, `C` shares it and `T` cycles light and dark.
+
+### Browse
+
+Browse is the one place to find things: search, My stations, Songs, the station lists and the tags, alone or combined. The map finds by place, Browse by everything else; don't add a third. In the code it's still mode `tags`, so saved state keeps working.
+
+The sheet (Settings) and Browse share the row builders. `results` is where rows go: `useHost()` points it at the sheet's list while that's open and at `#hbody` otherwise (`browsing()`: Browse is showing and the sheet is shut). `seg` is the list Browse shows (`all` means covers); `nav` is the sheet's stack of screens. `renderResults()` hands over to `drawList()` when a list chip or a search is showing (`inList()`), and to `renderHome()` otherwise. The search also asks the whole Radio Browser catalogue after a 0.4 s pause in the typing (`vFar()`, `farSearch()`: name, tag and state, with a country in the words narrowing the rest) and lists what this device didn't load under *More stations*. Answers are kept in memory for the visit; tapping a result adds everything the search shows to the map (`addStations()`) and tunes the scale to it, and a long-press adds just that one. The search text goes to Radio Browser and nowhere new. An empty box shows only recent searches. `listHead()` draws a list's heading with its play button (`#hplay`), which tunes the scale to the whole list. The search box scrolls away with the page and the chips stay (`htopY()`); while searching it's the other way round. `/` goes to the box; `Esc` or **Cancel** leaves it.
+
+**Lists.** The play button on My stations keeps the scale in step with it (`setScope('saved')`, `savedScope()`); it never goes into a shared link. Popular, Trending, Nearby and Near you tune the hundred stations each shows (`tuneList()`, `setScope('list', '<list>:<ids>')`), kept as ids so Nearby doesn't drift; a search does the same (`search:<ids>`). Nearby is near the station playing or the map centre; Near you (`me`) is near you once you tap *Use my location* (`locate()`, `here`). The location lives only in memory: never store, sync, share or track it.
+
+### Taste: how Browse learns
+
+Browse shapes itself by what you do. Everything is worked out in the browser and kept in `welle.taste`; never sync, share or track it. The code sits after `keepLately()`: `like()`, `likeSt()`, `likePick()`, `likeFound()`, `heardFor()`, `liked()`, `tops()`, `forYou()`.
+
+**Points** go to tags (`facet|value`), never to people or searches as such:
+
+| What you do | Points | Where |
+| --- | --- | --- |
+| Save a station | +10 (removing it: −10) | `toggleSave()` |
+| Pick a tag in onboarding, whether you finish or skip | +12 to each | `endOnb()` |
+| Save a filter | +6 to each of its tags (removing it takes nothing back) | `toggleSel()` |
+| Stay on a mix for 4 s, or tune a ready-made one | +4 to each of its tags | `keepLately()` |
+| Pick a station from a search | +4 to each tag the search names, in full or by one word; +3 for the station | `likeFound()` |
+| Listen | +1 a minute for the station, from 20 s, at most 20 at a time | `heardFor()`, called by `listenFlush()` |
+
+- **A station's points are shared out** (`likeSt()`): each of its *n* tags gets points ÷ √n, so a station with 20 tags doesn't skew everything. Its country and each language get half the points. `GENERIC` tags (*radio*, *fm* …) get none.
+- **Points halve every 30 days** (`THALF`): `liked()` works out what's left when it's read. Under 0.05 a tag is dropped, and at most 300 tags and 300 stations are kept (`TMAX`).
+- **The start:** with nothing learned yet, it's seeded from what's there: +5 for each of the first 40 saved stations (`seedTaste()`, once the list has loaded, because saved stations are kept without tags), +5 for saved filters, +2 for `lately`.
+
+**Your tags** (`tops(facet)`) have at least 3 points, aren't hidden, aren't just a number (*1930*) and are on more than one in 700 stations. They're ordered by points × ln(stations with the tag), so a tag that leads somewhere beats a rare one.
+
+**What they shape**, each time the page is drawn and never under the finger:
+
+- **Tiles:** My stations, the last 3 of `lately`, 2 saved filters, then your tags (up to 3 of each kind but region) by points, then the biggest tags, up to 6.
+- ***More like …*:** the genre picked, else one of your top 3 genres, by day, else the one playing.
+- **Shelves of tags:** the kinds you picked from in onboarding come first (`taste.o`), so the order holds still from visit to visit. In each: what's picked, then up to 4 of yours, then the rest by size.
+- **For you** (`forYou()`), once you have a tag and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
+
+  `(Σ √points × ln(all stations ÷ stations with the tag)) ÷ √(number of tags) + 0.6 × √(country points) + 0.6 × √(best language's points)`
+
+  A tag's rarity stops counting below one station in 60, and the score falls by up to half towards the least played, so of two alike the better known comes first. When all you have is a country or a language, stations that match those are enough. At most 4 of every 14 lean on the same tag. The shelf shows 14; tapping one tunes the scale to all 100.
+
+*Start suggestions over* in Settings (`forgetTaste()`) clears it, with Undo. To tune the feel, change the points here and in the code together.
+
+### Browse: mixing, layout and covers
+
+**Mixing tags** (`tapTag()`, `mixNow()`, `fillSec()`). There's no mode and nothing to confirm: `pick` is simply the tags in what's tuned, kept by `setScope()`. A tap on another kind narrows, on the same kind swaps, on a lit one takes it out, and a mix with no stations starts over with the tapped tag. Picked tags come first in the chips with a ×, then one ⊕ for the mix (`homeChips()`), except on the list chips. Filters with several values of a kind (saved before, shared, or from onboarding) still tune; Browse just doesn't make new ones. The rest of the matches are fetched 0.7 s after the last tap (`pickMore()`), and a mix joins `lately` only after 4 s. Counts say what a tap would leave (`addCounts()`), or the tag's own count when that's nothing. They come from `facetCounts(f, pick)`, which leaves out the tag's own kind, so the shelf under the finger stays as it is while the others (`.asec`) are drawn again around it, with the scroll position corrected: nothing moves under the finger. *Regions* shows once a country is picked.
+
+**The bar.** In Browse the bottom panel is one slim bar (`setMode()` sets `.device.slim`): the scale, the pill and Lock are the map's. The handle and the deck work as on the map, stops and list included (`setLevel()`), and the page gets room to scroll clear of it (`--dk`). Going to Browse closes the deck, so the page is in view, and turns Lock off, since it's about the scale. `setMode()` also measures the map again and keeps its centre, because the panel changes height.
+
+On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular and trending stations (`stCard()`, on a cover of where each one is, `spotGrid()`), the genres of the tuned station's country, and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change; a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the needle.
+
+**Covers** (`drawCover()`) are the speaker grille with its dots sized to draw the tag, on canvas. The same tag always gets the same cover: `hseed()` turns its name into the numbers that vary it, and puts about one in four on ink instead of the sunk surface.
+
+| Kind | Drawn as | Where |
+| --- | --- | --- |
+| Genre | The pattern of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in pace and direction. The first line that fits wins. A name no line knows gets a pattern by its hash | `GFAM`, `famOf()`, `FIELD` |
+| Mood | One to three waves: calm is slow, a party is fast and runs alone | `MSPEED`, `FIELD.wave` |
+| Decade | Its two numerals; *Oldies* is a record | `glyphGrid()`, `FIELD.disc` |
+| Topic | A pattern in the shape of the thing, never a picture of it: news runs from headline to small print, talk is two voices taking turns, sports the lanes of a track | `TFIELD`, `FIELD` |
+| Language | A letter of its own, found by word too, so *Español - Latinoamerica* gets its ñ | `GLYPH`, `GWORD`, `glyphOf()` |
+| Country, region | Its map with its stations lit | `placeGrid()` |
+| Station | The land around it, with one big dot | `spotGrid()` |
+| My stations | Bars, as on the scale | `FIELD.bars` |
+| A genre and one other tag but a topic | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
+| Any other mix | Up to four covers in a square | `paintCover()` |
+
+They're graphite only: orange is the needle on the tuned one. The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 
@@ -137,18 +210,25 @@ Two ways to move personal state between a person's own devices, both on Settings
 
 **The one-time copy** (*Send a one-time copy*, or *Send to another device* when live sync is off; the `copy` screen drawn by `vCopy()`: a QR code, an orange Copy/Send link button through `shareSync()` and a checklist of what goes), which moves personal state between a person's own devices without a backend. The QR code comes from [qrcode-generator 1.4.4](https://cdnjs.com/libraries/qrcode-generator), loaded from cdnjs only when that screen opens (`loadQR()`), and is drawn dark on white in both themes because not every camera reads an inverted code. The payload (`v:2`) holds saved and hidden stations as ids only, to keep the code scannable; the receiving device looks them up with `fetchStations()` (Radio Browser `byuuid`, a hundred per request). It packs saved ids, `sels` (picks only), `names`, hidden ids and `htags` as JSON, deflates it (`CompressionStream`, plain JSON where missing) and puts it base64url-encoded after `#sync=`, so it never reaches a server or GA. Opening it (`openSync()`, also on `hashchange`) clears the hash at once, merges by id or key without overwriting local values, offers **Undo**, skips the automatic tour, and fetches saved stations missing from this device's list. Bump `v` in the payload if its shape changes, and keep reading older versions (`unpackSync()` still reads `v:1`, which carried whole stations).
 
+### The song
+
+`<audio>` hides the titles inside a stream (ICY metadata), so `now/worker.js` reads them: `GET /v1/<station id>` looks the stream up on Radio Browser, reads up to the first title and hangs up. It answers `{t, a}` (`a` only with a cover), `{}` (the station says there's none right now), `{miss:why}` (it couldn't be read this time: SomaFM, for one, answers some requests with 403) or `{no:true}` (this station never sends one, or plays an ad to each new connection, which asking would set off again and again). It takes only station ids, never an address, so it can't be used as a proxy, and it stores and logs nothing: keep both true, and keep it apart from the sync worker, which must stay blind.
+
+The app (`the song` section) asks 1.5 s after a station sounds, then every 30 s while it plays (every 2 min after four answers without a song), never while paused, and stops after `no` or three failures in a row. A `miss` isn't "no song": the last one read stays up to 3 min (`songMem`, `SONGKEEP`), and shows at once when you come back to its station within that time. `tidySong()` lets through only what is shaped like *Artist - Title*: no web addresses, ad markers or the station's own name; iHeart's own format is unpacked. `songOf(s)` is the song or an empty string, and feeds `refreshMeta()` (the song in ink, then the country) and the Media Session (the song on the first line, the station on the second). While there is a song, the station menu shows it under the station's name and offers *Find song on Spotify* and *Find song on Deezer* (`FIND`, `songUrl()`, `songLinks()`): plain links to a search there, so phones can open the app. Their icons are each service's own mark, solid and in ink rather than green: orange stays the only colour. Titles never go to GA. With no song, everything reads as it did.
+
+**Covers.** With `t` the worker sends `a`, the cover's id on Deezer's image server (`cover()`): it searches Deezer by artist and title and answers only when both match, because a wrong cover is worse than none. The app never sends a title anywhere; it only loads the picture (`artUrl()`, `artImg()`, no referrer). `song.a` shows beside the station's name (`.sart`) or, while the deck's controls are open, big above them (`.dart`, `syncArt()`); in the Songs rows (`.cov`, with a note icon when there's none; `c` in `welle.songs`), and as the Media Session's artwork, where the app icon is the fallback. The rule is that a known cover is always in view, once: small with the deck closed, on the map and in Browse, big with the controls open, small again with the list (`--sp` for the small one, `--ds` for the big one, set in `placeDeck()`). One gives way to the other under the finger; with reduced motion they fade. The controls' stop grows by `artH()` (`deckC()`), none under 560px of height, where the small one stays throughout. It stays while paused, and appears only once loaded.
+
+**Songs** (the chip after My stations in Browse, `seg='songs'`, `vSongs()`) lists what you've heard: `welle.songs`, newest first, at most 500 (`SONGMAX`). `keepSong()` adds a song once it has been showing for 20 s, and not again within the hour if it was the last one kept from that station (`songLast`). The song playing sits under *Now* even before it's kept. Rows open a menu (`songMenu()`) rather than tune, because a song isn't a station. ⋯ (`songsMenu()`) copies or clears them all. The list stays on the device: not in live sync, the one-time copy or GA. That's also why the undo toast doesn't name the song (undo sends its words) and searches there aren't kept or tracked.
+
 ### Lock
 
 When Lock is on, what's playing stays put while the needle browses, by the scale or by dragging the map. A padlock tops the needle, the handle turns orange, and the line under the name says *Needle on …*. When the needle is on another station the lock button gets a play badge and its label reads **Tune**. Tapping it (or `L`/`Enter`) switches and unlocks. `Esc` returns the needle to what's playing. Previous, next and Random always change station.
 
-### The sheet (search, filters, My stations, Settings)
+### The sheet (Settings)
 
-- On phones it rises from below as a full-height sheet; at **≥ 900px** it slides in from the right as a 420px panel.
-- There is one search box and one row of tabs with icons (`ftabs()`): **My stations** · the filter's facets · **Popular · Trending · Nearby · Near you** (Near you only where the browser has geolocation). A facet tab sets `seg='all'` and `ftab`; a list tab sets `seg`. The row scrolls sideways (a mouse wheel too) and keeps its place between renders (`ftabX`). The search box searches whatever tab is selected; on a facet tab it searches everything. Tapping the box (or typing) enters search mode (`enterSearch()`, `.sheet.searching`): the header slides up out of view, the box takes the top with **Cancel** (`#qc`) sliding in beside it, the tabs hide and an empty box shows only recent searches. **Cancel**, `Esc`, or leaving the box empty exits (`exitSearch()`), clearing the text. Auto-focus on desktop doesn't enter it until you type. The old chip row (`#tabs`, `renderTabs()`) stays hidden.
-- The navigation is a stack. Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
-- **The filter is those facet tabs**: Country (plus Region once a country is set), Genre, Mood, Era, Topic, Language, each with a stroke icon (`FICO`, which also holds the list tabs' icons). The tab you're on is underlined in ink; a facet with values set carries their count in an orange badge on its icon (`.fi em`), and My stations its count in a grey one (`em.m`). Under a facet tab, *Browse N stations* (once something is set) and that facet's values as checkable rows (`vFacet()`): *Any …* first, the picked ones next, then the rest sorted by how many stations each would leave. Typing searches values across every facet and stations at once (`vSearch()`).
-- **The dock** (shown while a filter is set) reads **Clear · ☆ Save · Tune N stations**. Tuning turns the scale into that selection worldwide, fades other stations on the map, and shows a scope pill under the scale (`Rock · Germany · 3 ×`). On the My stations chip the dock reads only **Tune N stations**, which tunes the scale to My stations (`setScope('saved')`, kept current by `savedScope()`); it never goes into a shared link. Popular, Trending and Nearby do the same with the hundred stations each list shows (`tuneList()`, `setScope('list', '<list>:<ids>')`), kept as ids so Nearby doesn't drift. Nearby is near the station playing or the map centre; Near you (`me`) is near you once you tap *Use my location* (`locate()`, `here`). The location lives only in memory: never store, sync, share or track it.
-- **Settings** (the cog) uses the same panel and has no search box. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), Share (*Share this station* when one is tuned, *Share Welle*), Sync (*Keep devices in sync* when live sync is available, otherwise *Send to another device*), Help (Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
+- It holds Settings and nothing else. On phones it rises from behind the player and stops above it (`--pan`, the player's height), so the one player stays at hand, scale included; never make a second one for it. Opening it closes the deck, and the handle can open it again over Settings. Under 480px of height it covers the player. At **≥ 900px** it slides in from the right as a 420px panel.
+- The navigation is a stack (`nav`). Every screen has a title, a back arrow when you're one level in, and **Done**. `Esc` pops one level.
+- **Settings** opens from the cog. In order: an about card (logo, *VEL-uh*, the station count), Appearance, Hidden (rows that open *Hidden stations* and *Hidden tags*, each with Show and Show all), For you (*Start suggestions over*, once something is learned), Share (*Share this station* when one is tuned, *Share Welle*), Sync (*Keep devices in sync* when live sync is available, otherwise *Send to another device*), Help (What's new; Take the tour; Keyboard shortcuts with pointer devices only) and About (Design system, which opens as a full-screen layer over the radio (`openSys()`), and GitHub and Radio Browser, external links that open in a new tab; either way the radio keeps playing). Its screens are listed in `SETV`. Rows there lead with a 22px stroke icon from `ICO`, so add new settings with `icoRow()`/`linkRow()`. Menu items (`.mitem`) lead with the same icons: pass an `ICO` key as the fourth item of a `showMenu()` entry (`true`/`false` there draws the save ring instead), so Share, Rename and Hide look the same in a menu and in Settings.
 
 ### Feedback layers
 
@@ -156,18 +236,19 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 | --- | --- |
 | **Interface sounds** (`sfx`) | Quiet and mechanical, using Web Audio oscillators only: `tick` (detent), `grab`, `drop`, `save`/`unsave` (rising/falling triangle pair), `click`. Keep them tiny (gain ≈ 0.02–0.09, under 150 ms). |
 | **Haptics** | `navigator.vibrate(8–12)` on save and when a menu opens, wrapped in `try`. |
-| **LED** (`.led`) | Grey when idle, pulsing orange while loading, steady orange with a glow while playing. |
+| **LED** (`.led`) | Grey when idle, blinking orange while loading (1 s), steady orange with a glow while playing, with thin rings spreading from it (one every 1.2 s). No blink or rings with reduced motion. |
 | **Toasts** | Confirmations and Undo. `role="status"`, `aria-live="polite"`. |
-| **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. |
+| **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. Pausing (`hush()`) keeps the stream on `<audio>`, because iOS drops the lock screen's player without one; playing loads it again, so it's live. Interface sounds stay off while the page is hidden. |
 
 ### First run
 
 1. **Boot:** only the scale is shown, centred, with the needle drifting as if searching for a signal. It stays for at least 1.4 s from the start (`seekT0`), so a list kept on the device doesn't make it flash by.
 2. When stations arrive the scale fades. The map and header drop in from above and the readout and scale rise from below (staggered by 0.08 s and 0.16 s; `enterApp()`). On a first visit that gets onboarding, the loader hands straight over to it with the radio still hidden (`pre`), and the entrance plays as onboarding fades out.
-3. **Onboarding** (`openOnb()`, the `onboarding` section of the script): a full-screen layer (`.onb`) with three steps of chips, *What do you like to hear?* (genre, topic), *How should it feel?* (mood, era) and *From where?* (language, country), using the tour's dots and buttons. Counts come from `facetCounts(f, oPick)`, so they narrow as you pick; **More…** lists a facet in full with a search box. The last step sums up the filter, and **Tune N stations** saves it to `sels` (unless it's already there) and tunes it (`tunePick()`); with nothing picked it reads *Show all N stations*. **Skip**, `Esc` on the first step, or finishing all lead into the tour. It's shown once (`welle.onboarded`), never to someone who has toured, and never from a shared, sync or pairing link. It doesn't start the sound: the tour's *Start listening* still does.
-4. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It has six steps: scale, map/tags, view switch, filters, play and save, handle. On the scale and map steps the scale, then the map, sways a little each way and settles back on the station it started from (`tourNudge()`); the stations it passes don't play, and reduced motion skips it. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
-5. **Every visit after the tour** (`welle.toured`, not from a sync or pairing link) is one move from the loader to the last station (`homeIn()`, `intro`), 4.2 s in all, each part starting before the last ends. As the loader fades, a small globe (half the zoomed-out size) fades in on `#map` alone (`body.home`), already turning west to east; the spin runs over the first 72% (easing out) and the zoom from 8% to the end (easing in and out), so the spin has settled before the map lies flat; at 42% the controls rise in (`enterApp()`). It runs under `flying` so nothing retunes on the way, `autoTune()` aims at where it will land (`intro.c`, `intro.k`), and `welle.view` isn't written until it does. A shared link moves the landing to its station (`intro.to()`). A touch of the map, the scale or a key stops it where it is and brings the controls in. Reduced motion and the Tags view skip it. The address bar carries `?station=` for what's tuned, so a reload on the station you left counts as a return, not a shared link (`own` in `openShared()`).
-6. The first time something plays, the deck peeks up once (`welle.deckSeen`). Finishing the tour always peeks it, a replay from Settings included, since its last step is the handle.
+3. **Onboarding** (`openOnb()`, the `onboarding` section of the script): a full-screen layer (`.onb`) with three steps of chips, *What do you like to hear?* (genre, topic), *How should it feel?* (mood, era) and *From where?* (language, country), using the tour's dots and buttons. Counts come from `facetCounts(f, oPick)`, so they narrow as you pick; **More…** lists a facet in full with a search box. The last step sums up the filter, and **Tune N stations** saves it to `sels` (unless it's already there) and tunes it (`tunePick()`); with nothing picked it reads *Show all N stations*. **Skip**, `Esc` on the first step, or finishing all lead into the tour. Whatever was picked also shapes Browse from the first visit (§4 *Taste*), even when it's skipped halfway. It's shown once (`welle.onboarded`), never to someone who has toured, and never from a shared, sync or pairing link. It doesn't start the sound: the tour's *Start listening* still does.
+4. **Tour:** a spotlight cut into a 52% black veil with a 2px orange ring, and a 340px card. It plays on the map (`startTour()` switches to it) and has five steps: scale, map, view switch, play and save, handle. On the scale and map steps the scale, then the map, sways a little each way and settles back on the station it started from (`tourNudge()`); the stations it passes don't play, and reduced motion skips it. It's shown once (`welle.toured`) and can be replayed from Settings. The last button reads **Start listening**, which turns the sound on.
+5. **Every visit after the tour** (`welle.toured`, not from a sync or pairing link) is one move from the loader to the last station (`homeIn()`, `intro`), 4.2 s in all, each part starting before the last ends. As the loader fades, a small globe (half the zoomed-out size) fades in on `#map` alone (`body.home`), already turning west to east; the spin runs over the first 72% (easing out) and the zoom from 8% to the end (easing in and out), so the spin has settled before the map lies flat; at 42% the controls rise in (`enterApp()`). It runs under `flying` so nothing retunes on the way, `autoTune()` aims at where it will land (`intro.c`, `intro.k`), and `welle.view` isn't written until it does. A shared link moves the landing to its station (`intro.to()`). A touch of the map, the scale or a key stops it where it is and brings the controls in. Reduced motion and Browse skip it. The address bar carries `?station=` for what's tuned, so a reload on the station you left counts as a return, not a shared link (`own` in `openShared()`).
+6. **What's new** (`openNews()`, `vNews()`, the `what's new` section) announces the latest additions to people who already know Welle, since there are no accounts to write to. It's a sheet almost as tall as the screen (`.news`, 48px of map left above it; a 520px card at ≥ 900px) with one orange button. The clip (`.nclip`, `media/news-light.mp4` and `news-dark.mp4`, with a `.webp` still of each) is silent and comes from `demo/news/browse.html`, made with the owner's `ui-micro-interaction` skill: the page in it is the app's own, lifted into `lifted.js` before and after a tap on Hip Hop. It loads only when the sheet opens; with reduced motion, or where it can't play, the still shows. The button, and a tap on the clip, open Browse (`newsGo()`). Never put a recording of music in the repo. `maybeNews()` opens it by itself once per announcement, after the way home, when nothing else is open and nobody has touched anything for 4 s. First visits are marked as having seen it, shared links put it off to the next visit, and sample mode leaves it out. For the next announcement, rewrite `vNews()` and its line in Settings, and raise `NEWS`. Keep the announcement (`.ntop`) to one idea, one line, its picture and one button. Below it, with its first line peeking in, is **every release** (`RELEASES`, `relList()`), newest first: a title, version and date, a picture or silent clip (`relPic()`), and what's *New*, *Better* or *Fixed*. Clips load as they come near and play only in view; reduced motion keeps the still. It interrupts, so keep it for changes people need to know about.
+7. The first time something plays, the deck peeks up once (`welle.deckSeen`). Finishing the tour always peeks it, a replay from Settings included, since its last step is the handle.
 
 ---
 
@@ -183,7 +264,7 @@ All tokens are CSS custom properties on `:root` and use `light-dark()`. The them
 | `--ink` | `#1d1d1b` | `#ecebe6` | Text, primary icons, the primary filled button |
 | `--mute` | `#7c7a74` | `#8d8b85` | Secondary text, captions, inactive icons |
 | `--land` | `#cfcdc7` | `#3d3d3b` | Grille dots, idle LED, inactive tour dots |
-| `--dot` | `#262624` | `#d8d6d0` | Station dots, tag nodes |
+| `--dot` | `#262624` | `#d8d6d0` | Station dots, the dots of tag covers |
 | `--sunk` | `#f2f1ed` | `#242424` | Recessed surfaces: inputs, secondary buttons, segmented controls |
 | `--line` | `#cfccc4` | `#2e2e2c` | Hairline dividers |
 | `--key` / `--keyhi` | `#2a2a28` / `#4a4a47` | `#3a3a38` / `#565653` | Physical "key" buttons (radial gradient) |
@@ -191,7 +272,7 @@ All tokens are CSS custom properties on `:root` and use `light-dark()`. The them
 
 Derived values used inline: hover `light-dark(#e9e7e1,#2c2c2c)` on sunk buttons and `light-dark(#f4f3ef,#222)` on rows; selected row `light-dark(#fdf1ea,#2a201b)`; pressed orange `#e0501a`; text on orange is always `#fff`.
 
-**The orange rule:** orange means *the one thing that's live or chosen right now*: the needle, the playing station or tag, a set filter value, a saved check, the focus ring, the single primary call to action (Tune, Next/Start listening). Never use it for decoration, and never show two competing orange calls to action on one screen.
+**The orange rule:** orange means *the one thing that's live or chosen right now*: the needle, the playing station or tag, a set filter value, a saved check, the focus ring, the single primary call to action (Next/Start listening, the sync buttons). Never use it for decoration, and never show two competing orange calls to action on one screen.
 
 ### Typography
 
@@ -205,7 +286,6 @@ Use Inter Tight only, with `-webkit-font-smoothing: antialiased`. Sizes are few 
 | Body, rows, inputs | 16px / 400–500 | inputs stay at 16px so iOS doesn't zoom |
 | Buttons | 14–15px / 500 (primary 600) | |
 | Meta, captions, section labels | 13–14px | `--mute` |
-| Graph labels | 11px (13px when big, 15px/600 when now) | painted with a `--bg` stroke halo |
 
 Use `font-variant-numeric: tabular-nums` for counts.
 
@@ -215,11 +295,11 @@ Use `font-variant-numeric: tabular-nums` for counts.
 - **Hit targets:** at least 44px (`.qplay`, `.sbtn` are 44, `.pbtn` 48, main play 60, rows ≥ 56, menu items 52, primary buttons 48). Header buttons are 36–40px but sit in padded groups.
 - **Content width:** player `max-width: 960px`, sheet content ≈ 640px. Gutters are `max(4vw,16px)` and never under 16px.
 - **Elevation:** almost flat. Use shadows only for things that float. Sheets and menus use `0 18px 50px rgba(0,0,0,.18–.25)`, the deck `0 -10px 24px rgba(0,0,0,.06)`, segmented "on" items `0 1px 3px rgba(0,0,0,.12)`. Scrims are `rgba(0,0,0,.18)` (`.08` on desktop) and the tour veil is `.52`.
-- **Icons:** inline SVG, 24×24 viewBox, `stroke: currentColor`, stroke width 2, round caps and joins, mostly unfilled. **Save** is always a plus in a ring that turns into an orange disc with a white check when saved. The filter icon is five bars with one orange needle, the same idea as the logo. A row's trailing arrow is an icon too, from `chev()`: a chevron to go deeper, an up-right arrow for links that open outside. Never use a text arrow (`›`, `↗`), which some phones draw as an emoji.
+- **Icons:** inline SVG, 24×24 viewBox, `stroke: currentColor`, stroke width 2, round caps and joins, mostly unfilled. **Save** is always a plus in a ring that turns into an orange disc with a white check when saved. The *tune* icon is a row of bars with one tall needle, the same idea as the logo. A row's trailing arrow is an icon too, from `chev()`: a chevron to go deeper, an up-right arrow for links that open outside. Never use a text arrow (`›`, `↗`), which some phones draw as an emoji.
 
 ### Components (class → role)
 
-`.views` segmented Map/Tags · `.fbtn` round-square header button (`.on` adds an orange dot) · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` tuned-filter pill · `.dgrip` handle · `.deck`/`.pbtn` player controls (`.main`, `.rand`, `.lock`), and `.dlist`: with a filter tuned (`.device.listy`) the deck gets two more stops (`deckStops()`, `setLevel()`) and lists the filter's stations as `.row`s in scale order, above the controls, then at full height up to the header (`deckList()`, `markDeckList()`, `deckPick()`) · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `.qbox` with `#q` and its `#qx` × inside `.qin`, and `#qc` Cancel for search mode (shown only while there's text; it clears and keeps the keyboard up), `.pills`/`.pill` (chips, now in onboarding), `.ftabs`/`.ftab` the one row of tabs, sticky at the top of the list, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.mini` the sheet's mini player on phones (under 900px): the playing station's name over its place · country · tag (`sub()`, as in list rows; tap for the radio), a `.sbtn` save (`#msave`, kept in step by `syncSave()`) and a `.qplay` (`#mplay`), floating over the bottom of the list above the dock; shown only while something plays (paused from it, it stays until the sheet closes) and hidden while the search box has focus (`syncMini()`, called from `syncDeck()` and on opening and closing the sheet) · `.dock` (`.clr`, `.keep`, `.tune`) · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.onb` first-run onboarding (`.otop`, `.obody`, `.ogrp`, `.chips` of 44px `.pill`s with `aria-pressed`, `.osum`, `.ofoot`) · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `#graph` tag graph (`.node`, `.dot`, `.halo`, `.ring`, `.ln`, `.sat`, `.area`).
+`.views` segmented Map/Browse · `.fbtn` round-square header button · `.readout` name + meta · `.led` status light · `.sbtn`/`.sv` save · `.qplay` play beside the name · `.band` tuning-scale canvas (`role="slider"`) · `.scope` what's tuned, a pill under the scale that clears on a tap · `.pill.pk` a picked tag, sunk, with its × · `.device.slim` the panel in Browse: the readout, save and play in one bar under the handle (96px on phones, with 28px below it to clear the home gesture; 84px wider) · `.dgrip` handle · `.dart` the song's cover above the deck's controls, and `.sart` the small one beside the name whenever the big one isn't showing · `.deck`/`.pbtn` player controls (`.main`; `.lock` on the map and `.rand` in Browse share the left spot; `.list` on the right, grey while open so orange stays with the lock), and `.dlist`, the deck's last stop (`deckStops()`, `setLevel()`): the scale's stations as `.row`s in scale order (west to east on the map, by genre in Browse with nothing tuned), above the controls and up to the header (`deckList()`, `nearList()`, `markDeckList()`, `deckPick()`). With nothing tuned the rows hold still while the map moves · `.sheet` (`.shead`, `.htitle`, `.hbtn`, `.results`, `.row`, `.frow`, `.sec`, `.hint`, `.empty`, `.seg`) · `.pill` a chip · `.tune.sbig` the sheet's big orange button · `.sxfer` the Sync intro: a laptop sends a wave across grille dots to a phone, whose scale lights up as it lands, then the phone sends it back (`sxferArt()`); once sync is on it draws this device sending to the one it last synced with (`sxferPair()`), above the QR code while pairing · `.menu`/`.mitem` bottom action menu · `.toast` · `.onb` first-run onboarding (`.otop`, `.obody`, `.ogrp`, `.chips` of 44px `.pill`s with `aria-pressed`, `.osum`, `.ofoot`) · `.tour` (`.tspot`, `.tcard`, `.tdots`, `.tbtn`, `.go`, `.sk`) · `.news` what's new (`.nveil`, `.ncard`, `.nhead`, `.nbody`, `.ntop` the announcement, `.nclip` the clip, `.nrel` the releases, an `article` each with its `.nshot` picture and a `.nkind` row for new, better and fixed, `.nfoot`) · `.thome` Browse (`.htop` holding a `.qbox` with `#bq`, its `#bx` × and `#bc` Cancel, and `.hchips` of `.pill`s, `.hbody`, `.tiles`/`.tile`, `.hsec` heading, `.shelf` or `.hgrid` of `.hcard`s, `.feat` the big card, `.cvr` a cover, `.now` the tuned one).
 
 **Reuse these before adding new ones.** Everything in the sheet is a `.row`. A new list should be built from rows, not new markup.
 
@@ -227,7 +307,7 @@ Use `font-variant-numeric: tabular-nums` for counts.
 
 - **Standard easing:** `cubic-bezier(.2,.8,.2,1)` (fast out, soft settle). For a pop or overshoot use `cubic-bezier(.2,.8,.2,1.4)`.
 - **Durations:** micro 0.15–0.2 s · panels, menus and deck 0.28–0.34 s · tour moves 0.4 s · entrances 0.7–0.9 s.
-- **Signature moments:** the station name rises in letter by letter (staggered `chIn`); saving bursts orange dots out of the button; the tuned tag sends out orange ripples and dashed signal "flow" along its links; play sends two rings out through the map grille from the station, measured on screen so they stay round and fading within about half the screen's reach, and pause draws one back in: while it runs the grille is drawn dot by dot (`waveDots()`), so dots bunch up at each crest, swell and take a hint of orange, then settle. Each ripple eases in and out so the grille never jumps, and on touch screens every other ocean dot fades out for the duration (`sendWave()`, skipped with reduced motion); on the Sync screen a wave of orange dots runs from a laptop to a phone and back, each lighting up its scale as it lands (`.sxfer`); the settings cog turns 120°; the scale rises under the pointer; a return visit fades in a small globe that turns to where you left off as it zooms in, with the controls rising in on the way (`homeIn()`).
+- **Signature moments:** the station name rises in letter by letter (staggered `chIn`); saving bursts orange dots out of the button; the needle rises on the cover of the tag you tune; play sends two rings out through the map grille from the station, measured on screen so they stay round and fading within about half the screen's reach, and pause draws one back in: while it runs the grille is drawn dot by dot (`waveDots()`), so dots bunch up at each crest, swell and take a hint of orange, then settle. Each ripple eases in and out so the grille never jumps, and on touch screens every other ocean dot fades out for the duration (`sendWave()`, skipped with reduced motion); on the Sync screen a wave of orange dots runs from a laptop to a phone and back, each lighting up its scale as it lands (`.sxfer`); the play button gives and springs back when pressed, while its icon just swaps (`playPop()`, skipped with reduced motion); the settings cog turns 120°; the scale rises under the pointer; while it's held the name sinks out of its way and save and play shrink into their own centres, and on letting go they come back one after the other, the buttons with a small pop (`.inner.held`, `.inner.resurf`, `setFocus()`); the play button beside the name shrinks away as the deck comes up, following the finger, and save slides into its place (`--dp`); a return visit fades in a small globe that turns to where you left off as it zooms in, with the controls rising in on the way (`homeIn()`).
 - **`prefers-reduced-motion: reduce` must be honoured** for every new animation. Remove the movement and keep at most a short fade. Each existing animation has its own `@media` block, so follow that pattern.
 
 ### Layout and platform
@@ -258,18 +338,23 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `hidden` | Hidden stations |
 | `htags` | Hidden tags |
 | `names` | Custom station names |
+| `songs` | Songs heard, newest first: `{a: artist, b: title, s: station id, n: station name, t: time, c: cover id, if known}`. Never synced |
 | `recent` | Recent searches |
+| `tagTab` | The chip chosen in Browse |
+| `lately` | The last 8 tags tuned from Browse, newest first. Never synced |
+| `taste` | What Browse has learned: `{t: {'facet\|value': [points, when]}, h: {station id: minutes heard}, o: [kinds picked in onboarding]}`, at most 300 of each. Never synced |
 | `theme` | `auto` / `light` / `dark` |
-| `mode`, `view` | Map or Tags, and the last view |
+| `mode`, `view` | Map (`map`) or Browse (`tags`), and the last view |
 | `deck`, `deckSeen` | Deck state and whether it has peeked once |
 | `toured` | Whether the tour has been shown |
+| `news` | The number of the last *What's new* seen |
 | `onboarded` | Whether onboarding has been shown (it's also skipped when `toured` is set, so people from before it never see it) |
 | `sync` | Live sync: `{code, dev}`, or `null` when off. The code is the key to the group: it never goes to GA or a server |
 | `syncBase`, `syncVer` | Live sync: the last doc this device saw (the base of the three-way merge) and its server version |
 
 When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
 
-**The station list** is kept apart, in Cache Storage (cache `welle`, entry `stations-v1`: `{t, list}`, the stations as `fromApi()` makes them, about 3 MB), because it's too big for `localStorage`. `loadStations()` starts from it when it's under a week old (`SAGE`) and fetches a fresh copy 6 s later for the next visit (`fetchAll()`, `keepStations()`); older or missing, it waits for the network, and if the network fails it still uses the kept list before falling back to sample stations. `stations_loaded` says which (`source: device|network`). If `fromApi()`'s shape changes, bump the entry's name so old lists aren't read.
+**The station list** is kept apart, in Cache Storage (cache `welle`, entry `stations-v1`: `{t, all, list}`, the stations as `fromApi()` and `settle()` make them, about 5 MB), because it's too big for `localStorage`. `loadStations()` starts from it when it's under a week old (`SAGE`) and, when it's over a day old (`FRESH`) or incomplete (`all` is false), fetches a fresh copy 6 s later for the next visit (`fetchRest()`, `keepStations()`). A first visit starts on the stations with coordinates (`fetchAll()`) and fetches the rest in the background, because they are 7 MB more. Stations without coordinates settle near a place that already has a station, in their state or else their country (the id picks which, so they don't pile up in the middle), and keep their place from one list to the next; they're left out of Nearby and Near you, since their distance isn't real; older or missing, it waits for the network, and if the network fails it still uses the kept list before falling back to sample stations. `stations_loaded` says which (`source: device|network`). If `fromApi()`'s shape changes, bump the entry's name so old lists aren't read. Saved stations missing from the list stand in with what `welle.saved` holds (`thin`) and get their tags from `fetchStations()` 5 s later; other stations found by a catalogue search last until the page closes.
 
 ---
 
@@ -304,11 +389,25 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 
 ---
 
+### Releases
+
+Versions follow semantic versioning, as semantic-release does it, but by hand, since there's no build step. Every merged PR that people can notice is a release: add it to the top of `RELEASES` in `index.html` in the same PR.
+
+- **Something new** raises the minor number (2.1.0 → 2.2.0).
+- **Better or fixed only** raises the patch number (2.1.0 → 2.1.1).
+- **Replacing or removing something people know** raises the major number (2.1.0 → 3.0.0).
+- Docs, tests, analytics and the workers' insides aren't releases.
+
+Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. When it shows, add a picture: a scene in `demo/news/shots.js`, then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp`, and `.mp4` for a clip. Use a clip only where the movement is the point. It films the real app with analytics blocked; keep record covers and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.1 were put together from the PRs, a day at a time.
+
+---
+
 ## 10. Deployment and operations
 
 - **The site** is `https://welle-radio.netlify.app`. Netlify deploys `main` on its own, usually within 2–3 minutes of a merge. To confirm, fetch the page and look for your change, e.g. `curl -s https://welle-radio.netlify.app/ | grep SYNC_API`.
 - **The sync worker** is `welle-sync` on the owner's Cloudflare account (free plan), at `https://welle-sync.carlosmarchinfo.workers.dev`. `ALLOW_ORIGIN` in `sync/wrangler.toml` lets only `https://welle-radio.netlify.app` call it. It uses no zone or custom domain.
 - **Merging doesn't deploy the worker.** After changing `sync/`, run `npx wrangler deploy` in `sync/` yourself. Deploy the worker before merging app code that depends on it, and keep its API (`GET`/`POST`/`DELETE /v1/<id>`, `{v,d}`, `{gone:true}`) backward compatible: installed apps keep running old code.
+- **The song worker** is `welle-now` on the same account, deployed the same way from `now/`, with the same `ALLOW_ORIGIN` rule. Both workers share the free plan's 100,000 requests a day; one listener asks about 120 times an hour. To try it locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `now/` and set `window.NOW_API` before the page loads.
 - **Cloudflare access from a cloud session:** the API token is a network secret on the session's environment for `api.cloudflare.com`, and the proxy adds it to every request. Wrangler still wants a variable, so run it with a placeholder: `CLOUDFLARE_API_TOKEN=proxy-injected npx wrangler deploy`. Check access first with `curl -s https://api.cloudflare.com/client/v4/user/tokens/verify`. The token comes from the *Edit Cloudflare Workers* template with the zone policy removed. Never put a token in the repo or the chat.
 - **Testing sync locally:** the live worker refuses other origins, so run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and set `window.SYNC_API='http://127.0.0.1:8787'` before the page loads (a Playwright `addInitScript`). Its local state lives in `sync/.wrangler/`, which is ignored.
 - **Testing against the live worker:** open `https://welle-radio.netlify.app/` in Playwright and answer its requests from the local files with `context.route()`, so the page has the real origin and CORS behaves as in production. Use two contexts (one with an iPhone user agent) to pair, then check that adds, removals, simultaneous edits, Start over and Stop syncing reach the other device.
