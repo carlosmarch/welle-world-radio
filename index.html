@@ -108,12 +108,15 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
   height:max(var(--dy),var(--dc));transform:translateY(calc(var(--dc) - min(var(--dy),var(--dc))));pointer-events:auto} /* below the controls' height it slides down; above it, it grows and the list takes the room */
 .device.anim .deck{transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
 .device.anim .dgrip{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-/* the cover of the song playing, above the controls; it makes room as the filter's list comes up (--ds, 1 to 0) */
-.dart{--ds:1;flex:none;height:calc(var(--da,0px) * var(--ds));overflow:hidden;opacity:var(--ds);display:flex;justify-content:center;align-items:flex-start}
+/* the cover of the song playing, above the controls. as the list comes up it shrinks towards the station's name (--ds, 1 to 0), where a small one takes over (--lp, 0 to 1), all of it under the finger */
+.dart{--ds:1;flex:none;height:calc(var(--da,0px) * var(--ds));overflow:hidden;opacity:calc(var(--ds) * 4);transform:translateX(calc((1 - var(--ds)) * -1 * min(38%,400px)));display:flex;justify-content:center;align-items:flex-start}
 .dart[hidden]{display:none}
 .dart button{height:calc(100% - 24px);aspect-ratio:1;margin-top:6px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transition:transform .15s}.dart button:active{transform:scale(.97)}.dart button:focus-visible{outline-offset:-2px}
 .dart img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;background:var(--sunk);animation:artIn .34s cubic-bezier(.2,.8,.2,1)}
-.device.anim .dart{transition:height .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.device.anim .dart{transition:height .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.sart{--s:calc(var(--lp,0) * 44px);flex:none;width:var(--s);height:var(--s);margin-right:calc((var(--lp,0) - 1) * 12px);padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--sunk);opacity:var(--lp,0);cursor:pointer}.sart[hidden]{display:none}.sart img{display:block;width:100%;height:100%;object-fit:cover}
+.device.anim .sart{transition:width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+@media(prefers-reduced-motion:reduce){.dart{transform:none}.device.anim .dart{transition:opacity .2s}.device.anim .sart{transition:opacity .2s}}
 @keyframes artIn{from{opacity:0;transform:scale(.94)}}
 @media(prefers-reduced-motion:reduce){.dart img{animation:none}.dart button{transition:none}.dart button:active{transform:none}}
 .dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
@@ -135,7 +138,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* captions under the two buttons whose icons don't say it all */
 .pbtn .cap{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font:500 12px "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
 .pbtn.lock[aria-pressed=true] .cap{color:var(--or)}
-/* tuned to a filter, the deck has two more stops: its stations in scale order above the controls, then the same list at full height. tap one and the list stays */
+/* tuned to a filter, the deck has one more stop: its stations in scale order above the controls, up to the header. tap one and the list stays */
 .dlist{flex:1 1 0;min-height:0;width:100%;max-width:960px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
   -webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent)}
 .dlist[hidden]{display:none}
@@ -387,7 +390,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}#scopeN{flex:none;margin-left:-4px;font-variant-numeric:tabular-nums}
 .scope[hidden]{display:none}.scope .x,.pk .x{color:var(--mute);font-size:17px;line-height:1}
 /* in Browse the panel is one slim bar under the same handle: what's playing, save and play, and the deck above it. the scale stays with the map, and Lock with the scale */
-body:not(.booting) .device.slim{padding:20px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+body:not(.booting) .device.slim{padding:20px max(4vw,16px) calc(16px + env(safe-area-inset-bottom))}
+@media(max-width:640px){body:not(.booting) .device.slim{padding-bottom:max(28px,calc(8px + env(safe-area-inset-bottom)))}} /* clear of the home gesture */
 body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .device.slim #name{font-size:17px;letter-spacing:-.01em}.device.slim #meta{font-size:13px;line-height:18px}.device.slim .readout{gap:1px;min-height:44px;align-content:center}
 @media(min-width:900px){body:not(.booting) .device.slim{padding-left:24px;padding-right:24px}.device.slim .deck{padding-left:24px;padding-right:24px}.device.slim :is(.inner,.dbtns,.dlist){max-width:none}}
@@ -579,6 +583,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <button class="dgrip" id="dgrip" aria-expanded="false" aria-controls="deck" aria-label="Show player controls"><span></span></button>
   <div class="inner">
     <div class="rrow">
+    <button class="sart" id="sart" hidden inert aria-haspopup="menu"></button>
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
       <span id="meta">Drag the scale to tune</span>
@@ -1114,20 +1119,20 @@ let miniOn=false;function syncMini(){const s=tuned;if(on&&!paused&&s)miniOn=true
 function syncDeck(){homeNow();markDeckList();syncMini();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay'),$('mplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
-  artA=a;artFor=s&&s.id;const box=$('dart');if(!a){artOk=false;box.hidden=true;box.textContent='';artRoom();return}
-  const i=artImg(a,800,()=>{if(artA===a){artOk=false;box.hidden=true;box.textContent='';artRoom()}});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu);box.replaceChildren(b);artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
-function artName(){const b=$('dart').firstChild;if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
+  const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;for(const e of [box,sm]){e.hidden=true;e.textContent=''}artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
+  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=sm.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded
+function artHold(b){b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu)}
+function artName(){for(const b of [$('dart').firstChild,$('sart')])if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
 /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
 function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT);track('menu_open',{menu:'cover',...stP(s)});
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
+artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const ar=Math.max(0,1-Math.max(0,deckH-dc)/40);$('dart').style.setProperty('--ds',ar);$('dart').inert=!ar;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
-/* where the deck rests: closed, the controls, and with a filter tuned its list, then the list at full height, up to the header */
-function deckStops(){const dc=deckC();if(!scope||dlist.hidden)return [0,dc];const c=document.querySelector('.ctl'),full=Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8)),mid=Math.max(Math.min(380,innerHeight*.48),dc+60);
-  return mid<full-80?[0,dc,mid,full]:[0,dc,full]}
-const DSIZE=(l,n)=>l===1?'controls':l===n-1?'full':'list';
+function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;ds.setProperty('--lp',lp);$('sart').inert=lp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc)}
+/* where the deck rests: closed, the player (the cover and the controls), and with something tuned its list, up to the header */
+function deckStops(){const dc=deckC();if(!scope||dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
-  if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?DSIZE(l,S.length):'closed'})}
+  if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?l>1?'list':'controls':'closed'})}
   deckL=l;deckOpen=open;placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
 {let g=null;
