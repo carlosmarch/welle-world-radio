@@ -381,20 +381,16 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .toast span{overflow:hidden;text-overflow:ellipsis}
 .toast:has(button){padding-right:6px}
 .toast button{border:0;background:none;color:var(--or);font:600 14px "Inter Tight",sans-serif;height:32px;padding:0 10px;cursor:pointer;flex:none}
-/* what's tuned: its name and count, save, clear, and beside it the way to add more tags */
-.scopes{justify-self:center;display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;margin-top:-6px;font:500 14px "Inter Tight",sans-serif;white-space:nowrap}
-.scopes[hidden],.scopes button[hidden]{display:none}
-.scopes button{position:relative;height:32px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
-.scopes button::after{content:"";position:absolute;inset:-6px 0} /* 44px to the finger */
-.scope{display:flex;align-items:center;min-width:0;height:32px;padding-right:2px;border-radius:16px;background:var(--sunk)}
-.scope .sname{display:flex;align-items:center;gap:4px;min-width:0;padding:0 6px 0 14px}
-#scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}#scopeN{flex:none;font-variant-numeric:tabular-nums}
-.scope .ic{flex:none;width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
-.scope .sv{width:20px;height:20px}.scope .x{font-size:17px;line-height:1}
-.scopes .sadd{flex:none;display:flex;align-items:center;gap:4px;padding:0 14px 0 10px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
-.sadd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.scopes .sadd.done{padding:0 16px;background:var(--ink);color:var(--bg);box-shadow:none}.sadd.done svg{display:none}
-@media(hover:hover){.scope .ic:hover{color:var(--ink)}.sadd:not(.done):hover{background:var(--sunk)}}
+/* what's tuned, under the scale; a tap clears it */
+.scope{justify-self:center;position:relative;height:32px;max-width:100%;min-width:0;padding:0 12px 0 14px;margin-top:-6px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:500 14px "Inter Tight",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.scope::after{content:"";position:absolute;inset:-6px 0} /* 44px to the finger */
+#scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}#scopeN{flex:none;margin-left:-4px;font-variant-numeric:tabular-nums}
+.scope[hidden]{display:none}.scope .x,.pk .x{color:var(--mute);font-size:17px;line-height:1}
+/* in Browse the panel is one slim bar: what's playing, save and play. the scale and the deck stay with the map */
+body:not(.booting) .device.slim{padding:8px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+body:not(.booting) .device.slim :is(.dgrip,.deckWrap,.band,.scope){display:none}
+.device.slim #name{font-size:17px;letter-spacing:-.01em}.device.slim #meta{font-size:13px;line-height:18px}.device.slim .readout{gap:1px;min-height:44px;align-content:center}
+@media(min-width:900px){body:not(.booting) .device.slim{padding-left:24px;padding-right:24px}.device.slim .inner{max-width:none}}
 /* view switch: the map, or the same stations grouped by tag */
 .views{display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
 .views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
@@ -416,7 +412,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .hbody{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:var(--top) var(--hg) 40px;scroll-padding-top:var(--top);scrollbar-width:none;
   -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
 .hchips .pill[hidden]{display:none}
-.hbody.adding{overflow-anchor:none}.hbody.adding .hint{padding:0 0 2px;margin-top:-6px}.hbody.adding .asec:empty{display:none}.hbody.adding .empty{padding:12px 0}.hbody.adding .hgrid{margin-top:16px}
+.hbody{overflow-anchor:none}.asec:empty{display:none}.asec .empty{padding:12px 0}
+.hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:var(--sunk)}.hchips .psv{margin:-4px 4px -4px -8px}
 .hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}.hbody.list>*{max-width:664px}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
 .hbody.list .seg{margin:8px 12px 0}
@@ -473,18 +470,18 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
    then the app settles in: the map and header drop from above, the readout and scale rise from below. */
 /* centred from the very first frame: the band's foot sits --foot + safe area above the screen's bottom, the needle 22px above that */
 .booting .band{transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50vh));transform:translateY(calc(var(--foot) + env(safe-area-inset-bottom,0px) + 22px - 50dvh))}
-.booting .window>*,.booting .readout,.booting .sbtn,.booting .qplay,.booting .scopes,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
+.booting .window>*,.booting .readout,.booting .sbtn,.booting .qplay,.booting .scope,.booting .dgrip,.booting .deckWrap{opacity:0;transition:none}
 .booting .sheet,.pre .sheet{visibility:hidden}
 .booting .band canvas{-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%);mask-image:linear-gradient(90deg,transparent 12%,#000 40%,#000 60%,transparent 88%)}
 .booting.out .band{opacity:0;transition:opacity .45s ease}
 .pre .window>*{opacity:0;transform:translateY(-16px);transition:none}
-.pre .readout,.pre .sbtn,.pre .qplay,.pre .band,.pre .scopes{opacity:0;transform:translateY(16px);transition:none}
+.pre .readout,.pre .sbtn,.pre .qplay,.pre .band,.pre .scope{opacity:0;transform:translateY(16px);transition:none}
 .pre .dgrip,.pre .deckWrap{opacity:0;transition:none}
 .home #map{opacity:1;transform:none;transition:opacity 1.2s cubic-bezier(.3,.2,.3,1)} /* coming back: the globe fades in under the fading loader, ahead of everything else */
 .entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
-.entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scopes{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
 .entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
-@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scopes{transform:none}}
+@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
 /* the tour: first visit only. A spotlight cut out of a dim veil, and a small card that says what's in it */
 .tour{position:fixed;inset:0;z-index:20;touch-action:none}
 .tour[hidden]{display:none}
@@ -590,7 +587,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
     <button class="qplay" id="qplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
     </div>
     <div class="band" id="band" tabindex="0" role="slider" aria-label="Tuning scale: stations in view, ordered west to east" aria-valuetext="No station"><canvas></canvas></div>
-    <div class="scopes" id="scopes" role="group" aria-label="What’s tuned" hidden><div class="scope"><button class="sname" id="scopeGo"><span id="scopeName"></span><span id="scopeN"></span></button><button class="ic" id="scopeSave"></button><button class="ic" id="scopeX" aria-label="Clear: back to all stations" title="Clear (Esc)"><span class="x" aria-hidden="true">×</span></button></div><button class="sadd" id="scopeAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span></span></button></div>
+    <button class="scope" id="scope" hidden title="Clear (Esc)"><span id="scopeName"></span><span id="scopeN"></span><span class="x" aria-hidden="true">×</span></button>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -854,7 +851,7 @@ function syncPeek(){const p=peeking(),b=$('lockBtn');if(!b||b.classList.contains
 function refreshMeta(){syncPeek();syncArt();const s=tuned;if(!s)return;
   if(peeking()){const m=$('meta');m.textContent='Needle on ';m.append(el('b',null,peek.name));return}
   const sg=songOf(s);if(sg){const m=$('meta');m.textContent='';m.append(el('b',null,sg),s.country?' · '+s.country:'');return}
-  $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
+  $('meta').textContent=mode==='tags'?sub(s):[s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 /* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
 const MS='mediaSession' in navigator?navigator.mediaSession:null;
 const msState=v=>{if(MS)try{MS.playbackState=v}catch(e){}};
@@ -950,7 +947,7 @@ ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTi
 for(const ev of ['pointerup','pointerleave','pointercancel'])ro.addEventListener(ev,()=>clearTimeout(lpT));
 ro.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
-ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
+ro.onclick=()=>{if(lpFired){lpFired=false;return}if(mode==='tags'){sfx.click();setMode('map')}else togglePause()}; // in Browse the bar leads back to the radio
 let flyTok=0,fly=null; // fly: where a flight is headed, so a resize mid-flight (the sheet closing) can start it again rather than cut it short
 function flyTo(s,k,rebuild,again){
   if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
@@ -1133,7 +1130,6 @@ function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?DSIZE(l,S.length):'closed'})}
   deckL=l;deckOpen=open;placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
-function openList(){setLevel(Math.max(deckL,Math.min(2,deckStops().length-1)))} // a station picked from a list: show the rest of it
 {let g=null;
   dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);deckDrag=true;g={y:e.clientY,h:deckH,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
   dgrip.addEventListener('pointermove',e=>{if(!g)return;const t=performance.now(),dy=e.clientY-g.y;if(Math.abs(dy)>4)g.moved=true;
@@ -1160,7 +1156,7 @@ function deckPick(s){const i=list.indexOf(s);track('deck_list_tap',stP(s));via='
   if(i<0){setTuned(s);return}if(locked&&s!==tuned)setTuned(s);vel=0;target=i;kick()}
 /* swipe up on the readout opens the deck one stop more, swipe down one less */
 {let sy=null;ro.addEventListener('pointerdown',e=>{sy=e.clientY});ro.addEventListener('pointerup',e=>{if(sy==null)return;const dy=e.clientY-sy;sy=null;
-  if(Math.abs(dy)>36){clearTimeout(lpT);lpFired=true;setLevel(deckL+(dy<0?1:-1))}})}
+  if(Math.abs(dy)>36){clearTimeout(lpT);lpFired=true;if(mode!=='tags')setLevel(deckL+(dy<0?1:-1));else if(dy<0){sfx.click();setMode('map')}}})}
 function stepTune(d){ // prev/next always change station, locked or not
   if(!list.length)return;powerUp();const a=tuned?list.indexOf(tuned):-1,i=Math.max(0,Math.min(list.length-1,(a>=0?a:idxAt(pos))+d));
   sfx.click();track('skip',{direction:d>0?'next':'previous'});via='skip';if(locked&&list[i]!==tuned)setTuned(list[i]);vel=0;target=i;kick()}
@@ -1168,7 +1164,7 @@ $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 $('mname').onclick=()=>closeSheet('mini');
 playBtn.onclick=$('qplay').onclick=$('mplay').onclick=()=>{if(!on){playPop();sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
-function hintDeck(force){if(deckOpen||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
+function hintDeck(force){if(deckOpen||mode==='tags'||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(deckC()*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
@@ -1176,7 +1172,7 @@ $('saveBtn').onclick=()=>{powerUp();toggleSave()};$('msave').onclick=()=>{powerU
 $('randBtn').onclick=()=>{sfx.click();surprise()};
 function commitPeek(s){if(!s)return;track('needle_tune',stP(s));via='lock_tune';powerUp();sfx.save();if(s!==tuned)setTuned(s);peek=s;paintBand();refreshMeta()}
 /* unlocking with the needle on another station tunes to it (the button reads Tune); otherwise it just unlocks */
-function setLock(v){if(v===locked)return;
+function setLock(v){if(v===locked||v&&mode==='tags')return;
   if(!v&&peeking()){const s=list[idxAt(pos)];locked=false;commitPeek(s);lastIdx=idxAt(pos);track('scale_unlock');finishLock();const m=`Station unlocked · tuned to ${s.name}`;toast(m);$('meta').textContent=m;clearTimeout(lockFlashT);lockFlashT=setTimeout(refreshMeta,1800);return}
   sfx.click();track(v?'scale_lock':'scale_unlock');
   if(!v){const i=tuned?list.indexOf(tuned):-1;
@@ -1252,12 +1248,10 @@ sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clea
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&browsing()&&searching){sfx.click();exitSearch('esc')}
-  else if(e.key==='Escape'&&browsing()&&adding){sfx.click();endAdd('esc')}
   else if(e.key==='Escape'&&!sheetOpen&&peeking()){sfx.click();peekBack()}
   else if(e.key==='Escape'&&!sheetOpen&&scope){sfx.click();setScope(null)}
   else if(e.key==='Escape'&&sheetOpen){if(nav.length>1)back();else closeSheet()}
   else if(e.key==='/'&&!sheetOpen&&e.target!==q){e.preventDefault();openFind()}
-  else if(e.key.toLowerCase()==='a'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!sheetOpen&&!e.target.closest('input')){if(adding){sfx.click();endAdd('key')}else startAdd('key')}
   else if(e.key==='s'&&!sheetOpen&&!e.target.closest('input'))toggleSave()
   else if(e.key==='v'&&!sheetOpen&&!e.target.closest('input')){sfx.click();setMode(mode==='map'?'tags':'map')}
   else if(e.key==='t'&&!e.target.closest('input'))flipTheme('keyboard')});
@@ -1316,20 +1310,15 @@ function listStations(kind,key){if(kind==='saved')return saved.map(z=>byId.get(z
   return stations.filter(s=>kind==='genre'?(s.tags||[]).includes(key):s.country===key)}
 function setScope(kind,key,label,at,quiet){ // at: where to look for the first station, when not the map centre; quiet: tune without starting the sound
   if(!kind)scope=null;else{const st=listStations(kind,key);if(!st.length){scope=null}else scope={kind,key,label,ids:new Set(st.map(s=>s.id)),list:st,qt:d3.quadtree(st,s=>s.x,s=>s.y)}}
-  if(adding&&(scope?tunedKey()!==selKey(pick):Object.keys(pick).length))endAdd('left');syncScope(); // something else was tuned meanwhile
+  pick=scopePick();syncScope();
   haltMotion();rebuildBand();draw();syncUrl();homeNow();
   if(scope&&!(tuned&&scope.ids.has(tuned.id))&&mode==='tags'&&list.length){if(!quiet)powerUp();vel=0;target=0;kick()}
   else if(scope&&(at||!(tuned&&scope.ids.has(tuned.id)))){const c=at||viewCenter();let bi=0,bd=Infinity;list.forEach((s,k)=>{const d=(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;bi=k}});if(!quiet)powerUp();vel=0;target=bi;kick()}
 }
-function syncScope(){const p=scope&&scope.kind==='pick',a=$('scopeAdd'),sv=$('scopeSave');$('scopes').hidden=!scope&&!adding;if($('scopes').hidden)return;
-  $('scopeName').textContent=scope?scope.label:'All stations';$('scopeN').textContent='· '+(scope?scope.list:stations).length.toLocaleString();$('scopeGo').title=scope?scope.label:'';$('scopeGo').disabled=!scope;$('scopeGo').setAttribute('aria-label',scope?`${scope.label}, ${nst(scope.list.length)}: show the list`:'All stations');
-  $('scopeX').hidden=!scope;a.hidden=!p&&!adding;a.classList.toggle('done',adding);a.lastChild.textContent=adding?'Done':'Add';a.setAttribute('aria-label',adding?'Done adding tags':'Add tags to what’s tuned');a.title=adding?'Done (A)':'Add tags (A)';
-  sv.hidden=!p;if(p){const o=scopePick(),y=selIndex(o)>=0;if(!sv.firstChild)sv.append(saveIco(y));sv.firstChild.classList.toggle('on',y);sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${scope.label} from My stations`:`Save ${scope.label} to My stations`)}}
+function syncScope(){const b=$('scope');b.hidden=!scope;if(!scope)return;
+  $('scopeName').textContent=scope.label;$('scopeN').textContent='· '+scope.list.length.toLocaleString();b.setAttribute('aria-label',`${scope.label}, ${nst(scope.list.length)}: clear, back to all stations`)}
 const scopePick=()=>{try{return scope&&scope.kind==='pick'?normPick(JSON.parse(scope.key)):{}}catch(e){return{}}};
-$('scopeGo').onclick=()=>openList();
-$('scopeSave').onclick=()=>{const o=scopePick();toggleSel(o);if(selIndex(o)>=0){$('scopeSave').firstChild.classList.add('pop');burst($('scopeSave'))}};
-$('scopeX').onclick=()=>{sfx.click();track('scope_clear');if(adding){pick={};endAdd('clear')}setScope(null)};
-$('scopeAdd').onclick=()=>{if(adding){sfx.click();endAdd('button')}else startAdd('button')};
+$('scope').onclick=()=>{sfx.click();track('scope_clear');setScope(null)};
 /* ---------- discovery ----------
    A filter is a few values per facet (Genre, Mood, Era, Topic, Language, Country, Region), either-or inside a facet and narrowing across them. */
 const MOOD=new Set(['chill','chillout','chill out','relax','relaxing','calm','easy listening','romantic','party','love','meditation','sleep','smooth','happy','energy','workout','study','focus','feel good','mellow']);
@@ -1340,7 +1329,7 @@ const FACETS=[['genre','Genre'],['mood','Mood'],['era','Era'],['topic','Topic'],
 const FPLURAL={genre:'genres',mood:'moods',era:'eras',topic:'topics',lang:'languages',country:'countries',region:'regions'};
 const FNAME=Object.fromEntries(FACETS);
 const PLAIN=new Set(['country','region']); // shown as written; the rest are title-cased tags
-let pick={}; // the filter being put together with Add (startAdd); empty otherwise
+let pick={}; // the tags in what's tuned (setScope keeps it); empty with a list, or nothing, tuned
 const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
 function normPick(o){const r={};for(const [f] of FACETS){const a=[...new Set(arr(o&&o[f]))];if(a.length)r[f]=a}return r} // older saved filters held one value per facet
 const has=(f,v)=>arr(pick[f]).includes(v);
@@ -1351,11 +1340,9 @@ function facetCounts(f,o=pick){const m=new Map();for(const s of stations){if(!ma
 const valLabel=(f,v)=>PLAIN.has(f)?v:title(v);
 const facetLabel=(f,a)=>arr(a).map(v=>valLabel(f,v)).join(', ');
 const selLabel=obj=>FACETS.filter(([f])=>arr(obj[f]).length).map(([f])=>facetLabel(f,obj[f])).join(' · ');
-function pruneRegions(){if(!pick.region)return;const cs=arr(pick.country);if(!cs.length){delete pick.region;return} // a region belongs to its country
+function pruneRegions(o){if(!o.region)return;const cs=arr(o.country);if(!cs.length){delete o.region;return} // a region belongs to its country
   const ok=new Set();for(const s of stations)if(cs.includes(s.country)&&s.state)ok.add(s.state);
-  pick.region=pick.region.filter(v=>ok.has(v));if(!pick.region.length)delete pick.region}
-function setPick(f,v){if(v==null)delete pick[f];else{const a=arr(pick[f]),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);if(a.length)pick[f]=a;else delete pick[f]}
-  if(f==='country')pruneRegions()}
+  o.region=o.region.filter(v=>ok.has(v));if(!o.region.length)delete o.region}
 const clonePick=o=>normPick(JSON.parse(JSON.stringify(o||{})));
 /* long-press (or right-click) a row for its options; a scroll cancels it */
 function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)return;b._held=true;fn()};
@@ -1381,7 +1368,6 @@ function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
     ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
-    ['Edit filter',()=>{closeMenu();track('filter_edit',{filter:selLabel(z.pick)});tunePick(z.pick);startAdd('edit')},'','edit'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
 let hiddenTags=store.get('htags',[]),htSet=new Set();
@@ -1413,12 +1399,12 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
 /* building blocks: everything in the sheet is a row */
 const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s);return s};
 function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
-  b._fk=selKey(z.pick);t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
+  b._fk=selKey(z.pick);b._mix=z.pick;t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
   b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
 /* views */
 function vHome(term){ // Browse's lists and its search
-  if(seg!=='songs'&&!adding)recentSection(term);
-  if(searching&&!term){if(seg==='songs')results.append(el('div','hint','Search songs, artists and stations.'));else if(adding)results.append(el('div','hint','Search genres, moods, languages and countries to add.'));
+  if(seg!=='songs')recentSection(term);
+  if(searching&&!term){if(seg==='songs')results.append(el('div','hint','Search songs, artists and stations.'));
     else if(!recent.length)results.append(el('div','hint',seg==='all'?'Search stations, genres, moods, languages and countries.':`Search ${LISTS[seg].toLowerCase()}.`));return} // an empty search shows only what helps you search
   if(seg==='songs')return vSongs(term);
   if(seg!=='all')return vList(seg,term);
@@ -1431,10 +1417,9 @@ const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><cir
   near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
-  for(const [f] of FACETS)for(const [v,c] of facetCounts(f)){const on=has(f,v);if(!c&&!on)continue;const i=norm(valLabel(f,v)).indexOf(term);if(i>=0)fm.push({f,v,c,on,p:i===0?0:1})}
-  fm.sort((a,b)=>a.p-b.p||b.c-a.c);const top=fm.filter(m=>!m.on).slice(0,adding?20:5);
-  if(fm.length){sec('Tags');for(const m of fm)if(m.on||top.includes(m))results.append(tagRow(m.f,m.v,m.c))}
-  if(adding){if(!fm.length)sec('No tags match');return} // only tags can join a filter
+  for(const [f] of FACETS){let m=null;for(const [v,c] of facetCounts(f,{})){const i=norm(valLabel(f,v)).indexOf(term);if(c&&i>=0){m=m||new Map(facetCounts(f));fm.push({f,v,c:m.get(v)||c,p:i===0?0:1})}}} // the count is what a tap leaves
+  fm.sort((a,b)=>a.p-b.p||b.c-a.c);
+  if(fm.length){sec('Tags');for(const m of fm.slice(0,5))results.append(tagRow(m.f,m.v,m.c))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
   const go=s=>{addStations(shown);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
@@ -1467,8 +1452,8 @@ async function pickMore(o,quiet){const k=selKey(o),here=()=>scope&&scope.kind===
   const got=raw.map(s=>{const z=fromApi(s,https);if(z)for(const t of (s.tags||'').toLowerCase().split(',').map(t=>t.trim()))if(want.has(t)&&!z.tags.includes(t))z.tags.push(t);return z}).filter(z=>z&&matchSel(z,o)); // a tag you filter by counts even past the six we keep
   while(here()&&(drag||anim||flying||mapDragging||onbOpen()))await new Promise(r=>setTimeout(r,200)); // never move the scale under a finger
   if(!here())return void moreDone.delete(k);
-  const seen=new Set(allStations.flatMap(s=>[s.id,twin(s),namesake(s)])),n=scope.list.length;addStations(uniq(settle(got,allStations),seen));const add=here()?scope.list.length-n:0;if(adding)addCounts();
-  track('filter_more',{filter:selLabel(o),results:add,failed:!ok});if(add>0&&!quiet)toast(`${add.toLocaleString()} more station${add===1?'':'s'} on the scale`)}
+  const seen=new Set(allStations.flatMap(s=>[s.id,twin(s),namesake(s)])),n=scope.list.length;addStations(uniq(settle(got,allStations),seen));const add=here()?scope.list.length-n:0;addCounts();
+  track('filter_more',{filter:selLabel(o),results:add,failed:!ok});if(add>0&&!quiet&&mode!=='tags')toast(`${add.toLocaleString()} more station${add===1?'':'s'} on the scale`)}
 /* names, tags and places that hold the words. a country among them narrows the rest (“jazz brazil”), and words in another order still match a name */
 async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),term=nw.join(' '),https=location.protocol==='https:';
   let c='';for(const n of new Set(allStations.map(s=>s.country)))if(n&&n.length>c.length&&(' '+term+' ').includes(' '+norm(n)+' '))c=n;
@@ -1509,7 +1494,7 @@ async function copySongs(l,msg){track('song_copy',{count:l.length});try{await na
 function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+' · only on this device',[
   ['Copy all songs',()=>{closeMenu();copySongs(songs,nsongs(songs.length)+' copied')},'','copy'],
   ['Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
-function openSongs(){if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(adding)endAdd('left');if(searching)exitSearch();if(deckOpen)setLevel(0);setTagTab('songs')}
+function openSongs(){if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();setTagTab('songs')}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
   if(k==='mine'){const sf=sels.filter(z=>words.every(w=>norm(selLabel(z.pick)).includes(w)));let all=mine();
@@ -1602,11 +1587,11 @@ function vHiddenTags(){if(!hiddenTags.length){results.append(el('div','empty','N
   hiddenTagsSection();const n=hiddenTags.length;
   if(n>1)results.append(showAllRow(`Show all ${n}`,()=>{sfx.click();for(const h of hiddenTags.slice())showTag(h.f,h.v);toast(`${n} tags are back`);renderResults()}))}
 const KEYLIST=[['Tune left · right',['←','→']],['Play · pause',['Space']],['Lock the station',['L']],['Tune to the needle while locked',['Enter']],['Random station',['R']],
-  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Browse',['V']],['Search',['/']],['Add tags · done',['A']],['Light · dark',['T']],['Back · close',['Esc']]];
+  ['Add to My stations',['S']],['Share the station',['C']],['Hide the station',['H']],['Map · Browse',['V']],['Search',['/']],['Light · dark',['T']],['Back · close',['Esc']]];
 /* each keycap is a button that does what its key does, and the real key presses it down, so the list teaches by doing */
 const KACT={'←':()=>bandStep(-1),'→':()=>bandStep(1),'Space':togglePause,'L':()=>setLock(!locked),'Enter':()=>{if(locked&&list.length)commitPeek(list[idxAt(pos)])},
   'R':()=>{sfx.click();surprise()},'S':()=>toggleSave(),'C':()=>{if(tuned)share(tuned,tunedPick())},'H':()=>{if(tuned)hideStation(tuned)},'V':()=>{sfx.click();setMode(mode==='map'?'tags':'map')},
-  '/':()=>{closeSheet();openFind()},'A':()=>{closeSheet();startAdd('key')},'T':()=>flipTheme('shortcuts'),'Esc':back};
+  '/':()=>{closeSheet();openFind()},'T':()=>flipTheme('shortcuts'),'Esc':back};
 const kcap=e=>({' ':'Space','ArrowLeft':'←','ArrowRight':'→','Escape':'Esc','Enter':'Enter','/':'/'})[e.key]||(e.key.length===1?e.key.toUpperCase():null);
 function vKeys(){for(const[l,ks]of KEYLIST){const r=el('div','krow');r.append(el('span','t',l));
   for(const k of ks){const b=el('button','kbd',k);b.type='button';b.dataset.k=k;b.setAttribute('aria-label',l+' ('+k+')');
@@ -1697,22 +1682,26 @@ function buildGroups(){
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
-function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(adding)endAdd('left');if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
-  win.classList.toggle('tagmode',mode==='tags');for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
+function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
+  const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // the deck and Lock belong to the scale
+  win.classList.toggle('tagmode',tg);device.classList.toggle('slim',tg);ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
+  const at=p=>{const f=flying,k=T.k,x=p.x+nearOff(p.x,rawX());flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-p.y*k).scale(k));flying=f}; // set as flights are: translateTo would push it off the poles when zoomed out
+  if(c){resize();at(c)} // the panel's height changed: the map keeps its centre
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
-  if(mode==='map'&&tuned){flying=true;sel.call(zoom.translateTo,tuned.x,tuned.y);flying=false;store.set('view',viewCenter())}
+  if(mode==='map'&&tuned){at(tuned);store.set('view',viewCenter())}
   if(mode==='tags')homeSig='';rebuildBand();draw();if(tuned)setTuned(tuned)}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
 
 /* ---------- the tags home ----------
    What there is to hear, laid out to browse: what you tuned lately, one suggestion, then a shelf for each kind of tag. A tap turns the scale into that tag, worldwide.
    Shelves are drawn when the view opens and then stay put: tuning only moves the needle from cover to cover. */
-const HTABS=[['all','All'],['mine','My stations'],...(NAPI||songs.length?[['songs','Songs']]:[]),['stations','Stations'],['genre','Genres'],['mood','Moods'],['era','Decades'],['topic','Topics'],['lang','Languages'],['country','Countries'],['region','Regions']]; // regions only while adding to a country
-let tagTab=store.get('tagTab','all'),homeSig='',homeKey='',homeN=0;const tabOk=k=>k!=='region'&&HTABS.some(([x])=>x===k)?k:'all';tagTab=tabOk(tagTab);let adding=false;
+const HTABS=[['all','All'],['mine','My stations'],...(NAPI||songs.length?[['songs','Songs']]:[]),['stations','Stations'],['genre','Genres'],['mood','Moods'],['era','Decades'],['topic','Topics'],['lang','Languages'],['country','Countries'],['region','Regions']]; // regions only with a country picked
+let tagTab=store.get('tagTab','all'),homeSig='',homeKey='',homeN=0;const tabOk=k=>k!=='region'&&HTABS.some(([x])=>x===k)?k:'all';tagTab=tabOk(tagTab);let secKey='',tapB=null;
 let stSeg='popular'; // which list the Stations chip shows
-const tabSeg=()=>tagTab==='stations'?stSeg:tagTab==='mine'||tagTab==='songs'?tagTab:'all',inList=()=>searching||tabSeg()!=='all',sigNow=()=>[(adding?'add ':'')+(searching?'search':tagTab),homeN,sample,hiddenTags.length,!!tuned].join('|');
+const tabSeg=()=>tagTab==='stations'?stSeg:tagTab==='mine'||tagTab==='songs'?tagTab:'all',inList=()=>searching||tabSeg()!=='all',sigNow=()=>[searching?'search':tagTab,homeN,sample,hiddenTags.length,!!tuned].join('|');
 let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length); // the last tags tuned from here, newest first
-const hbody=$('hbody'),hchips=$('hchips'),homeVals=f=>facetCounts(f,{}).filter(([v,c])=>c>1&&!GENERIC.has(v));
+const hbody=$('hbody'),hchips=$('hchips'),homeVals=(f,o={},m=1)=>facetCounts(f,o).filter(([v,c])=>c>m&&!GENERIC.has(v));
 const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
 /* covers. each kind of tag has its own way of filling the grille: a genre is a sound pattern, a mood a wave (calm is slow, a party is fast), a decade its numerals,
    a language a letter of its own, a topic lines of speech, a country its own map with its stations lit */
@@ -1761,8 +1750,15 @@ const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:
 const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
   cardName=o=>o==='saved'?'My stations':FACETS.filter(([f])=>arr(o[f]).length).map(([f])=>f==='country'?o[f].map(landName).join(', '):facetLabel(f,o[f])).join(' · '),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
 function keepLately(o){const k=selKey(o);lately=[clonePick(o),...lately.filter(z=>selKey(z)!==k)].slice(0,8);store.set('lately',lately)}
-/* tap the tuned one again to pause it or play on */
-function tuneCard(o,shelf){if(cardKey(o)===nowKey()){togglePause();return}
+/* one rule for every cover: a tag of another kind narrows what's tuned, one of the same kind takes its place, and a lit one goes. a mix nothing plays starts over with the tag you tapped */
+let addT=0,latT=0;
+function tapTag(f,v,shelf,b){const lit=has(f,v),was=paused;let o=clonePick(pick);if(lit)o[f]=o[f].filter(x=>x!==v);else o[f]=[v];o=normPick(o);if(f==='country')pruneRegions(o);if(!lit&&!selCount(o))o={[f]:[v]};
+  track(lit?'filter_remove':'filter_add',{facet:f,value:String(v),shelf});sfx.click();via='tags';tapB=b;const some=Object.keys(o).length;
+  if(some)setScope('pick',JSON.stringify(o),selLabel(o));else setScope(null);tapB=null;
+  clearTimeout(addT);clearTimeout(latT);if(some){addT=setTimeout(()=>pickMore(o,true),700);latT=setTimeout(()=>{if(tunedKey()===selKey(o))keepLately(o)},4000)} // the rest of its stations once the tapping pauses; lately keeps only what you stay with
+  if(!lit){if(!on)powerUp();else if(was&&paused)togglePause()}}
+/* My stations and ready-made mixes tune as they are; lit, a tap lets go of them */
+function tuneCard(o,shelf){if(cardKey(o)===nowKey()){sfx.click();track('scope_clear');setScope(null);return}
   track('tag_card_tap',{tag:cardName(o),shelf});sfx.click();const was=paused;via='tags';
   if(o==='saved')tuneSaved();else{keepLately(o);tunePick(o)}
   if(!on)powerUp();else if(was&&paused)togglePause()}
@@ -1770,35 +1766,28 @@ function cardMenu(o){if(o==='saved')return;track('menu_open',{menu:'tag_card'});
     [`Tune ${lab}`,()=>{closeMenu();if(cardKey(o)!==nowKey())tuneCard(o,'menu')},'','tune'],[isS?'Remove from My stations':'Save to My stations',()=>{closeMenu();toggleSel(o)},'',isS],['Share',()=>{closeMenu();share(null,o)},'','share']];
   if(fv.length===1)it.push(['Hide this tag',()=>{closeMenu();hideTag(...fv[0])},'warn','hide']);
   showMenu(lab,(fv.length===1?FNAME[fv[0][0]]+' · ':'')+nst(selCount(o)),it)}
-function wire(b,o,shelf){b._key=cardKey(o);b.dataset.card='';b.onclick=()=>{if(b._held){b._held=false;return}tuneCard(o,shelf)};hold(b,()=>cardMenu(o));return b}
+function wire(b,o,shelf){const fv=o==='saved'?[]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));b._key=cardKey(o);if(fv.length===1)b._fv=fv[0];else if(fv.length)b._mix=o;b.dataset.card='';b.onclick=()=>{if(b._held){b._held=false;return}if(b._fv)tapTag(...b._fv,shelf,b);else tuneCard(o,shelf)};hold(b,()=>cardMenu(o));return b}
 function card(o,n,shelf,name,pic){const b=wire(el('button','hcard'),o,shelf);b.append(cover(pic||o),el('b',null,name||cardName(o)),el('small',null,nst(n)));return b}
 /* a station's card: a tap tunes the scale to its list, as from the list itself; on the one playing it pauses */
 function stCard(s,k){const b=el('button','hcard');b._sid=s.id;b.append(cover(s),el('b',null,s.name),el('small',null,sub(s)));
   b.onclick=()=>{if(b._held){b._held=false;return}if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k+':'+listPool(k).map(x=>x.id).join(','),LISTS[k])};
   hold(b,()=>{track('list_station_hold',{...stP(s),tab:k});openMenu(byId.get(s.id)||s)});return b}
-function tagRow(f,v,n){const o={[f]:[v]},b=adding?addable(el('button','row'),f,v):wire(el('button','row'),o,'search'),t=el('span','t');t.append(el('b',null,cardName(o)),el('small',null,FNAME[f]));b.append(cover(o),t,el('span','n',n.toLocaleString()));return b}
-/* adding: every tap puts a tag into what's tuned or takes it out, and the scale follows at once. counts say what each tag would leave, and tags that would leave nothing aren't shown.
-   the shelf under the finger stays as it is (its counts can't change: values of one kind are either-or), the others are drawn again around it */
-let addT=0;
-const homePh=()=>{if(!inList())q.placeholder=adding?'Search tags to add':'What do you want to listen to?'};
-function addable(b,f,v){b._fv=[f,v];b.onclick=()=>toggleAdd(f,v);return b}
-function startAdd(via){if(adding)return;const o=scopePick();if(mode!=='tags')setMode('tags');if(searching)exitSearch();endGhosts();if(deckOpen)setLevel(0);sfx.click();track('filter_add_open',{via});
-  pick=o;adding=true;if(tabSeg()!=='all')tagTab='all';seg='all';homeSig='';hbody.scrollTop=0;syncScope();renderResults()}
-function endAdd(via){if(!adding)return;adding=false;const o=normPick(pick);pick={};track('filter_add_done',{via,filter:selLabel(o)});if(Object.keys(o).length)keepLately(o);
-  if(searching)exitSearch();tagTab=tabOk(store.get('tagTab','all'));seg=tabSeg();homeSig='';hbody.scrollTop=0;syncScope();if(browsing())renderResults()}
-function toggleAdd(f,v){track(has(f,v)?'filter_remove':'filter_add',{facet:f,value:String(v)});sfx.click();via='tags';setPick(f,v);const o=normPick(pick),some=Object.keys(o).length;
-  if(some)setScope('pick',JSON.stringify(o),selLabel(o));else setScope(null);if(!adding)return;
-  clearTimeout(addT);if(some)addT=setTimeout(()=>pickMore(o,true),700); // the rest of its stations, once the tapping pauses
-  if(searching){const st=hbody.scrollTop,kb=hbody.contains(document.activeElement);drawList();hbody.scrollTop=st;if(kb){const b=[...hbody.querySelectorAll('.row')].find(b=>b._fv&&b._fv[0]===f&&b._fv[1]===v);if(b)b.focus({preventScroll:true})}}
-  else if(tagTab==='region'&&!pick.country)setTagTab('country');else drawAdd(f)}
-function addCounts(){const m={};for(const b of hbody.querySelectorAll('.hcard,.row'))if(b._fv){const [f,v]=b._fv,c=(m[f]||(m[f]=new Map(facetCounts(f,pick)))).get(v)||0,n=b.querySelector('.n');if(n)n.textContent=c.toLocaleString();else b.querySelector('small').textContent=nst(c)}} // more stations came in: same covers, new counts
-function drawAdd(keep){const all=tagTab==='all',kinds=all?['genre','mood','era','country','region','lang','topic']:[tagTab],secOf=f=>hbody.querySelector(`.asec[data-f=${f}]`);
-  if(!keep||!secOf(keep)){keep='';coverIO.disconnect();hbody.textContent='';hbody.className='hbody adding';const h=el('div','hsec'),t=el('h2');t.id='addTitle';h.style.marginTop='4px';h.append(t);hbody.append(h,el('div','hint','Tap covers to add them, tap again to take them out.'));for(const f of kinds){const e=el('div','asec');e.dataset.f=f;hbody.append(e)}}
-  homeChips();const at=keep&&secOf(keep),y=at&&at.getBoundingClientRect().top;
-  for(const f of kinds){if(f===keep)continue;const e=secOf(f);for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(f==='region'&&!pick.country)continue;
-    const vs=facetCounts(f,pick).filter(([v,c])=>has(f,v)||c&&!GENERIC.has(v)).sort((a,b)=>has(f,b[0])-has(f,a[0])),name=HTABS.find(([k])=>k===f)[1],mk=([v,c])=>{const o={[f]:[v]},b=addable(el('button','hcard'),f,v);b.append(cover(o),el('b',null,cardName(o)),el('small',null,nst(c)));return b}; // picked ones first
-    if(all)shelfOf(name,vs.slice(0,14).map(mk),f,vs.length>14?f:'',e);else{const g=el('div','hgrid');g.append(...vs.slice(0,120).map(mk));e.append(vs.length?g:el('div','empty',`No ${name.toLowerCase()} on these stations.`));if(vs.length>120)e.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}}
-  if(at)hbody.scrollTop+=at.getBoundingClientRect().top-y;htopY();homeNow(true)}
+function tagRow(f,v,n){const o={[f]:[v]},b=wire(el('button','row'),o,'search'),t=el('span','t');t.append(el('b',null,cardName(o)),el('small',null,FNAME[f]));b.append(cover(o),t,el('span','n',n.toLocaleString()));return b}
+/* what each tag would leave, on every cover and row. one that would leave nothing shows its own count, because a tap starts over with it */
+function addCounts(){if(mode!=='tags')return;const m={},a={},get=(z,f,o)=>z[f]||(z[f]=new Map(facetCounts(f,o)));
+  for(const b of hbody.querySelectorAll('.hcard,.row'))if(b._fv){const [f,v]=b._fv,c=get(m,f,pick).get(v)||get(a,f,{}).get(v)||0,n=b.querySelector('.n');if(n)n.textContent=c.toLocaleString();else b.querySelector('small').textContent=nst(c)}
+    else if(b._mix)b.querySelector('small').textContent=(b._fk?'Saved filter · ':'')+nst(selCount(b._mix))}
+/* a kind of tag, in the tuned mix: the picked one first, then what would leave something. a shelf on the All page, a grid on its own */
+function fillSec(e){const f=e.dataset.f,all=tagTab==='all',some=Object.keys(pick).length;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(f==='region'&&!pick.country)return;
+  const name=HTABS.find(([k])=>k===f)[1],vs=homeVals(f,pick,some?0:1);for(const v of arr(pick[f]).slice().reverse()){const i=vs.findIndex(z=>z[0]===v);vs.unshift(i<0?[v,0]:vs.splice(i,1)[0])}
+  const mk=([v,c])=>card({[f]:[v]},c,f);
+  if(all){shelfOf(name,vs.slice(0,14).map(mk),f,vs.length>14?f:'',e);return}
+  const h=el('div','hsec'),g=el('div','hgrid');h.style.marginTop='4px';h.append(el('h2',null,vs.length?`${vs.length.toLocaleString()} ${vs.length===1?FNAME[f].toLowerCase():name.toLowerCase()}`:name));g.append(...vs.slice(0,120).map(mk));e.append(h,vs.length?g:el('div','empty',`No ${name.toLowerCase()} on these stations.`));if(vs.length>120)e.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}
+/* the mix changed: the shelf under the finger stays as it is (one of its kind takes another's place, so its counts hold), the others are drawn again around it, and what you tapped doesn't move */
+function mixNow(){secKey=selKey(pick);if(inList()){addCounts();return}if(tagTab==='region'&&!pick.country){setTagTab('country');return}
+  const b=tapB&&hbody.contains(tapB)?tapB:null,keep=b&&b.closest('.asec'),y=b&&b.getBoundingClientRect().top;
+  for(const e of hbody.querySelectorAll('.asec'))if(e!==keep)fillSec(e);
+  addCounts();homeChips();hchips.scrollLeft=0;if(b)hbody.scrollTop+=b.getBoundingClientRect().top-y;htopY()}
 /* the chips that are lists (My stations, Songs, Stations) and the search: the same rows as the sheet, under a heading that plays the whole list */
 const listOn=()=>!!scope&&(seg==='mine'?scope.kind==='saved':scope.kind==='list'&&scope.key.startsWith(seg+':'));
 function listHead(){const h=el('div','hsec');h.append(el('h2',null,LISTS[seg]));
@@ -1809,7 +1798,7 @@ function listHead(){const h=el('div','hsec');h.append(el('h2',null,LISTS[seg]));
   if(tagTab==='stations'){const b=el('div','seg');b.setAttribute('role','group');b.setAttribute('aria-label','Stations');for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off'){const c=el('button',null,LISTS[k]);c.setAttribute('aria-pressed',k===seg?'true':'false');
       c.onclick=()=>{if(k===seg)return;sfx.click();track('tab_select',{tab:k});seg=stSeg=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
 function drawList(){if(!stations.length||!browsing())return;const st=hbody.scrollTop,term=norm(q.value.trim());if(ghosts.length&&seg!=='mine')endGhosts();
-  coverIO.disconnect();hbody.textContent='';hbody.className='hbody list';homeSig=sigNow();homeChips();q.placeholder=adding?'Search tags to add':seg==='all'||tagTab==='stations'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
+  coverIO.disconnect();hbody.textContent='';hbody.className='hbody list';homeSig=sigNow();homeChips();q.placeholder=seg==='all'||tagTab==='stations'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
   if(!searching)listHead();vHome(term);hbody.scrollTop=st;htopY();homeNow(true)}
 /* the search box leaves with the page as it scrolls; while searching it stays */
 function htopY(){$('htop').style.transform=searching?'':`translateY(${-Math.min(52,Math.max(0,hbody.scrollTop))}px)`}
@@ -1824,35 +1813,39 @@ function kin(t){const all=new Map(),w=new Map();for(const s of stations){const m
 const topLands=o=>{const m=new Map();for(const s of stations)if(s.country&&matchSel(s,o))m.set(s.country,(m.get(s.country)||0)+1);return[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>landName(c)).join(', ')};
 function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'feature'),t=el('span','ht'),bar=el('div','fbar'),sv=el('button','sbtn'),pl=el('button','qplay'),lab=cardName(o),f=Object.keys(o)[0];
   m.setAttribute('aria-label',`Tune ${lab}`);t.append(el('b',null,lab),el('small',null,FNAME[f]),el('small',null,nst(selCount(o))));
-  sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>tuneCard(o,'feature');
-  bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e.append(m,cover(o),t,bar);return e}
-function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();tagTab=k;seg=tabSeg();if(!adding)store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
-function homeChips(){const x=hchips.scrollLeft;if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k);hchips.append(b)}
-  for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=adding?['mine','songs','stations'].includes(b.dataset.k)||b.dataset.k==='region'&&!pick.country:b.dataset.k==='region'}hchips.scrollLeft=x;
+  sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>{if(e.classList.contains('now'))togglePause();else tapTag(...m._fv,'feature',m)};
+  bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e._fv=m._fv;e.append(m,cover(o),t,bar);return e}
+function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
+/* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
+function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
+  if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k);hchips.append(b)}
+  for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=b.dataset.k==='region'&&!pick.country}
+  const ps=inList()?[]:FACETS.flatMap(([f])=>arr(pick[f]).map(v=>{const n=cardName({[f]:[v]}),b=el('button','pill pk');b.append(el('span',null,n),el('span','x','×'));b.setAttribute('aria-label','Remove '+n);b.onclick=()=>tapTag(f,v,'chip');return b}));
+  if(ps.length){const o=clonePick(pick),y=selIndex(o)>=0,l=selLabel(o),sv=el('button','sbtn psv');sv.append(saveIco(y));sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${l} from My stations`:`Save ${l} to My stations`);sv.onclick=()=>{toggleSel(o);const n=hchips.querySelector('.psv');if(n&&selIndex(o)>=0){n.firstChild.classList.add('pop');burst(n)}};ps.push(sv)}
+  hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
-function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;homePh();if(inList())return drawList();if(adding){homeSig=sig;return drawAdd()} // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
+function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?'; // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
   const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
-  homeSig=sig;coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
-  if(tagTab!=='all'){const vs=homeVals(tagTab),h=el('div','hsec'),g=el('div','hgrid');h.style.marginTop='4px';h.append(el('h2',null,`${vs.length.toLocaleString()} ${HTABS.find(([k])=>k===tagTab)[1].toLowerCase()}`));
-    for(const [v,c] of vs.slice(0,120))g.append(card({[tagTab]:[v]},c,tagTab));hbody.append(h,g);if(vs.length>120)hbody.append(el('div','hint','Showing the 120 biggest. Search to find the rest.'))}
+  homeSig=sig;secKey=selKey(pick);coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
+  const secs=k=>{for(const f of k){const e=el('div','asec');e.dataset.f=f;hbody.append(e);fillSec(e)}};if(tagTab!=='all')secs([tagTab]);
   else{const by=Object.fromEntries(['genre','mood','era','topic','lang','country'].map(f=>[f,homeVals(f)])),tl=[],seen=new Set(),add=o=>{const k=cardKey(o);if(!seen.has(k)&&tl.length<6&&(o==='saved'||selCount(o))){seen.add(k);tl.push(o)}};
     if(listStations('saved').length)add('saved');for(const o of lately.slice(0,4))add(o);for(const z of sels)add(z.pick);
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
-    const pk=scope&&scope.kind==='pick'?normPick(JSON.parse(scope.key)):{},g0=arr(pk.genre)[0]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
+    const g0=arr(pick.genre)[0]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
     for(const k of ['popular','trending']){const lp=listPool(k).slice(0,14);shelfOf(k==='popular'?'Popular stations':'Trending stations',lp.map(s=>stCard(s,k)),k,()=>{stSeg=k;setTagTab('stations')})}
     if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
-    for(const [f,t] of [['mood','Moods'],['genre','Genres'],['era','Decades'],['country','Countries'],['lang','Languages'],['topic','Topics']])shelfOf(t,by[f].slice(0,14).map(([v,c])=>card({[f]:[v]},c,f)),f,by[f].length>14?f:'')}
+    secs(['mood','genre','era','country','region','lang','topic']);addCounts()}
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
   hbody.classList.remove('in');if(!again){void hbody.offsetWidth;hbody.classList.add('in')}
   hbody.scrollTop=top;htopY();for(const s of hbody.querySelectorAll('.shelf'))if(side[s.dataset.shelf])s.scrollLeft=side[s.dataset.shelf];homeNow(true)}
 /* the needle stands on the cover of what's tuned */
 function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,id=tuned&&tuned.id,sig=k+'|'+pl+'|'+id+'|'+(scope?scope.key:'');if(sig===homeKey&&!force)return;homeKey=sig;
-  if(adding){const l=selLabel(pick),t=$('addTitle');if(t)t.textContent=l?'Add to '+l:'Pick a tag';for(const b of hbody.querySelectorAll('.hcard,.row'))if(b._fv){const n=has(...b._fv);b.classList.toggle('now',n);b.setAttribute('aria-pressed',n?'true':'false')}return}
+  if(selKey(pick)!==secKey)mixNow();{const v=hchips.querySelector('.psv');if(v){const y=selIndex(pick)>=0;v.firstChild.classList.toggle('on',y);v.setAttribute('aria-pressed',y?'true':'false')}}
   for(const b of hbody.querySelectorAll('.row,.shelf>.hcard'))if(b._sid)b.classList.toggle('now',b._sid===id);else if(b._fk)b.classList.toggle('now',b._fk===k);const hp=$('hplay');if(hp){const n=listOn()&&pl;hp.classList.toggle('playing',n);hp.setAttribute('aria-label',n?'Pause':`Play ${LISTS[seg]}`)}
-  for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=k!=null&&b._key===k;b.classList.toggle('now',n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
+  for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=b._fv?has(...b._fv):k!=null&&b._key===k;b.classList.toggle('now',n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
     const sv=b.querySelector('.sbtn'),q=b.querySelector('.qplay'),s=selIndex(b._sel)>=0,l=cardName(b._sel);sv.firstChild.classList.toggle('on',s);sv.setAttribute('aria-pressed',s?'true':'false');sv.setAttribute('aria-label',s?`Remove ${l} from My stations`:`Save ${l} to My stations`);
     q.classList.toggle('playing',n&&pl);q.setAttribute('aria-label',n&&pl?'Pause':`Play ${l}`)}}
 
@@ -2272,8 +2265,8 @@ addEventListener('keydown',e=>{if(!onbOpen())return;e.stopImmediatePropagation()
 /* ---------- the tour: shown once, the first time stations arrive; Settings can play it again ---------- */
 const TOUR=[
   {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
-  {el:()=>win,nudge:'map',t:()=>mode==='tags'?'Or pick a tag':'Or drag the map',x:()=>mode==='tags'?'Every cover is a tag. <b>Tap one</b> to tune the scale to it; long-press for options.':'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
-  {el:()=>$('views'),t:'Map or Browse',x:'Swap the map for a page to <b>browse</b>: search, My stations, and tags. <b>Add</b> under the scale combines them, like Rock and Germany.'},
+  {el:()=>win,nudge:'map',t:'Or drag the map',x:'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
+  {el:()=>$('views'),t:'Map or Browse',x:'Swap the map for a page to <b>browse</b>: search, My stations and tags. Tap Rock, then Germany, to hear rock from Germany.'},
   {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
   {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, Random, and Lock to browse without changing what plays.'}];
 /* steps 1 and 2 show the move: the scale, then the map, sways a little one way and the other and settles back on the station it started from */
@@ -2300,7 +2293,7 @@ function showTourStep(i){tourI=i;const st=TOUR[i];const tt=typeof st.t==='functi
   const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
   const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
   tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${tt}`);placeTour();tourNudge(st.nudge);track('tour_step',{step:i+1,step_name:tt});$('tnext').focus({preventScroll:true})}
-function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
+function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();if(mode!=='map')setMode('map');closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
 function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;tourNudge(null);sfx.click();
   if(done){if(!on)powerUp();hintDeck(true)} // the last tap is a real gesture, so it can start the sound; the deck peeks every time the tour ends on its handle step

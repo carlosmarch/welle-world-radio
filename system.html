@@ -106,7 +106,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 .sys .spec .results{overflow:visible;padding:0;flex:none}
 .sys .spec .pills{padding:0;flex-wrap:wrap}
 .sys .spec .inner{width:100%;max-width:none}
-.sys .spec .scopes{margin:0}
+.sys .spec .scope{margin:0}
 .sys .spec .fbtn{position:relative}
 .sys .readout-demo{display:flex;align-items:center;gap:12px;width:100%}
 .sys .readout-demo .readout{flex:1}
@@ -347,7 +347,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <h3>Tuning scale · <code>.band</code> (canvas in the app)</h3>
   <div class="stage"><div class="band-demo" id="bandDemo" aria-hidden="true"></div></div>
   <p class="note">One bar per station in view, west to east. Bars nearer the needle are darker and taller, the edges fade out, and the needle is orange. It rises under the pointer.</p>
-  <div class="stage" style="margin-top:12px"><div class="scopes"><div class="scope"><button class="sname"><span>Rock · Germany</span><span>· 3</span></button><button class="ic" aria-label="Save"><span class="sv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button><button class="ic" aria-label="Clear"><span class="x">×</span></button></div><button class="sadd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button><button class="sadd done"><span>Done</span></button></div><span class="note" style="margin:0"><code>.scope</code>: the tuned filter, under the scale</span></div>
+  <div class="stage" style="margin-top:12px"><button class="scope"><span>Rock · Germany</span><span style="margin-left:-4px">· 67</span><span class="x">×</span></button><span class="note" style="margin:0"><code>.scope</code>: the tuned filter, under the scale</span></div>
 
   <h3>Deck · <code>.deck .dart .pbtn</code></h3>
   <p class="note">While a song's cover is known it sits centred above the controls (<code>.dart</code>), and beside the song in Songs (<code>.cov</code>, 44px).</p>
@@ -475,8 +475,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>Deck list</b></td><td>Tune that station · the list stays</td><td>Scroll</td><td>—</td><td>—</td></tr>
     <tr><td><b>Deck</b></td><td>Random · previous · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Browse</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
-    <tr><td><b>Tag cover</b></td><td>Tune the scale to it · on the tuned one, pause · resume</td><td>Scroll</td><td>Tune · save · share · hide</td><td><kbd>Tab</kbd><kbd>Enter</kbd></td></tr>
-    <tr><td><b>+ Add</b></td><td>Combine tags: tap covers in or out, the scale follows</td><td>—</td><td>—</td><td><kbd>A</kbd></td></tr>
+    <tr><td><b>Tag cover</b></td><td>Another kind narrows, the same kind swaps, a lit one goes</td><td>—</td><td>Tag menu</td><td><kbd>Tab</kbd> <kbd>Enter</kbd></td></tr>
     <tr><td><b>Settings</b></td><td>Open the sheet</td><td>Phones: rises from below; swipe down to close, and one level in, right to go back</td><td>—</td><td><kbd>Esc</kbd></td></tr>
     <tr><td><b>Check in My stations</b></td><td>Remove · add back; the row stays, with Undo until you leave</td><td>—</td><td>—</td><td><kbd>Tab</kbd><kbd>space</kbd></td></tr>
     <tr><td><b>Keycap in Keyboard shortcuts</b></td><td>Does what that key does</td><td>—</td><td>—</td><td>The real key presses the cap</td></tr>
