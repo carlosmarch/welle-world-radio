@@ -459,9 +459,30 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
   .results{padding:4px 8px 24px}
   .scrim{background:rgba(0,0,0,.08)}
+  .pcol .sheet{right:calc(var(--cw) + 12px)}.pcol .scrim{right:var(--cw)} /* it slides out from behind the column, so the player stays at hand, as on phones */
 }
 @media(max-width:640px){#name{font-size:21px}.band{height:84px}:root{--foot:44px}}
 @media(max-width:460px){.brand span{display:none}}
+/* wide screens: the player is a column on the right (--cw), the cover, the controls and the scale's list always in view, and the scale stays long under the map. body.pcol is set by setCol(), which also moves the scale into .dial */
+.dial,.pcover{display:none}
+.pcol{--cw:380px;display:grid;grid-template-columns:minmax(0,1fr) var(--cw);grid-template-rows:minmax(0,1fr) auto}
+.pcol .window{grid-area:1/1}
+.pcol .dial{grid-area:2/1;position:relative;z-index:3;display:grid;gap:14px;background:var(--body);padding:22px 40px calc(var(--foot) + env(safe-area-inset-bottom))}
+.pcol .dial .band{width:100%;max-width:960px;margin:0 auto}
+.pcol .window.tagmode~.dial{display:none} /* in Browse there's no scale, as in the bar, nor a Lock */
+.pcol .device{grid-area:1/2/3;z-index:10;display:flex;flex-direction:column;overflow:hidden;padding:24px 24px 0;border-left:1px solid var(--line)}
+.pcol :is(.deckWrap,.deck,.inner){display:contents}
+.pcol :is(.dgrip,.sart,.pbtn.list),.pcol .device .qplay{display:none}
+.pcol :is(.pcover,.dart){order:-1;flex:none;align-self:center;display:block;position:relative;width:min(100%,36vh);height:auto;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--sunk);opacity:1;transform:none}
+.pcol .dart[hidden],.pcol .pcover:has(+.dart:not([hidden])){display:none} /* the song's cover, or else where the station is, so the column never jumps */
+.pcover canvas{display:block;width:100%;height:100%}
+.pcol .dart button{display:block;width:100%;height:100%;margin:0}
+.pcol .rrow{flex:none;margin-top:18px}.pcol #name{font-size:22px}
+.pcol .dbtns{height:84px;padding-bottom:24px;margin:14px 0 6px;gap:18px}
+.pcol .pbtn.rand{display:grid;left:auto;right:0}.pcol .window.tagmode~.device .lock{display:none}
+.pcol .dlist{width:auto;max-width:none;margin:0 -12px}
+.pcol .toast{left:calc((100vw - var(--cw))/2);max-width:calc(100% - var(--cw) - 32px)}
+.pcol .menu{left:auto;right:12px;width:calc(var(--cw) - 24px)}
 /* booting: only the scale, alone in the middle of the screen. When stations arrive it fades out;
    then the app settles in: the map and header drop from above, the readout and scale rise from below. */
 /* centred from the very first frame: the band's foot sits --foot + safe area above the screen's bottom, the needle 22px above that */
@@ -477,7 +498,10 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .entering .dgrip,.entering .deckWrap{transition:opacity .7s ease .16s}
 .entering .window>*,.entering .readout,.entering .sbtn,.entering .qplay,.entering .band,.entering .scope{transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
 .entering .readout,.entering .sbtn,.entering .qplay{transition-delay:.08s}.entering .band{transition-delay:.16s}
-@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope{transform:none}}
+@media(prefers-reduced-motion:reduce){.pre .window>*,.pre .readout,.pre .band,.pre .scope,.pcol.pre .device{transform:none}}
+/* beside the map the loader still spans the whole screen, and the column comes in from the right */
+.pcol.booting .dial{margin-right:calc(var(--cw)*-1);z-index:11;background:none}.pcol.booting .device{opacity:0}
+.pcol.pre .device{opacity:0;transform:translateX(24px);transition:none}.pcol.entering .device{transition:opacity .7s ease .08s,transform .9s cubic-bezier(.2,.8,.2,1) .08s}
 /* the tour: first visit only. A spotlight cut out of a dim veil, and a small card that says what's in it */
 .tour{position:fixed;inset:0;z-index:20;touch-action:none}
 .tour[hidden]{display:none}
@@ -595,9 +619,11 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
     <h2 id="ttitle"></h2><p id="ttext"></p>
     <div class="tfoot"><span class="tdots" id="tdots" aria-hidden="true"></span><button class="tbtn sk" id="tskip">Skip</button><button class="tbtn" id="tback">Back</button><button class="tbtn go" id="tnext">Next</button></div>
   </div></div>
+<div class="dial" id="dial"></div>
 <div class="device" id="device">
   <div class="deckWrap"><div class="deck" id="deck" role="group" aria-label="Player controls" aria-hidden="true">
     <div class="dlist" id="dlist" role="group" aria-label="Stations in this filter" hidden></div>
+    <div class="pcover" id="pcover" aria-hidden="true"><canvas></canvas></div>
     <div class="dart" id="dart" hidden></div>
     <div class="dbtns">
       <button class="pbtn rand" id="randBtn" aria-label="Random station" title="Random station (R)"><span class="cap" aria-hidden="true">Random</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
@@ -997,7 +1023,7 @@ let intro=null;
 function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),k0=zoom.scaleExtent()[0],ks=k0*.5,tok=++flyTok,body=document.body.classList;let x1=rawX(),y1=v.y,k1=Math.max(v.k,k0),shown=false;const x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6;
   const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},dur=4200,S=.72,Z=.08,ui=.42,ease=d3.easeCubicInOut,ps=d3.easeSinOut; // spin over the first 72%, zoom from 8% to the end, the controls from 42%
   const show=()=>{if(!shown&&!body.contains('booting')){shown=true;enterApp()}};
-  const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);syncBand()}show();store.set('view',viewCenter());if(cut)requestTune()};
+  const done=cut=>{if(!intro)return;t.stop();intro=null;if(tok===flyTok)flying=false;if(!cut){at(x1,y1,k1);rebuildBand()}show();store.set('view',viewCenter());if(cut)requestTune()};
   intro={stop:done,c:{x:wrapX(x1),y:y1},k:k1,to:(x,y,k)=>{x1=x+nearOff(x,x0+BW*.5);y1=y;k1=Math.max(k,k0);intro.c={x:wrapX(x),y};intro.k=k1}}; // to: a shared link moves the landing
   flying=true;body.add('home');at(x0,y0,ks);const t=d3.timer(ms=>{if(tok!==flyTok||anim)return done(true);if(ms>=dur)return done();if(ms>dur*ui)show();
     const p=ms/dur,a=ps(Math.min(1,p/S)),z=ease(Math.max(0,(p-Z)/(1-Z)));at(x0+(x1-x0)*a,y0+(y1-y0)*a,ks*Math.pow(k1/ks,z))})}
@@ -1026,7 +1052,7 @@ function rebuildBand(quiet,also){
   let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
   if(!scope)for(const x of [tuned,peek,also])if(x&&!v.includes(x)&&stations.includes(x)){const p=spot(x,P);if(p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H)v.push(x)} // zoomed out the scale holds only the 400 most played, but what's tuned or tapped always gets its bar
-  list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;deckList();if(quiet)return;
+  list=scope?v.sort((a,b)=>a.x-b.x||a.y-b.y):v.sort((a,b)=>rel(a.x)-rel(b.x)||a.y-b.y);lastIdx=-1;deckList();if(quiet)return;freshNear();
   const a=anchor(),i=a?list.indexOf(a):-1;
   if(i>=0)pos=i;else{let bi=0,bd=1e9;list.forEach((s,k)=>{const d=Math.abs(rel(s.x));if(d<bd){bd=d;bi=k}});pos=bi;if(locked&&tuned&&list.length){peek=list[bi];syncBand();refreshMeta()}} // locked: the needle and the line under the name agree on where it is
   paintBand();
@@ -1035,7 +1061,7 @@ function syncBand(){syncPeek();const a=anchor(),vt=a?a.name+(a!==tuned?' (not tu
 let focus=0,focusTo=0,focusRaf=0,rise=0,riseTo=0; // rise: the scale rests low and rises under the pointer
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 let backT=0; // resurf: only while the controls return, so their usual transitions are left alone
-function setFocus(v){focusTo=v;const c=document.querySelector('.inner').classList;clearTimeout(backT);c.toggle('held',!!v);c.toggle('resurf',!v);if(!v)backT=setTimeout(()=>c.remove('resurf'),700);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
+function setFocus(v){focusTo=v;const c=document.querySelector('.inner').classList;clearTimeout(backT);c.toggle('held',!!v&&!col);c.toggle('resurf',!v&&!col);if(!v)backT=setTimeout(()=>c.remove('resurf'),700);if(RM.matches){focus=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
 function setHover(v){riseTo=v;if(RM.matches){rise=v;paintBand();return}if(!focusRaf)focusRaf=requestAnimationFrame(stepFocus)}
 function stepFocus(){focusRaf=0;focus+=(focusTo-focus)*.25;if(Math.abs(focusTo-focus)<.01)focus=focusTo;rise+=(riseTo-rise)*.18;if(Math.abs(riseTo-rise)<.01)rise=riseTo;paintBand();if(focus!==focusTo||rise!==riseTo)focusRaf=requestAnimationFrame(stepFocus)}
 const spe=()=>SP*(1+1.6*focus); // spacing grows while held: more finger travel per station
@@ -1044,7 +1070,8 @@ function paintBand(){
   if(bc.width!==Math.round(w*dpr)||bc.height!==Math.round(h*dpr)){bc.width=Math.round(w*dpr);bc.height=Math.round(h*dpr)}
   bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,w,h);
   SP=w<500?11:14;const cx=w/2,base=h-8,S=spe(),bw=2+focus;let maxH=(bh-22)*(.5+.5*Math.max(rise,focus))*(1+.8*focus);
-  if(focus>0){const gs=document.querySelector('#dgrip span'),roof=gs?gs.getBoundingClientRect().bottom-bc.getBoundingClientRect().top+30:0; // held, the scale grows up but its name stays clear of the deck handle
+  if(focus>0&&col)maxH=Math.min(maxH,bh-26); // under the map it has no name to rise over: it stays off the map
+  else if(focus>0){const gs=document.querySelector('#dgrip span'),roof=gs?gs.getBoundingClientRect().bottom-bc.getBoundingClientRect().top+30:0; // held, the scale grows up but its name stays clear of the deck handle
     maxH=Math.max((bh-22)*(.5+.5*rise),Math.min(maxH,base-16-roof))}
   if(!stations.length){paintSeek(w,h,cx,base,maxH);return}
   if(!list.length){bx.fillStyle=C.mute;bx.font='14px "Inter Tight",sans-serif';bx.textAlign='center';bx.fillText(mode==='tags'?'No stations':'No stations in view. Zoom out on the map.',cx,base-bh/2+5);return}
@@ -1141,10 +1168,10 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
-let deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
+let col=false,deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
 let artA='',artFor=null,artOk=false,artT=''; // the song's cover: which, whose station, whether it has loaded, and its song
 const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,innerHeight*.4-96))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
-function syncDeck(){homeNow();markDeckList();songsNow();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
+function syncDeck(){paintPlace();homeNow();markDeckList();songsNow();const playing=on&&!paused&&!!tuned;for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
   const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;box.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
@@ -1156,10 +1183,10 @@ function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT)
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
+function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
 /* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
 function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
-function setLevel(l,quiet){const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
+function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?l>1?'list':'controls':'closed'})}
   deckL=l;deckOpen=open;$('listBtn').setAttribute('aria-expanded',l>1?'true':'false');placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
@@ -1190,11 +1217,14 @@ function nearList(){const t=tuned,g=[saved.length,Object.keys(names).length,stat
   const c=i>=0?i:idxAt(pos),a=Math.max(0,c-NEAR),v=list.slice(a,c+NEAR+1),old=t&&dlNear?[...dlist.children].find(b=>b._s===t):null,y=old?old.offsetTop-dlist.scrollTop:null;
   if(t&&i<0)v.splice(c-a,0,t); // what's playing can be off the scale
   dlNear=v;dlSig=g;dlNow=null;dlist.replaceChildren(...v.map(dlRow));const b=old&&[...dlist.children].find(b=>b._s===t);if(b)dlist.scrollTop=b.offsetTop-y;return true}
-function markDeckList(reveal){if(!dlist||dlist.hidden)return;if(!scope){if(deckH<=deckC())return;if(nearList())reveal=true}const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
+/* the column's list is always in view: once the map settles, the rows beside what's playing are the bars beside it on the scale */
+function freshNear(){if(!col||scope||!dlNear||!tuned)return;const i=list.indexOf(tuned),n=dlNear.indexOf(tuned);if(i<0||n<0)return;for(let d=-6;d<=6;d++)if(list[i+d]!==dlNear[n+d]){dlSig='';markDeckList();return}}
+function markDeckList(reveal){if(!dlist||dlist.hidden)return;if(!scope){if(!col&&deckH<=deckC())return;if(nearList())reveal=true}const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
-  if(cur&&(reveal||moved)&&deckOpen&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
+  if(cur&&(reveal||moved)&&(deckOpen||col)&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
     if(top<dlist.scrollTop||top+cur.offsetHeight>dlist.scrollTop+h)dlist.scrollTop=top-(h-cur.offsetHeight)/2}}
 function deckPick(s){const i=list.indexOf(s);track('deck_list_tap',stP(s));via='deck_list';sfx.click();powerUp();
+  {const f=document.activeElement;if(col&&dlist.contains(f)&&!f.matches(':focus-visible'))f.blur()} // the column's list stays open: after a click the arrows and space go back to the radio
   if(i<0){setTuned(s);return}if(locked&&s!==tuned)setTuned(s);vel=0;target=i;kick()}
 /* swipe up on the readout opens the deck one stop more, swipe down one less */
 {let sy=null;ro.addEventListener('pointerdown',e=>{sy=e.clientY});ro.addEventListener('pointerup',e=>{if(sy==null)return;const dy=e.clientY-sy;sy=null;
@@ -1205,7 +1235,7 @@ function stepTune(d){ // prev/next always change station, locked or not
 $('prev').onclick=()=>stepTune(-1);$('next').onclick=()=>stepTune(1);
 playBtn.onclick=$('qplay').onclick=()=>{if(!on){playPop();sfx.click();powerUp();if(paused){paused=false;setTuned(tuned)}syncDeck();hintDeck();return}togglePause()};
 /* the first time something plays, the deck peeks up once to show there's more under the handle */
-function hintDeck(force){if(deckOpen||mode==='tags'||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
+function hintDeck(force){if(col||deckOpen||mode==='tags'||!force&&store.get('deckSeen',false)||RM.matches)return;store.set('deckSeen',true);
   setTimeout(()=>{if(deckOpen)return;placeDeck(deckC()*.45,true);setTimeout(()=>{if(!deckOpen)placeDeck(0,true)},650)},500)}
 function peekBack(){const i=tuned?list.indexOf(tuned):-1;if(i<0)return;vel=0;target=i;kick()} // locked, so gliding back doesn't retune on the way
 lockBtn.onclick=()=>setLock(!locked);
@@ -1225,6 +1255,18 @@ function setLock(v){if(v===locked||v&&mode==='tags')return;
 function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
   dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
 if(store.get('deck',false)){deckOpen=true;deckL=1;placeDeck(DC,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
+/* wide screens: the same player as a column beside the map, everything in it open, so there's no handle and no stops (setLevel, placeDeck). the scale goes under the map, where it keeps its length */
+const wide=matchMedia('(min-width:1100px) and (min-height:560px)');
+function setCol(){const v=wide.matches;if(v===col)return;const inner=document.querySelector('.inner'),c=resize.done?viewCenter():null,tg=mode==='tags';
+  if(v){deckL=0;deckOpen=false;placeDeck(0,false)}col=v;document.body.classList.toggle('pcol',v);device.classList.toggle('slim',tg&&!v);
+  if(v){$('dial').append(band,$('scope'));device.prepend(inner);deck.append(dlist);deck.inert=false;deck.setAttribute('aria-hidden','false');$('dart').inert=false} // the reading order follows: name, controls, list
+  else{inner.append(band,$('scope'));device.append(inner);deck.prepend(dlist);setLevel(store.get('deck',false)&&!tg?1:0,true)}
+  if(c){resize();const f=flying;flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-(c.x+nearOff(c.x,rawX()))*T.k,H/2-c.y*T.k).scale(T.k));flying=f;rebuildBand()} // the map keeps its centre
+  paintPlace();markDeckList(true);if(tourOpen())showTourStep(tourI)}
+wide.addEventListener('change',setCol);
+/* no song's cover: the column shows where the station is, drawn as its cover in Browse */
+function paintPlace(){if(!col)return;const c=$('pcover').firstChild,w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;const k=[tuned&&tuned.id,w,C.dot,!!mask].join();if(k===paintPlace.k)return;paintPlace.k=k;c.width=c.height=w;if(tuned)drawCover(c.getContext('2d'),'spot',tuned,0,0,w,false)}
+new ResizeObserver(paintPlace).observe($('pcover'));
 
 /* ---------- saved ---------- */
 const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url,x:s.x,y:s.y,lat:s.lat,lon:s.lon});
@@ -1728,7 +1770,7 @@ function buildGroups(){
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
-  win.classList.toggle('tagmode',tg);device.classList.toggle('slim',tg);ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
+  win.classList.toggle('tagmode',tg);device.classList.toggle('slim',tg&&!col);ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
   const at=p=>{const f=flying,k=T.k,x=p.x+nearOff(p.x,rawX());flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-p.y*k).scale(k));flying=f}; // set as flights are: translateTo would push it off the poles when zoomed out
   if(c){resize();at(c)} // the panel's height changed: the map keeps its centre
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
@@ -1834,7 +1876,7 @@ function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
 /* only covers near the screen hold a picture; the rest give theirs back */
 const coverIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target.firstChild;c._in=e.isIntersecting;if(c._in)paintCover(c);else c.width=c.height=0}},{root:$('tags'),rootMargin:'200px'});
-function paintCovers(){if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
+function paintCovers(){paintPlace();if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
 if(document.fonts)document.fonts.ready.then(()=>paintCovers());
 const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);coverIO.observe(e);return e};
 const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
@@ -2387,8 +2429,8 @@ const TOUR=[
   {el:()=>band,nudge:'band',t:'Tune with the scale',x:'Every bar is a live station, ordered <b>west to east</b>. Drag, flick or tap a bar and the map glides along.'},
   {el:()=>win,nudge:'map',t:'Or drag the map',x:'The station closest to the <b>centre</b> tunes in. Pinch or scroll to zoom; zoom out for the globe.',pad:-12},
   {el:()=>$('views'),t:'Map or Browse',x:'Swap the map for a page to <b>browse</b>: search, My stations and tags. Tap Rock, then Germany, to hear rock from Germany.'},
-  {el:()=>document.querySelector('.rrow'),t:'Play and save',x:'Play sits beside the name. <b>⊕</b> adds a station to My stations; long-press the name for more.'},
-  {el:()=>dgrip,t:'More controls',x:'Slide the handle up for <b>previous · next</b>, the <b>list</b> of stations, and Lock to browse without changing what plays.'}];
+  {el:()=>document.querySelector('.rrow'),t:()=>col?'Save what you like':'Play and save',x:()=>(col?'':'Play sits beside the name. ')+'<b>⊕</b> adds a station to My stations; long-press the name for more.'},
+  {el:()=>col?document.querySelector('.dbtns'):dgrip,t:()=>col?'Play and lock':'More controls',x:()=>col?'<b>Previous · next</b>, Random, and Lock to browse without changing what plays. The <b>list</b> below holds the stations on the scale.':'Slide the handle up for <b>previous · next</b>, the <b>list</b> of stations, and Lock to browse without changing what plays.'}];
 /* steps 1 and 2 show the move: the scale, then the map, sways a little one way and the other and settles back on the station it started from */
 function tourNudge(kind){const tok=++nudgeTok;clearTimeout(nudgeT);if(mapNudge){mapNudge=false;sel.interrupt('nudge')}
   const wait=(f,ms)=>{nudgeT=setTimeout(()=>{if(tok===nudgeTok)f()},ms)};
@@ -2437,6 +2479,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.0','2026-12-28','A player beside the map',0,['On wide screens the player is a column on the right: the cover, the controls and the list of stations stay in view, and the scale keeps its length under the map'],['Settings slides out from behind it, so what’s playing stays at hand']],
   ['2.1.5','2026-12-28','One player',0,[],['On phones Settings opens above the player itself, so the scale, save and play stay where they are']],
   ['2.1.4','2026-12-28','The cover stays in view',0,[],['A song’s cover sits beside the station’s name, and grows when you open the player','The mini player in Settings shows it too, and looks like the player in Browse']],
   ['2.1.3','2026-12-28','The right station',0,[],[],['Links and return visits open the station itself, not another one from the same place']],
@@ -2507,7 +2550,7 @@ function maybeNews(){const due=()=>!sample&&!viaShare&&store.get('toured',false)
   const busy=()=>intro||sheetOpen||searching||dsys||tourOpen()||onbOpen()||document.hidden||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||last&&performance.now()-last<4000;
   const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();openNews('auto')};setTimeout(go,1200)}
 if(!store.get('toured',false))store.set('news',NEWS); // on a first visit all of it is new
-readColors();renderSaved();setMode(mode);resize();loadLand();loadStations();
+readColors();renderSaved();setCol();setMode(mode);resize();loadLand();loadStations();
 }
 </script>
 </body>
