@@ -166,7 +166,7 @@ When Lock is on, what's playing stays put while the needle browses, by the scale
 | **Haptics** | `navigator.vibrate(8–12)` on save and when a menu opens, wrapped in `try`. |
 | **LED** (`.led`) | Grey when idle, blinking orange while loading (1 s), steady orange with a glow while playing, with thin rings spreading from it (one every 1.2 s). No blink or rings with reduced motion. |
 | **Toasts** | Confirmations and Undo. `role="status"`, `aria-live="polite"`. |
-| **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. |
+| **Media Session** | Lock screen, Control Center and headphones show the station, and next/previous move along the scale. Pausing (`hush()`) keeps the stream on `<audio>`, because iOS drops the lock screen's player without one; playing loads it again, so it's live. Interface sounds stay off while the page is hidden. |
 
 ### First run
 

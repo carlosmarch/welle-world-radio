@@ -708,7 +708,7 @@ function startSynth(st){
 /* ---------- interface sounds: quiet, mechanical ---------- */
 let uiBus=null;
 function tone(f,dur,{type='sine',g=.06,at=0,bend=1}={}){
-  ensureAudio();if(!AC)return;if(!uiBus){uiBus=AC.createGain();uiBus.gain.value=1;uiBus.connect(AC.destination)}
+  if(document.hidden)return;ensureAudio();if(!AC)return;if(!uiBus){uiBus=AC.createGain();uiBus.gain.value=1;uiBus.connect(AC.destination)}
   const t=AC.currentTime+at,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
   if(bend!==1)o.frequency.exponentialRampToValueAtTime(f*bend,t+dur);
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.003);v.gain.exponentialRampToValueAtTime(.0001,t+dur);
@@ -868,8 +868,8 @@ function refreshMeta(){syncPeek();const s=tuned;if(!s)return;
   $('meta').textContent=[mode==='tags'&&groups[tagOf.get(s.id)]?groups[tagOf.get(s.id)].label:'',s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 /* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
 const MS='mediaSession' in navigator?navigator.mediaSession:null;
-function nowPlaying(s){if(!MS)return;
-  try{MS.playbackState=!s||paused||!on?'paused':'playing'}catch(e){}
+const msState=v=>{if(MS)try{MS.playbackState=v}catch(e){}};
+function nowPlaying(s){if(!MS)return;msState(!s||paused||!on?'paused':'playing');
   if(!s||typeof MediaMetadata==='undefined'){if(!s)MS.metadata=null;return}
   const art=[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}];
   if(s.art)art.unshift({src:s.art});
@@ -882,7 +882,7 @@ function mediaStep(d){if(!list.length)return;
   powerUp();haltMotion();const i=idxAt((tuned?Math.max(0,list.indexOf(tuned)):pos)+d);pos=i;lastIdx=i;
   if(paused)paused=false;setTuned(list[i]);clearTimeout(playTimer);if(on)play(list[i])}
 if(MS){const h=(a,f)=>{try{MS.setActionHandler(a,f&&((...x)=>{track('media_key',{action:a});via='media_key';return f(...x)}))}catch(e){}};
-  h('play',()=>{if(!on)powerUp();else if(paused)togglePause();nowPlaying(tuned)});
+  h('play',()=>{if(!on)powerUp();else if(paused)togglePause();else if(tuned&&audio.paused&&!synth){via='resume';play(tuned)}nowPlaying(tuned)}); // last case: a call or the headphones paused the sound, not us
   h('pause',()=>{if(on&&!paused)togglePause()});
   h('stop',()=>{if(on&&!paused)togglePause()});
   h('nexttrack',()=>mediaStep(1));h('previoustrack',()=>mediaStep(-1));
@@ -900,17 +900,18 @@ function play(s){
   audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;pend=null;clearTimeout(pendT);track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
-function stopAll(){live=null;songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();audio.removeAttribute('src');audio.load();led('')}
+function hush(){live=null;songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();led('')} // pausing keeps the stream on the element: without one, iOS drops the lock screen's player and its play button goes dead. playing again loads it afresh, so it's live
+function stopAll(){hush();audio.removeAttribute('src');audio.load()}
 function led(st){$('led').className=$('mled').className='led'+(st?' '+st:'')}
-audio.addEventListener('playing',()=>{led('on');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s)}});
+audio.addEventListener('playing',()=>{if(paused)return;led('on');msState('playing');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
-audio.addEventListener('pause',listenHold); // the system can pause us too: a call, another app's audio
-audio.addEventListener('error',()=>{if(on&&audio.getAttribute('src')){const s=liveSt();live=null;songStop();pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
+audio.addEventListener('pause',()=>{listenHold();if(audio.paused)msState('paused')}); // the system can pause us too: a call, another app's audio
+audio.addEventListener('error',()=>{if(on&&!paused&&audio.getAttribute('src')){const s=liveSt();live=null;songStop();pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
 function powerUp(){if(on)return;on=true;track('power_on',stP(tuned));ensureAudio();if(tuned&&!paused){play(tuned);sendWave(1)}syncDeck();try{nowPlaying(tuned)}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#band,#map'))powerUp()},{capture:true}); // only the instrument wakes the sound: the scale and the map (play buttons do it themselves); opening the filter or settings stays quiet
 /* the play buttons give and spring back, whichever way you pressed play */
 function playPop(){for(const b of [$('playBtn'),$('qplay'),$('mplay')]){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.onanimationend=()=>b.classList.remove('pop')}}
-function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);stopAll()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
+function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!paused;track(paused?'pause':'resume',stP(tuned));if(!paused)via='resume';if(paused){clearTimeout(playTimer);hush()}else if(tuned)play(tuned);sendWave(paused?-1:1);setTuned(tuned)}
 
 /* ---------- the song: what the station says it's playing ---------- */
 /* <audio> hides the titles inside a stream, so a small worker (now/) reads them. it's asked only while something plays, and only told the station's id */
