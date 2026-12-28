@@ -2386,12 +2386,12 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 /* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. For the next announcement, rewrite vNews() and raise NEWS ---------- */
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null;
 const newsOpen=()=>!!newsFrom;
-/* the clip shows it and the button does it: arabic, then Egypt, and a station from Cairo plays. the clip is silent; the music is the station itself, live, after a tap (scene in demo/news) */
-const NDEMO={id:'d792c407-26af-4bd4-9ad5-6a9c23c704f7',pick:{lang:['arabic'],country:['Egypt']}};
+/* the clip shows it and the button does it: hip hop, then United States, and a station from New York plays. the clip is silent; the music is the station itself, live, after a tap (scene in demo/news) */
+const NDEMO={id:'ca5cec21-ea5d-4271-ad24-18c0650d1c1e',pick:{genre:['hip hop'],country:['The United States Of America']}};
 function hearNews(){closeNews('hear');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');const o=normPick(NDEMO.pick),s=byId.get(NDEMO.id);
   if(s&&stations.includes(s)){playFrom(s,'pick',JSON.stringify(o),selLabel(o));pickMore(o,true)}else if(selCount(o))tunePick(o)} // gone from the list: the nearest one in the same mix
-function vNews(){nbody.textContent='';const h=el('h2',null,'Tap two tags, hear Cairo');h.id='ntitle';
-  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Play OM Kalthom, a station from Cairo, in Browse');c.onclick=hearNews;c.style.backgroundImage=`url(media/news-${t}.webp)`;
+function vNews(){nbody.textContent='';const h=el('h2',null,'Tap two tags, hear New York');h.id='ntitle';
+  const t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),c=el('button','nclip');c.setAttribute('aria-label','Play Hip Hop 49, a station from New York, in Browse');c.onclick=hearNews;c.style.backgroundImage=`url(media/news-${t}.webp)`;
   if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
   nbody.append(h,el('p',null,'That’s Browse, beside Map. Each tag you tap narrows the scale.'),c);
   const say=(ico,t)=>nbody.append(icoRow('div',ico,t));
