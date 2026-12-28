@@ -125,7 +125,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 .sys .chname{font-size:26px;font-weight:500;letter-spacing:-.015em;min-height:1.3em}
 .sys .chname .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
 .sys .ripple{width:120px;height:120px;position:relative;display:grid;place-items:center}
-.sys .ripple i{position:absolute;width:14px;height:14px;border-radius:50%;border:1.2px solid var(--or);animation:ripple 2.7s cubic-bezier(.2,.6,.3,1) infinite}
+.sys .ripple i{position:absolute;width:14px;height:14px;border-radius:50%;border:1.2px solid var(--or);animation:sysWave 2.4s cubic-bezier(.2,.6,.3,1) infinite}
 .sys .ripple i:nth-child(2){animation-delay:.9s}.sys .ripple i:nth-child(3){animation-delay:1.8s}
 .sys .ripple b{width:14px;height:14px;border-radius:50%;background:var(--or);box-shadow:0 0 0 10px color-mix(in srgb,var(--or) 14%,transparent)}
 .sys .moments{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
@@ -275,7 +275,6 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <div class="ts"><div class="k"><b>Body · row</b>16 / 400–500</div><div style="font-size:16px">Every bar is a live station, ordered west to east.</div></div>
   <div class="ts"><div class="k"><b>Button</b>14–15 / 500<br>primary 600</div><div style="font:500 15px 'Inter Tight'">Clear · Save · <span style="font-weight:600;color:var(--or)">Tune 312 stations</span></div></div>
   <div class="ts"><div class="k"><b>Meta · caption</b>13–14 · mute</div><div style="font-size:14px;color:var(--mute)">Auvergne-Rhône-Alpes · France · AAC 64 kbps</div></div>
-  <div class="ts"><div class="k"><b>Graph label</b>11 · 13 big · 15/600 now</div><div><span style="font-size:11px;color:var(--mute)">ambient</span> &nbsp; <span style="font-size:13px;font-weight:500">Jazz</span> &nbsp; <span style="font-size:15px;font-weight:600;color:var(--or)">Deep House</span></div></div>
 </section>
 
 <!-- ============ FORM ============ -->
@@ -482,7 +481,6 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>Deck</b></td><td>Random · previous · play · next · lock</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Tags</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
     <tr><td><b>Tag cover</b></td><td>Tune the scale to it · on the tuned one, pause · resume</td><td>Scroll</td><td>Tune · save · share · hide</td><td><kbd>Tab</kbd><kbd>Enter</kbd></td></tr>
-    <tr><td><b>Tag node</b></td><td>Sweep the dial to it</td><td>Move it</td><td>Play · tune only · save · hide</td><td>—</td></tr>
     <tr><td><b>Filters</b></td><td>Open the sheet</td><td>Phones: rises from below; swipe down to close. Swipe left or right over the list for the next or previous tab. One level in, swipe right to go back</td><td>Rows: hide this tag</td><td><kbd>/</kbd></td></tr>
     <tr><td><b>Check in My stations</b></td><td>Remove · add back; the row stays, with Undo until you leave</td><td>—</td><td>—</td><td><kbd>Tab</kbd><kbd>space</kbd></td></tr>
     <tr><td><b>Keycap in Keyboard shortcuts</b></td><td>Does what that key does</td><td>—</td><td>—</td><td>The real key presses the cap</td></tr>
@@ -524,7 +522,6 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <h3>Signature moments</h3>
   <div class="moments">
     <figure class="moment"><button class="ms" id="chReplay" aria-label="Play the name again"><span class="chname" id="chname">Radio Nova</span></button><figcaption><b>Name</b>The station name rises in letter by letter. Tap to replay.</figcaption></figure>
-    <figure class="moment"><div class="ms"><span class="ripple"><i></i><i></i><i></i><b></b></span></div><figcaption><b>Tuned tag</b>The tag you're tuned to sends out orange ripples.</figcaption></figure>
     <figure class="moment"><div class="ms grille"><span class="ripple wave"><i></i><i></i><b></b></span></div><figcaption><b>Play</b>Two rings travel through the grille: dots bunch, swell and settle. Pause draws one back in.</figcaption></figure>
     <figure class="moment"><div class="ms"><button class="sbtn" id="burstBtn" aria-label="Save" style="width:56px;height:56px"><span class="sv" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg></span></button></div><figcaption><b>Save</b>Saving bursts orange dots out of the button. Tap it.</figcaption></figure>
   </div>
@@ -589,7 +586,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
 /* colour swatches: resolve each token in a forced-light and a forced-dark box */
 const TOKENS=[['--bg','Background','Page, sheets, panels'],['--ink','Ink','Text, primary icons, filled buttons'],['--mute','Mute','Secondary text, captions'],
   ['--sunk','Sunk','Inputs, secondary buttons, segments'],['--line','Line','Hairline dividers'],['--land','Land','Grille dots, idle LED'],
-  ['--dot','Dot','Station dots, tag nodes'],['--key','Key','Physical key buttons'],['--or','Orange','The one accent']];
+  ['--dot','Dot','Station dots, the dots of tag covers'],['--key','Key','Physical key buttons'],['--or','Orange','The one accent']];
 const probe=document.createElement('i');probe.style.display='none';
 function hex(c){const m=c.match(/[\d.]+/g);if(!m)return c;return '#'+m.slice(0,3).map(n=>(+n|0).toString(16).padStart(2,'0')).join('')}
 function resolve(v,scheme){const b=document.createElement('div');b.style.colorScheme=scheme;b.style.display='none';b.appendChild(probe);document.body.appendChild(b);probe.style.color=`var(${v})`;const c=getComputedStyle(probe).color;b.remove();return hex(c)}
