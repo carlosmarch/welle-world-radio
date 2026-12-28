@@ -139,7 +139,40 @@ The sheet (Settings) and Browse share the row builders. `results` is where rows 
 
 **Lists.** The play button on My stations keeps the scale in step with it (`setScope('saved')`, `savedScope()`); it never goes into a shared link. Popular, Trending, Nearby and Near you tune the hundred stations each shows (`tuneList()`, `setScope('list', '<list>:<ids>')`), kept as ids so Nearby doesn't drift; a search does the same (`search:<ids>`). Nearby is near the station playing or the map centre; Near you (`me`) is near you once you tap *Use my location* (`locate()`, `here`). The location lives only in memory: never store, sync, share or track it.
 
-**Taste** (`taste`, `like()`, `tops()`, `forYou()`). Browse learns from minutes listened (`heardFor()`, called by `listenFlush()`; under 20 s doesn't count), stations saved (+10) and unsaved, filters saved (+6), tags you stay with (+4, with `keepLately()`) and stations picked from a search, along with the search words that name a tag (`likeFound()`). Points sit on tags, halve every 30 days, and start from what's already saved. They choose the tiles, the *For you* shelf, the genre of *More like …* (one of the top three, by day) and which covers lead each shelf. *For you* leaves out saved stations and ones heard for 5 minutes or more. The page takes them up when it's drawn, never under the finger. Taste stays on the device: never sync, share or track it. *Start suggestions over* in Settings clears it, with Undo.
+### Taste: how Browse learns
+
+Browse shapes itself by what you do. Everything is worked out in the browser and kept in `welle.taste`; never sync, share or track it. The code sits after `keepLately()`: `like()`, `likeSt()`, `likePick()`, `likeFound()`, `heardFor()`, `liked()`, `tops()`, `forYou()`.
+
+**Points** go to tags (`facet|value`), never to people or searches as such:
+
+| What you do | Points | Where |
+| --- | --- | --- |
+| Save a station | +10 (removing it: −10) | `toggleSave()` |
+| Save a filter, or finish onboarding with one | +6 to each of its tags (removing it takes nothing back) | `toggleSel()`, `endOnb()` |
+| Stay on a mix for 4 s, or tune a ready-made one | +4 to each of its tags | `keepLately()` |
+| Pick a station from a search | +4 to each tag the search names, in full or by one word; +3 for the station | `likeFound()` |
+| Listen | +1 a minute for the station, from 20 s, at most 20 at a time | `heardFor()`, called by `listenFlush()` |
+
+- **A station's points are shared out** (`likeSt()`): each of its *n* tags gets points ÷ √n, so a station with 20 tags doesn't skew everything. Its country and each language get half the points. `GENERIC` tags (*radio*, *fm* …) get none.
+- **Points halve every 30 days** (`THALF`): `liked()` works out what's left when it's read. Under 0.05 a tag is dropped, and at most 300 tags and 300 stations are kept (`TMAX`).
+- **The start:** with nothing learned yet, it's seeded from what's there: +5 for each of the first 40 saved stations (`seedTaste()`, once the list has loaded, because saved stations are kept without tags), +5 for saved filters, +2 for `lately`.
+
+**Your tags** (`tops(facet)`) have at least 3 points, aren't hidden, aren't just a number (*1930*) and are on more than one in 700 stations. They're ordered by points × ln(stations with the tag), so a tag that leads somewhere beats a rare one.
+
+**What they shape**, each time the page is drawn and never under the finger:
+
+- **Tiles:** My stations, the last 3 of `lately`, 2 saved filters, then your genres, moods and countries in turn, then the biggest tags, up to 6.
+- ***More like …*:** the genre picked, else one of your top 3 genres, by day, else the one playing.
+- **Shelves of tags:** what's picked, then up to 4 of yours, then the rest by size.
+- **For you** (`forYou()`), once you have a genre or mood and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
+
+  `(Σ √points × ln(all stations ÷ stations with the tag)) ÷ √(number of tags) + 0.6 × √(country points) + 0.6 × √(best language's points)`
+
+  A tag's rarity stops counting below one station in 60, and the score falls by up to half towards the least played, so of two alike the better known comes first. At most 4 of every 14 lean on the same tag. The shelf shows 14; tapping one tunes the scale to all 100.
+
+*Start suggestions over* in Settings (`forgetTaste()`) clears it, with Undo. To tune the feel, change the points here and in the code together.
+
+### Browse: mixing, layout and covers
 
 **Mixing tags** (`tapTag()`, `mixNow()`, `fillSec()`). There's no mode and nothing to confirm: `pick` is simply the tags in what's tuned, kept by `setScope()`. A tap on another kind narrows, on the same kind swaps, on a lit one takes it out, and a mix with no stations starts over with the tapped tag. Picked tags come first in the chips with a ×, then one ⊕ for the mix (`homeChips()`), except on the list chips. Filters with several values of a kind (saved before, shared, or from onboarding) still tune; Browse just doesn't make new ones. The rest of the matches are fetched 0.7 s after the last tap (`pickMore()`), and a mix joins `lately` only after 4 s. Counts say what a tap would leave (`addCounts()`), or the tag's own count when that's nothing. They come from `facetCounts(f, pick)`, which leaves out the tag's own kind, so the shelf under the finger stays as it is while the others (`.asec`) are drawn again around it, with the scroll position corrected: nothing moves under the finger. *Regions* shows once a country is picked.
 
