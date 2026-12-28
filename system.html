@@ -350,7 +350,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
   <div class="stage" style="margin-top:12px"><button class="scope"><span>Rock · Germany</span><span style="margin-left:-4px">· 67</span><span class="x">×</span></button><span class="note" style="margin:0"><code>.scope</code>: the tuned filter, under the scale</span></div>
 
   <h3>Deck · <code>.deck .dart .pbtn</code></h3>
-  <p class="note">While a song's cover is known it sits centred above the controls (<code>.dart</code>), and beside the song in Songs (<code>.cov</code>, 44px).</p>
+  <p class="note">While a song's cover is known it sits centred above the controls (<code>.dart</code>), shrinks to 44px beside the station's name as the list comes up (<code>.sart</code>), and beside the song in Songs (<code>.cov</code>, 44px).</p>
   <div class="stage sunk">
     <div class="deck"><div class="dbtns">
       <button class="pbtn rand"><span class="cap">Random</span><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h3"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg></button>
@@ -440,14 +440,14 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     </div>
   </div>
 
-  <h3>What's new · <code>.news .ncard .nhead .nbody .nmix .nfoot</code></h3>
-  <p class="note">Rises once over the radio after an update people need to know about, 48px short of the top on phones and as a 520px card on desktop. In the app its covers are drawn and light up in turn.</p>
+  <h3>What's new · <code>.news .ncard .nhead .nbody .nclip .nfoot</code></h3>
+  <p class="note">Rises once over the radio after an update people need to know about, 48px short of the top on phones and as a 520px card on desktop. In the app the picture is a silent clip, and the button does what it shows.</p>
   <div class="stage sunk">
     <div class="ncard" style="width:min(390px,100%);height:auto;border-radius:20px;animation:none">
       <div class="nhead"><span>What’s new</span><button class="nx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="nbody"><h2>Mix a genre, a mood and a place</h2><p>That’s Browse, beside Map. Each tag you tap narrows the scale.</p>
-        <div class="nmix"><div class="cs"><div class="now"><span class="cvr"></span><b>Jazz</b></div><div class="now"><span class="cvr"></span><b>Chill</b></div><div><span class="cvr"></span><b>Germany</b></div></div><div class="nn">31 stations</div></div></div>
-      <div class="nfoot"><button class="tbtn go">Open Browse</button></div>
+      <div class="nbody"><h2>Tap two tags, hear Cairo</h2><p>That’s Browse, beside Map. Each tag you tap narrows the scale.</p>
+        <div class="nclip" style="height:300px;background-image:url(media/news-light.webp)"></div></div>
+      <div class="nfoot"><button class="tbtn go">Hear it in Browse</button></div>
     </div>
   </div>
 
