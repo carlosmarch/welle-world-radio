@@ -137,11 +137,11 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var art: CoverArt?
-    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int }
+    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int, mine: [String] }
     @MainActor private static var kept: [Key: CoverArt] = [:]
 
     var body: some View {
-        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV)
+        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV, mine: of == .mine ? radio.saved.map(\.id) : []) // the cover of my stations is a map of them
         Canvas { c, s in
             guard let a = art ?? Self.kept[key] else { return }
             let w = Double(s.width)
@@ -163,8 +163,10 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         .clipShape(RoundedRectangle(cornerRadius: radius))
         .task(id: key) {
             if let k = Self.kept[key] { art = k; return }
-            let w = radio.world, o = of
-            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, w) }.value
+            var w = radio.world
+            if of == .mine { w.mine = radio.listing(.saved, "") }
+            let o = of, world = w
+            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, world) }.value
             guard !Task.isCancelled else { return }
             if Self.kept.count > 400 { Self.kept.removeAll() }
             Self.kept[key] = a; art = a

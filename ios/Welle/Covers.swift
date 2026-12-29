@@ -1,10 +1,10 @@
 import Foundation
 
 /* covers. each kind of tag has its own way of filling the grille: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
-   a decade its numerals, a language a letter of its own, a topic a pattern of its own, a country its own map with its stations lit.
+   a decade its numerals, a language a letter of its own, a topic a pattern of its own, a country its own map with its stations lit, my stations a map of yours.
    the same numbers as the web app's drawCover(), so a tag has the same cover in both. a pattern gets the dot's place (u, v from -1 to 1; i, j of n), a pace k and the tag's own number p */
 enum CoverOf: Hashable {
-    case mine            // my stations: bars, as on the scale
+    case mine            // my stations: a map with them lit
     case spot(Station)   // where a station is
     case pick(Pick)
 }
@@ -19,6 +19,7 @@ struct CoverArt: Sendable {
 struct CoverWorld {
     var stations: [Station] = []
     var land: LandMask?
+    var mine: [Station] = [] // only filled in for the cover of my stations
     private var byLand: [String: [Station]] = [:]
     init(_ s: [Station] = [], _ l: LandMask? = nil) { stations = s; land = l; byLand = Dictionary(grouping: s, by: \.country) }
     func of(_ f: Facet, _ v: String) -> [Station] { f == .region ? stations.filter { $0.state == v } : byLand[v] ?? [] }
@@ -61,9 +62,19 @@ enum Covers {
             var a = 0.0
             for q in 0..<Int(m) { let d: Double = y - (Double(q) - (m - 1) / 2) * 1.25; a = max(a, exp(-(d * d * 9))) }
             return a // one to three lines, side by side; a fast one runs alone
-        case "bars": return i % 3 > 1 || abs(v) > 0.2 + 0.75 * h("b\(i / 3)") ? 0 : 0.95
-        case "climb": let c = i / 3, m = (N + 1) / 3; return i % 3 > 1 || (1 - v) / 2 > Double(c + 1) / m * 0.8 + 0.2 * h("c\(c)") ? 0 : 0.95
-        case "offbeat": return i % 3 > 1 ? 0 : (i / 3) % 2 != (p > 0.5 ? 1 : 0) ? 0.95 * (abs(v) < 0.5 + 0.5 * h("o") ? 1 : 0) : 0.42
+        case "pads": // a sampler's pads: the ones hit are full, the rest wait as a single dot
+            let m = n > 12 ? 4 : 3, o = n > 12 ? 1 : 0, x = i - o, y = j - o
+            if x < 0 || y < 0 || x > m * 4 - 2 || y > m * 4 - 2 || x % 4 > 2 || y % 4 > 2 { return 0 }
+            let a = x / 4, b = y / 4, M = Double(m)
+            if h("q\(a),\(b)") > 0.62 || (a == Int(p * M) && b == Int((p * 97).truncatingRemainder(dividingBy: M))) { return 1 }
+            return x % 4 == 1 && y % 4 == 1 ? 0.6 : 0
+        case "burst":
+            let x = u - (p - 0.5) * 0.7, y = v - 0.75, d = hypot(x, y), rays: Double = n > 12 ? 10 : 8, turn: Double = p > 0.5 ? 3.14 : 0
+            return d < 0.34 ? 1 : d < 0.56 ? 0 : 0.5 + 0.7 * cos(atan2(y, x) * rays + turn)
+        case "echo": // one hit, and what comes back of it
+            let x = (p > 0.5 ? u : -u) + 0.6, d = hypot(x, v), t = (d - 0.32) / (n > 12 ? 0.42 : 0.56)
+            if d < 0.32 { return 1 }
+            return x < 0 || abs(v) > x * 1.5 + 0.1 ? 0 : (0.5 - 0.5 * cos(t * 6.28)) * (1.1 - t * 0.2)
         case "notes":
             if j % 2 != 0 { return 0 }
             let q = h("j\(j)"), l = 2 + Int(h("l\(j)") * N * 0.35), a = Int(q * Double(n - l)), b = a + l + 2 + Int(h("m\(j)") * 3)
@@ -97,13 +108,13 @@ enum Covers {
             while x < b.count - 1 && j >= y + b[x] { y += b[x]; x += 1 }
             return x % 2 != 0 ? 0 : I < N * (x > 0 ? 0.62 + 0.38 * h("p\(x)") : 1) ? 0.95 : 0
         case "turns": let b = j / 3, l = N * (0.35 + 0.3 * h("t\(b)")); return j % 3 > 1 ? 0 : (b % 2 != 0 ? I >= N - l : I < l) ? 0.95 : 0
-        case "voice": return i % 2 != 0 ? 0 : abs(v) < 0.12 + 0.8 * abs(sin(u * 2.1 + p * 6)) * (0.45 + 0.55 * h("v\(i)")) ? 0.95 : 0
+        case "voice": let r = abs(v) / (1.02 - u * u * 0.92), w: Double = n > 12 ? 12.5 : 9.4; return r > 1 ? 0 : 0.5 + 0.5 * cos(r * w)
         case "lanes": return 0.5 + 0.5 * cos(hypot(max(0, abs(u + (p - 0.5) * 0.5) - 0.45), v) * 13)
         case "blocks": return i < 1 || j < 1 || i > n - 2 || j > n - 2 ? 0 : pow(h("k\((i - 1) / 3),\((j - 1) / 3)"), 1.2)
         case "slip": return (j + (u > (p - 0.5) * 0.6 ? 2 : 0)) % 4 < 2 ? 0.95 : 0
         case "arches": return 0.5 + 0.5 * cos(hypot(u, min(0, v - 0.1)) * 12.5)
         case "star": let x = abs(u), y = abs(v); return 0.5 + 0.5 * cos(min(max(x, y), (x + y) / 1.414) * (p > 0.5 ? 13 : 11.5))
-        case "fade": return i % 3 > 1 ? 0 : 0.95 - 0.75 * (p > 0.5 ? 1 - u : 1 + u) / 2
+        case "fade": let x: Double = p > 0.5 ? 1 : -1, y: Double = h("y") > 0.5 ? 1 : -1; return 1.05 - 0.62 * hypot(u - x, v - y)
         case "sends": return 0.5 + 0.5 * cos(hypot(u - (p - 0.5) * 0.8, v - 1.05) * 10 - 1)
         case "spot": let d = hypot(u - (p - 0.5) * 0.6, v - (h("y") - 0.5) * 0.6); return max(hump(d, 0.24), 0.9 * hump(d - 0.68, 0.13))
         case "meet": let a = hypot(u + 0.33, v + (p - 0.5) * 0.5) < 0.62, b = hypot(u - 0.33, v - (p - 0.5) * 0.5) < 0.62; return a && b ? 1 : a || b ? 0.52 : 0
@@ -134,9 +145,9 @@ enum Covers {
         return String(Txt.title(w.isEmpty ? v : w).prefix(2))
     }
 
-    /* one value's pattern. f is the facet's name, or saved */
+    /* one value's pattern. f is the facet's name */
     static func pattern(_ f: String, _ v: String, _ n: Int, _ small: Bool) -> Grid {
-        let kind = f == "saved" ? "bars" : f == "mood" ? "wave" : f == "topic" ? Words.topicField[v] ?? "turns" : v == "oldies" ? "disc" : family(v)
+        let kind = f == "mood" ? "wave" : f == "topic" ? Words.topicField[v] ?? "turns" : v == "oldies" ? "disc" : family(v)
         let p = hseed(f + v), P = js(p), k = f == "mood" ? Words.moodSpeed[v] ?? 4 : (3 + hseed(v + "k") * 2.2) * (small ? 0.8 : 1), m = Double(n - 1)
         return { i, j in crisp(field(kind, Double(i) / m * 2 - 1, Double(j) / m * 2 - 1, k, p, P, i, j, n)) }
     }
@@ -144,8 +155,7 @@ enum Covers {
     static func near(_ x: Double, _ ref: Double) -> Double { BW * ((ref - x) / BW + 0.5).rounded(.down) }
 
     /* the box most of its stations fit in, so one far island doesn't shrink the rest. below zero: land, in the grille's own grey */
-    private static func placeGrid(_ f: Facet, _ v: String, _ n: Int, _ genre: String?, _ w: CoverWorld) -> Grid {
-        let st = w.of(f, v)
+    private static func placeGrid(_ st: [Station], _ n: Int, _ genre: String?, _ w: CoverWorld, mine: Bool = false) -> Grid { // yours are few, so they stand out more
         guard !st.isEmpty else { return { _, _ in 0 } }
         let xs0 = st.map { $0.x * BW }.sorted(), rx = xs0[xs0.count >> 1]
         let xs = st.map { $0.x * BW + near($0.x * BW, rx) }.sorted(), ys = st.map { $0.y * BH }.sorted(), lo = Int(Double(xs.count) * 0.04), hi = xs.count - 1 - lo
@@ -157,9 +167,9 @@ enum Covers {
         }
         return { i, j in
             let k = g[j * n + i]
-            if k > 0 { return 0.62 + min(0.38, log2(k) * 0.09) }
+            if k > 0 { return mine ? 1 : 0.62 + min(0.38, log2(k) * 0.09) }
             let x: Double = wrap(x0 + (Double(i) + 0.5) * q) * 2, y: Double = (y0 + (Double(j) + 0.5) * q) * 2
-            return w.isLand(Int(x), Int(y.rounded(.down))) ? -0.42 : 0
+            return w.isLand(Int(x), Int(y.rounded(.down))) ? (mine ? -0.3 : -0.42) : 0
         }
     }
     /* a station's cover: where it is, the land around it with one big dot in the middle */
@@ -179,12 +189,14 @@ enum Covers {
         var f = "saved", v = "", land = false, num = false, letter = false
         if case .tag(let t) = o { f = t.f.rawValue; v = t.v; land = t.f == .country || t.f == .region; num = t.f == .era && v != "oldies"; letter = t.f == .lang }
         if case .spot = o { f = "spot"; land = true }
+        if case .mine = o { land = true }
         let n = land || num || letter ? (small ? 15 : land ? 23 : 21) : small ? 11 : 17
         let flip = f == "saved" || (!land && hseed(v + (under ?? "") + "~") > 0.72)
         let g: Grid
         switch o {
         case .spot(let s): g = spotGrid(s, n, world)
-        case .tag(let t) where land: g = placeGrid(t.f, v, n, under, world)
+        case .mine: g = placeGrid(world.mine, n, nil, world, mine: true)
+        case .tag(let t) where land: g = placeGrid(world.of(t.f, v), n, under, world)
         case .tag where letter: g = Glyphs.grid(glyph(v), n)
         case .tag where num: g = Glyphs.grid(numerals(v), n)
         default: g = pattern(f, v, n, small)
