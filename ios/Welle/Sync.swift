@@ -235,6 +235,15 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         pairing = false; hold = .distantFuture
         guard await now(quiet: true) else { set(prev); soon(0); radio.tell("Couldn’t reach sync. Try again"); return }
         hold = Date().addingTimeInterval(5); soon(5.05) // longer than the toast with undo stays
+        if let prev { // once undo has passed, the group it left stops listing it
+            let old = SyncBox(prev.code, api: api)
+            Task {
+                try? await Task.sleep(for: .seconds(5.5))
+                guard me?.code == code, let r = try? await old.get(), var m = try? old.open(r.d) else { return }
+                m.d[prev.dev] = nil; m.by = prev.dev
+                _ = try? await old.put(r.v, old.seal(m))
+            }
+        }
         let had = Set(before.saved.map(\.id)), add = radio.saved.filter { !had.contains($0.id) }.count, other = devices.filter { $0.id != me?.dev }.first
         radio.tones.save()
         radio.tell("Synced with your \(other?.n ?? "other device")" + (add > 0 ? " · \(count(add)) added" : "")) { [weak self] in

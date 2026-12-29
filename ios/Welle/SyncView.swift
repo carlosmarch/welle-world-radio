@@ -29,7 +29,7 @@ import CoreImage.CIFilterBuiltins
                 IcoRow(icon: d.k == "phone" ? "phone" : "laptop", title: d.n + (here ? " · this device" : ""), sub: [d.b, seen].filter { !$0.isEmpty }.joined(separator: " · "))
             }
             if devs.count > 1, !sync.pairing { IcoRow(icon: "plus", title: "Add a device", sub: "Show the pairing code again", end: "chevron") { radio.tones.click(); sync.pairing = true } }
-            if devs.count == 1 { Joining() }
+            Joining(on: devs.count > 1)
             Hint("Lost a device? Start over from ⋯ on one you still have, and the lost one stops syncing.")
         } else {
             VStack(spacing: 14) {
@@ -46,11 +46,13 @@ import CoreImage.CIFilterBuiltins
     }
     /* sync is on somewhere else: this phone joins it. the camera app would open the link in safari, so the app reads the code itself */
     @MainActor struct Joining: View {
+        var on = false // already syncing with others: this phone would move over
         @Environment(Radio.self) private var radio
         var body: some View {
-            Sec("Already on another device")
+            Sec(on ? "Join another device" : "Already on another device")
             IcoRow(icon: "scan", title: "Scan its code", sub: "From Settings → Sync there", end: "chevron") { radio.push(.scan) }
             IcoRow(icon: "copy", title: "Paste its pairing link") { radio.sync.paste() }
+            if on { Hint("This device moves to that one’s sync and brings its stations along. To keep the devices above together, add the new one with the code here instead.") }
         }
     }
     @MainActor struct Big: View {
