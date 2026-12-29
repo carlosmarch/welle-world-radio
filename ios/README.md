@@ -4,7 +4,7 @@ A native SwiftUI version of Welle: the same map, the same tuning scale, the same
 
 ## Open and run
 
-You need a Mac with **Xcode 16 or later**. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
+You need a Mac with **Xcode 15 or later** to run it, and Xcode 26 or later to send it to the App Store. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
 
 1. Open `ios/Welle.xcodeproj` in Xcode.
 2. Select the **Welle** target → **Signing & Capabilities**:
@@ -27,6 +27,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Songs heard**, with links to find them on Spotify or Deezer.
 - Playback in the background, with the station and the song on the lock screen and in Control Center, under the song's cover or, without one, a map of where the station is. Next and previous move along the scale.
 - Plain `http` streams play too (the web app on HTTPS can only use `https` ones), so more stations work.
+- **Support** and **Privacy** in Settings, which open `support.html` and `privacy.html` on the website.
 - Light, dark or as the system. Reduce Motion and VoiceOver are supported; with VoiceOver, swipe up or down on the scale to change station.
 
 ## Different from the web app
@@ -35,7 +36,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
 - **Joining a sync group** happens inside the app, with its own scanner or a pasted link, both always in Settings → Sync. One that already syncs moves to the group it scans and leaves the old one. The phone's Camera app opens the pairing link in Safari, which pairs the web app there instead; opening links in the app needs a paid developer account. The device list calls the app *Welle app*.
 - **Synced stations that only play over `http`** play here but not in the web app, which lists them in My stations all the same.
-- **What's new** loads its pictures and clips from the website.
+- **What's new** lists the app's own releases, by their App Store version, not the web app's. It loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - The design system opens in Safari.
@@ -43,6 +44,14 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
 - **Not type-checked yet:** syncing songs (web 2.3.0) was added without a Swift compiler at hand.
+
+## For the App Store
+
+- **Version** 1.0 (`MARKETING_VERSION`). Raise the build number (`CURRENT_PROJECT_VERSION`) with every upload. On the day a version comes out, put its date in `Releases.swift`; until then only the number shows.
+- **iPhone only** for now. The wide layouts are still in the code; to bring the iPad back, set `TARGETED_DEVICE_FAMILY` to `"1,2"`, list its orientations again, and test it. Once an iPad version is out it can't be taken back.
+- **`PrivacyInfo.xcprivacy`** says there's no tracking and why the app uses `UserDefaults`. It lists no collected data: there's no analytics, the song service keeps nothing, and synced data can't be read by whoever runs it. The privacy answers in App Store Connect have to say the same, so change both, and `privacy.html`, when that changes.
+- **`ITSAppUsesNonExemptEncryption`** is `false` in `Info.plist`, because the only encryption is what iOS itself provides (CryptoKit and HTTPS).
+- **Song covers** come from Deezer, whose [terms](https://developers.deezer.com/termsofuse) rule out use with radio stations (III.7) and ask for its logo. Settle this before sending the app in.
 
 ## Files
 
@@ -65,8 +74,8 @@ In `Welle/`:
 | `Onboarding.swift`, `Tour.swift` | The first run |
 | `Parts.swift`, `Icons.swift`, `SVGPath.swift`, `Theme.swift` | Shared pieces, icons, and the tokens from `AGENTS.md` |
 | `Store.swift` | Saved state (`UserDefaults`, keys prefixed `welle.`) and the station cache |
-| `Resources` | Inter Tight (SIL Open Font License, see `OFL.txt`) and the Natural Earth coastline |
+| `Resources` | Inter Tight (SIL Open Font License, see `OFL.txt`), the Natural Earth coastline and the privacy manifest |
 
-`Releases.swift` is a copy of `RELEASES` in `index.html`: when a release is added there, add it here.
+`Releases.swift` is the app's own list. A release in `index.html` goes in only when the app gets the same change, under the app's version.
 
 The web app's `AGENTS.md` is the spec for both apps: brand, copy rules, interaction model and design tokens apply here too.

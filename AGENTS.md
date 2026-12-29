@@ -40,6 +40,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `AGENTS.md` | This guide |
 | `CLAUDE.md` | Points Claude Code to this file |
 | `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system, where it opens in an iframe layer over the app; its back button and `Esc` post `welle:closeSys` to close it. It loads the app's real `<style>` from `index.html`, so its components are always current. |
+| `privacy.html`, `support.html` | The privacy policy and the support page, for the App Store and the iOS app's Settings. Plain pages with no scripts or outside requests. **Change the policy, and its date, in the same PR as anything that changes what Welle stores, sends or connects to** |
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
@@ -409,7 +410,7 @@ Versions follow semantic versioning, as semantic-release does it, but by hand, s
 - **Replacing or removing something people know** raises the major number (2.1.0 → 3.0.0).
 - Docs, tests, analytics and the workers' insides aren't releases.
 
-Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. When it shows, add a picture: a scene in `demo/news/shots.js`, then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp`, and `.mp4` for a clip. Use a clip only where the movement is the point. It films the real app with analytics blocked; keep record covers and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.1 were put together from the PRs, a day at a time.
+Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. When it shows, add a picture: a scene in `demo/news/shots.js`, then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp`, and `.mp4` for a clip. Use a clip only where the movement is the point. It films the real app with analytics blocked; keep record covers and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.1 were put together from the PRs, a day at a time. The iOS app has its own versions, from 1.0, in `ios/Welle/Releases.swift`.
 
 ---
 

@@ -125,10 +125,13 @@ extension Radio {
             row("sync", "Keep devices in sync", radio.sync.line, end: "chevron") { radio.sync.pairing = false; radio.push(.sync) } // the pairing code shows again only when asked
 
             Sec("Help")
-            row("news", "What’s new", "Version \(Release.all[0].version), and every one before it", end: "chevron") { radio.tones.click(); radio.openNews() }
+            row("news", "What’s new", "Version \(Release.all[0].version)" + (Release.all.count > 1 ? ", and every one before it" : ""), end: "chevron") { radio.tones.click(); radio.openNews() }
             row("tour", "Take the tour", "A quick look at how Welle works", end: "chevron") { radio.closeSettings(); radio.startTour() }
 
+            row("help", "Support", "Questions, problems and stations", end: "out") { go("https://welle-radio.netlify.app/support.html") }
+
             Sec("About")
+            row("locked", "Privacy", "What stays here, and what doesn’t", end: "out") { go("https://welle-radio.netlify.app/privacy.html") }
             row("sys", "Design system", "Brand, colour, type and components", end: "out") { go("https://welle-radio.netlify.app/system.html") }
             row("github", "Star on GitHub", "Welle is open source", end: "out") { go("https://github.com/carlosmarch/welle-world-radio") }
             row("data", "Station data", "From Radio Browser, the free open directory", end: "out") { go("https://www.radio-browser.info/") }

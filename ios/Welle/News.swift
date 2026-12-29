@@ -83,7 +83,7 @@ enum News {
                 VStack(alignment: .leading, spacing: 0) {
                     if i > 0 { Tok.line.frame(height: 1).padding(.bottom, 20) }
                     Text(r.title).font(.inter(20, .semibold)).tracking(-0.2).foregroundStyle(Tok.ink).frame(minHeight: 26, alignment: .leading).accessibilityAddTraits(.isHeader)
-                    Text(r.version + " · " + r.day).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute).padding(.top, 2)
+                    Text(r.date.isEmpty ? r.version : r.version + " · " + r.day).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute).padding(.top, 2)
                     if let p = r.picture {
                         let clip = p.hasPrefix("*")
                         Picture(still: News.media("new-\(r.version)-\(theme).webp"), clip: clip ? News.media("new-\(r.version)-\(theme).mp4") : nil).aspectRatio(1.3, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))

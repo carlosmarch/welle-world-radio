@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welle — privacy</title>
+<meta name="description" content="What Welle keeps, what it sends and to whom.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- the App Store links here. no scripts, fonts or analytics from anywhere, so reading it tells nobody; the tokens are a copy of index.html's -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);--mute:light-dark(#6b6963,#a3a19a);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) max(4vw,16px) 72px;overflow-wrap:break-word}
+nav{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;margin-bottom:40px}nav a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}nav a:first-child{font-size:20px;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:0 0 8px}h2{font-size:20px;letter-spacing:-.01em;font-weight:600;margin:40px 0 8px}h3{font-size:16px;font-weight:600;margin:20px 0 4px}
+p,ul{margin:0 0 12px}ul{padding-left:20px}li{margin:6px 0}.m{color:var(--mute)}
+a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid var(--or);outline-offset:3px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">Welle</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a></nav>
+<h1>Privacy</h1>
+<p class="m">Last changed 29 December 2026. For Welle on iPhone and on the web.</p>
+<p>Welle has no accounts and no ads. What you save, hide, rename and listen to stays on your device, unless you turn on sync. The iPhone app has no analytics. The website uses Google Analytics.</p>
+
+<h2>What stays on your device</h2>
+<ul>
+<li>My stations, saved filters, custom names, hidden stations and tags, recent searches, songs heard, and what Browse has learned about your taste.</li>
+<li><b>Your location</b>, only if you tap <i>Use my location</i> to list stations near you. It’s kept in memory until you close Welle, and never saved or sent.</li>
+<li><b>The camera</b>, in the iPhone app only, to read a pairing code. No picture is saved or sent.</li>
+</ul>
+<p>Deleting the app, or clearing the website’s data in your browser, removes all of it.</p>
+
+<h2>What Welle connects to</h2>
+<p>As with any internet connection, each of these sees your IP address.</p>
+<ul>
+<li><b>The stations.</b> The sound comes straight from each station’s own server, under that station’s rules. Some send it unencrypted.</li>
+<li><b><a href="https://www.radio-browser.info/">Radio Browser</a></b>, the open directory. It gets what you type in the search box, the tags you tune and the stations you play, which it counts for its popularity lists.</li>
+<li><b>Welle’s song service</b>, on Cloudflare. While a station plays it’s told which one, to read the song’s title. It stores and logs nothing. It looks up the cover on Deezer by the song alone, without saying who asked.</li>
+<li><b>Deezer’s image server</b>, to load a song’s cover.</li>
+<li><b>Welle’s website</b>, on Netlify, which also holds the pictures in <i>What’s new</i>. The web version loads some of its parts from Google Fonts, cdnjs and jsDelivr.</li>
+</ul>
+<p>Finding a song on Spotify or Deezer opens a search there, under their own privacy policies.</p>
+
+<h2>Sync, if you turn it on</h2>
+<p><i>Keep devices in sync</i> stores your stations, filters, names, hidden items, songs heard and the names of your devices, such as <i>iPhone</i>, on Welle’s sync service, on Cloudflare. If two or more devices are paired, the web version also stores which station each one is playing. It’s all encrypted on your device, with a key made from your pairing code. The service never gets that code, so nobody running it can read what’s inside. Anyone you give the pairing link to can.</p>
+<p><i>Start over</i>, on the Sync screen, deletes your synced data at once. Otherwise it’s deleted a year after the last change. <i>Stop syncing on this device</i> leaves it there for your other devices.</p>
+
+<h2>Analytics, on the website only</h2>
+<p>The website uses Google Analytics to see how Welle is used: which stations are played and for how long, which buttons and tags are used, and the words typed in its search. Google Analytics sets cookies and gives your browser a random id. Your location, songs, custom names and pairing codes are never sent to it. To opt out, block cookies or use <a href="https://tools.google.com/dlpage/gaoptout">Google’s opt-out add-on</a>.</p>
+
+<h2>Your choices</h2>
+<p>You can turn location and the camera off in iPhone Settings, and stop syncing in Welle’s own Settings. Welle doesn’t sell data or use it for ads, and holds nothing that says who you are.</p>
+
+<h2>Questions and changes</h2>
+<p>Ask through <a href="support.html">Support</a>. If this policy changes, the date at the top does too.</p>
+</main>
+</body>
+</html>
