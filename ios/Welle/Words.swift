@@ -124,7 +124,7 @@ enum Words {
         ("beat", #"\w*house|techno|\w*dance|edm|club|dj|minimal"#),
         ("glow", #"ambient|chill\w*|lounge|downtempo|new age|relax\w*|easy|smooth|meditat\w*|nature"#),
         ("staff", #"classical|klassi\w*|clasica|classique|opera|symphon\w*|orchestr\w*|baroque|piano|instrumental"#),
-        ("pluck", #"folk|country|bluegrass|americana|acoustic|celtic|singer"#),
+        ("hills", #"folk|country|bluegrass|americana|acoustic|celtic|singer"#),
         ("sway", #"salsa|latin\w*|cumbia|banda|gruper\w*|bachata|merengue|samba|sertanejo|tropical|norten\w*|rancher\w*|mexican\w*|mpb|forro|tango|flamenco|afro\w*|vallenato"#),
         ("weave", #"world|schlager|manele|popular\w*|ethnic|bollywood|balkan|traditional|folclor\w*|mundo"#),
         ("disc", #"oldies|classics?|clasicos?|retro|vinyl|gold|nostalg\w*|old time|recuerdo"#),
