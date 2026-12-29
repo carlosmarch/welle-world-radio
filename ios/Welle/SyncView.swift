@@ -36,7 +36,7 @@ import CoreImage.CIFilterBuiltins
                 Transfer(from: "laptop", to: "phone")
                 VStack(spacing: 4) {
                     Text("Save on one, find it on all").font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(Tok.ink)
-                    Text("My stations, saved filters, names and hidden items follow you between your phone and computer. No account.").font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: 270).fixedSize(horizontal: false, vertical: true)
+                    Text("My stations, songs heard, saved filters, names and hidden items follow you between your phone and computer. No account.").font(.inter(13)).foregroundStyle(Tok.mute).frame(maxWidth: 270).fixedSize(horizontal: false, vertical: true)
                 }.multilineTextAlignment(.center)
             }.padding(EdgeInsets(top: 22, leading: 20, bottom: 20, trailing: 20)).frame(maxWidth: .infinity).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 20)).padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
             Big(icon: "sync", label: "Turn on sync") { sync.turnOn() }

@@ -29,6 +29,11 @@ enum Songs {
         if fa.isEmpty || fb.isEmpty || fa == fb || !(a + b).unicodeScalars.contains(where: Txt.isLetter) || none.hit(a) || none.hit(b) || me.contains(fa) || me.contains(fb) { return "" }
         return a + " – " + b
     }
+    /* newest first, one of each: the same order on every device, so they settle on the same list */
+    static func tidy(_ l: [Song]) -> [Song] {
+        var seen = Set<String>()
+        return Array(l.map { ($0, $0.ms, $0.key) }.filter { seen.insert($0.2).inserted }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map { $0.0 }.prefix(max))
+    }
     static func parts(_ t: String) -> (a: String, b: String) {
         guard let r = t.range(of: " – ") else { return ("", t) }
         return (String(t[..<r.lowerBound]), String(t[r.upperBound...]))

@@ -21,7 +21,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The scale:** one bar per station, west to east. Drag, flick or tap. The needle, the ticks, the haptic detents and the chord between stations are the web app's.
 - **The deck** under the handle: Lock or Random, previous, play, next and the list of stations on the scale, with the song's cover above.
 - **Browse:** search (the whole Radio Browser catalogue too), My stations, Songs, the station lists, and tags as covers you can mix. It learns what you like, on this device only.
-- **Keep devices in sync** (Settings → Sync): My stations, saved filters, names and hidden items stay the same on this phone, your other devices with the app and the web app, encrypted and with no account. Turn it on here and add another device with the code it shows, or join one that already has it: **Scan its code** or **Paste its pairing link**.
+- **Keep devices in sync** (Settings → Sync): My stations, songs heard, saved filters, names and hidden items stay the same on this phone, your other devices with the app and the web app, encrypted and with no account. Turn it on here and add another device with the code it shows, or join one that already has it: **Scan its code** or **Paste its pairing link**.
 - **Settings:** appearance, hidden stations and tags, sync, share, What's new with every release, the tour, and About.
 - **First run:** the scale searching for a signal, onboarding, then the tour. Later visits start from the globe and land where you left off.
 - **Songs heard**, with links to find them on Spotify or Deezer.
@@ -41,6 +41,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - The design system opens in Safari.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
+- **Not type-checked yet:** syncing songs (web 2.3.0) was added without a Swift compiler at hand.
 
 ## Files
 

@@ -135,8 +135,11 @@ extension Radio {
     func showTags(_ t: [Tag]) { hiddenTags.removeAll { t.contains($0.tag) }; syncTags() }
     private func syncTags() { htSet = Set(hiddenTags.map(\.tag)); Store.set("htags", hiddenTags); if mode == .tags { rebuild() }; browse.stale() }
     /* ---------- sync: what came from your other devices goes straight into this phone's lists ---------- */
-    var yours: Yours { Yours(saved: saved, sels: sels, hidden: hidden, tags: hiddenTags, names: names) }
+    var yours: Yours { Yours(saved: saved, sels: sels, hidden: hidden, tags: hiddenTags, names: names, songs: songs) }
     func adopt(_ y: Yours) {
+        /* songs come in every few minutes while another device plays: they join the list, and nothing else moves */
+        if songs != y.songs { setSongs(y.songs) }
+        if y == yours { return }
         let was = tuned != nil
         ghosts.removeAll { y.saved.contains($0) }
         names = y.names; Store.set("names", names)
@@ -206,16 +209,17 @@ extension Radio {
         it.append(MenuItem(label: "Copy song", mark: .icon("copy")) { UIPasteboard.general.string = x.line; self.tell("Song copied") })
         if songs.contains(x) {
             it.append(MenuItem(label: "Remove from Songs", mark: .icon("minus"), warn: true) {
-                self.tones.unsave(); self.setSongs(self.songs.filter { $0 != x })
-                self.tell("Removed from Songs") { [weak self] in guard let r = self else { return }; r.setSongs((r.songs + [x]).sorted { $0.t > $1.t }) }
+                self.tones.unsave(); self.setSongs(self.songs.filter { $0.key != x.key })
+                self.tell("Removed from Songs") { [weak self] in guard let r = self else { return }; r.setSongs(r.songs + [x]) }
             })
         }
         open(MenuCard(title: x.b, sub: [x.a, name, x.t.formatted(date: .omitted, time: .shortened)].joined(separator: " · "), items: it))
     }
     func songsMenu() {
-        open(MenuCard(title: "Songs", sub: count(songs.count, "song") + " · only on this device", items: [
+        let shared = sync.me != nil
+        open(MenuCard(title: "Songs", sub: count(songs.count, "song") + (shared ? " · the same on all your devices" : " · only on this device"), items: [
             MenuItem(label: "Copy all songs", mark: .icon("copy")) { UIPasteboard.general.string = self.songs.map(\.line).joined(separator: "\n"); self.tell(count(self.songs.count, "song") + " copied") },
-            MenuItem(label: "Clear songs", mark: .icon("minus"), warn: true) {
+            MenuItem(label: shared ? "Clear songs on all your devices" : "Clear songs", mark: .icon("minus"), warn: true) {
                 let was = self.songs
                 self.tones.unsave(); self.setSongs([])
                 self.tell(count(was.count, "song") + " cleared") { [weak self] in guard let r = self else { return }; r.setSongs(r.songs + was) }
@@ -308,17 +312,18 @@ extension Radio {
         }
         if tuned == s { syncArt(); describe() }
     }
-    /* the songs you've heard, newest first, only on this phone. one counts after 20 s, so skipping along the scale keeps nothing */
+    /* the songs you've heard, newest first, on this phone and, with sync, on your other devices. one counts after 20 s, so skipping along the scale keeps nothing */
     private func keepSong(_ s: Station, _ g: NowSong) {
-        if let l = songLast[s.id] ?? songs.first(where: { $0.s == s.id }), l.line == g.t, g.at.timeIntervalSince(l.t) < 3600 {
-            if !g.a.isEmpty, l.c == nil, let i = songs.firstIndex(of: l) { songs[i].c = g.a; songLast[s.id] = songs[i]; Store.set("songs", songs) }
+        let mine = songs.first { $0.s == s.id }, was = songLast[s.id] // the list's own wins: another device may have added to it
+        if let l = [mine, was].compactMap({ $0 }).max(by: { $0.t < $1.t }), l.line == g.t, g.at.timeIntervalSince(l.t) < 3600 {
+            if !g.a.isEmpty, l.c == nil, let i = songs.firstIndex(where: { $0.key == l.key }) { songs[i].c = g.a; songLast[s.id] = songs[i]; Store.set("songs", songs) }
             return
         }
-        let p = Songs.parts(g.t), x = Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a)
+        let p = Songs.parts(g.t), x = Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: Date(timeIntervalSince1970: (g.at.timeIntervalSince1970 * 1000).rounded() / 1000), c: g.a.isEmpty ? nil : g.a) // whole milliseconds, as sync keeps them
         songLast[s.id] = x
         setSongs([x] + songs)
     }
-    func setSongs(_ l: [Song]) { songs = Array(l.prefix(Songs.max)); Store.set("songs", songs) }
+    func setSongs(_ l: [Song]) { songs = Songs.tidy(l); Store.set("songs", songs) }
 
     /* its cover. kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song. the last one stays until the next has loaded */
     func syncArt() {

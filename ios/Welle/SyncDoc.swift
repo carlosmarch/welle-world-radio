@@ -29,11 +29,12 @@ enum JSON: Codable, Hashable, Sendable {
     var texts: [String] { text.map { [$0] } ?? list.compactMap(\.text) }
 }
 
-/* what travels: my stations, saved filters, hidden stations and tags, names, and the devices in the group. the web app's shape, to the letter */
+/* what travels: my stations, saved filters, hidden stations and tags, names, songs heard, and the devices in the group. the web app's shape, to the letter */
 struct SyncDoc: Codable, Equatable, Sendable {
     var s: [JSON] = [], f: [JSON] = [], h: [JSON] = [], t: [JSON] = []
     var n: [String: JSON] = [:], d: [String: JSON] = [:]
     var by: String?
+    var g: [JSON]?, e: String? // songs and their list's mark; none in what a version from before them wrote
     struct Newer: Error {}
 
     init() {}
@@ -42,26 +43,38 @@ struct SyncDoc: Codable, Equatable, Sendable {
         guard j["v"]?.number == 1 else { throw Newer() } // a shape this version doesn't know: leave it alone rather than write over it
         s = j["s"]?.list ?? []; f = j["f"]?.list ?? []; h = j["h"]?.list ?? []; t = j["t"]?.list ?? []
         n = j["n"]?.map ?? [:]; d = j["d"]?.map ?? [:]; by = j["by"]?.text
+        if case .arr(let a)? = j["g"] { g = a; e = j["e"]?.text }
     }
     func encode(to e: Encoder) throws {
         var o: [String: JSON] = ["v": .num(1), "s": .arr(s), "f": .arr(f), "h": .arr(h), "t": .arr(t), "n": .obj(n), "d": .obj(d)]
         if let by { o["by"] = .str(by) }
+        if let g { o["g"] = .arr(g) }
+        if let mark = self.e { o["e"] = .str(mark) }
         try JSON.obj(o).encode(to: e)
     }
 
     /* ---------- what an entry goes by ---------- */
     static func id(_ x: JSON) -> String { x["id"]?.text ?? "" }
     static func tag(_ x: JSON) -> String { (x["f"]?.text ?? "") + "|" + (x["v"]?.text ?? "") }
+    static func song(_ x: JSON) -> String { "\(x["s"]?.text ?? "")|\(x["t"]?.number ?? 0)" }
     static func filter(_ x: JSON) -> String { (x["pick"]?.map ?? [:]).map { ($0.key, $0.value.texts.sorted()) }.filter { !$0.1.isEmpty }.sorted { $0.0 < $1.0 }.map { $0.0 + ":" + $0.1.joined(separator: "\u{1}") }.joined(separator: "\u{2}") }
 
     /* ---------- the merge: what changed here since base is replayed on top of what the server has ---------- */
+    /* songs came later than the rest, and a version from before them writes the doc without them. so their list has a mark: when it went missing, whoever puts it back
+       gives it a new one, and a device that sees a mark it doesn't know adds the two lists up. otherwise it would take the gap for songs removed */
     static func merge(_ b: SyncDoc?, _ l: SyncDoc, _ r: SyncDoc) -> SyncDoc {
         let b = b ?? SyncDoc()
         var m = SyncDoc()
         m.s = lists(b.s, l.s, r.s, id); m.f = lists(b.f, l.f, r.f, filter); m.h = lists(b.h, l.h, r.h, id); m.t = lists(b.t, l.t, r.t, tag)
         for k in Set(l.n.keys).union(r.n.keys) { m.n[k] = l.n[k] != b.n[k] ? l.n[k] : r.n[k] }
         m.d = r.d; m.by = r.by
+        let mark = r.g == nil ? nil : r.e
+        m.e = mark ?? SyncBox.random(9)
+        m.g = newest(lists(mark != nil && mark == b.e ? b.g ?? [] : [], l.g ?? [], r.g ?? [], song))
         return m
+    }
+    private static func newest(_ l: [JSON]) -> [JSON] {
+        Array(l.map { ($0, $0["t"]?.number ?? 0, song($0)) }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map { $0.0 }.prefix(Songs.max))
     }
     private static func lists(_ b: [JSON], _ l: [JSON], _ r: [JSON], _ key: (JSON) -> String) -> [JSON] {
         func by(_ a: [JSON]) -> [String: JSON] { Dictionary(a.map { (key($0), $0) }, uniquingKeysWith: { _, z in z }) }
@@ -76,9 +89,9 @@ struct SyncDoc: Codable, Equatable, Sendable {
         return out
     }
     /* the same but for who wrote it last */
-    func same(_ o: SyncDoc) -> Bool { s == o.s && f == o.f && h == o.h && t == o.t && n == o.n && d == o.d }
+    func same(_ o: SyncDoc) -> Bool { s == o.s && f == o.f && h == o.h && t == o.t && n == o.n && d == o.d && g == o.g && e == o.e }
 
-    /* ---------- what came in, in one line: one change is named, several are summed up ---------- */
+    /* ---------- what came in, in one line: one change is named, several are summed up. songs come in every few minutes while another device plays, so they come without a word ---------- */
     static func pick(_ x: JSON) -> Pick { Pick(Dictionary((x["pick"]?.map ?? [:]).compactMap { k, v in Facet(rawValue: k).map { ($0, v.texts) } }, uniquingKeysWith: { a, _ in a })) }
     static func news(_ b: SyncDoc, _ m: SyncDoc, orig: (String) -> String?) -> String {
         let by = m.by.flatMap { m.d[$0]?["n"]?.text }, on = by.map { " on your " + $0 } ?? " on another device"
