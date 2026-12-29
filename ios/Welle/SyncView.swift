@@ -22,15 +22,23 @@ import CoreImage.CIFilterBuiltins
             } else {
                 art.padding(EdgeInsets(top: 22, leading: 20, bottom: 20, trailing: 20)).frame(maxWidth: .infinity).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 20)).padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
             }
-            Sec(devs.isEmpty ? "Devices" : "Devices · \(devs.count)")
+            Sec(devs.isEmpty ? "Devices" : "Devices · \(devs.count)").task { await sync.pickup.look() } // the list says what each one plays
             if devs.isEmpty { Hint(sync.failed ? "Can’t reach sync right now. It tries again on its own." : "Syncing…") }
             ForEach(devs) { d in
                 let here = d.id == me.dev, seen = !here ? "seen " + Sync.ago(d.t) : sync.failed ? "can’t reach sync" : sync.at.map { "synced " + Sync.ago($0) } ?? "syncing…"
-                IcoRow(icon: d.k == "phone" ? "phone" : "laptop", title: d.n + (here ? " · this device" : ""), sub: [d.b, seen].filter { !$0.isEmpty }.joined(separator: " · "))
+                let icon = d.k == "phone" ? "phone" : "laptop"
+                if let o = sync.pickup.others.first(where: { $0.id == d.id }) {
+                    let name = sync.pickup.name(o)
+                    HStack(spacing: 0) {
+                        IcoRow(icon: icon, title: d.n, sub: "Playing " + name)
+                        Button { radio.tones.click(); sync.pickup.play(o) } label: { Text(Pickup.act).font(.inter(14, .medium)).foregroundStyle(Tok.ink).padding(.horizontal, 12).frame(height: 36) }
+                            .buttonStyle(Sunk(radius: 18)).fixedSize().accessibilityLabel("Play \(name) here").padding(.trailing, 12)
+                    }
+                } else { IcoRow(icon: icon, title: d.n + (here ? " · this device" : ""), sub: [d.b, seen].filter { !$0.isEmpty }.joined(separator: " · ")) }
             }
             if devs.count > 1, !sync.pairing { IcoRow(icon: "plus", title: "Add a device", sub: "Show the pairing code again", end: "chevron") { radio.tones.click(); sync.pairing = true } }
             Joining(on: devs.count > 1)
-            Hint("Lost a device? Start over from ⋯ on one you still have, and the lost one stops syncing.")
+            Hint("While one device plays, the others can see its station and carry on with Play here. Lost a device? Start over from ⋯ on one you still have, and the lost one stops syncing.")
         } else {
             VStack(spacing: 14) {
                 Transfer(from: "laptop", to: "phone")

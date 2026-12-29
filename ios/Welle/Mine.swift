@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import CoreLocation
 
-/* a short line at the bottom, sometimes with undo. stay: it waits until it's told to go */
-struct Toast: Identifiable { let id = UUID(); let text: String; var undo: (() -> Void)?; var stay = false }
+/* a short line at the bottom, sometimes with undo. stay: it waits until it's told to go. tail: its last words, which stay whole when the rest is cut. act: the button, when it isn't undo */
+struct Toast: Identifiable { let id = UUID(); let text: String; var undo: (() -> Void)?; var stay = false, tail: String?, act = "Undo" }
 
 /* the bottom menu, for stations, tags, filters, songs and covers */
 struct MenuCard: Identifiable { let id = UUID(); let title: String, sub: String; var items: [MenuItem]; var rename: Station? }
@@ -20,12 +20,12 @@ func count(_ n: Int, _ one: String = "station") -> String { "\(n.formatted()) \(
 
 extension Radio {
     /* ---------- toasts ---------- */
-    func tell(_ t: String, stay: Bool = false, undo: (() -> Void)? = nil) {
+    func tell(_ t: String, tail: String? = nil, stay: Bool = false, secs: Double = 4.5, act: String = "Undo", undo: (() -> Void)? = nil) {
         toastTask?.cancel()
-        withAnimation(.easeOut(duration: 0.2)) { toast = Toast(text: t, undo: undo, stay: stay) }
+        withAnimation(.easeOut(duration: 0.2)) { toast = Toast(text: t, undo: undo, stay: stay, tail: tail, act: act) }
         guard !stay else { return }
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(4.5))
+            try? await Task.sleep(for: .seconds(secs))
             guard !Task.isCancelled else { return }
             hideToast()
             if !ghosts.isEmpty { try? await Task.sleep(for: .milliseconds(300)); ghostToast() } // a passing toast gives the my stations one its place back

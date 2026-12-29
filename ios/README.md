@@ -22,6 +22,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The deck** under the handle: Lock or Random, previous, play, next and the list of stations on the scale, with the song's cover above.
 - **Browse:** search (the whole Radio Browser catalogue too), My stations, Songs, the station lists, and tags as covers you can mix. It learns what you like, on this device only.
 - **Keep devices in sync** (Settings → Sync): My stations, songs heard, saved filters, names and hidden items stay the same on this phone, your other devices with the app and the web app, encrypted and with no account. Turn it on here and add another device with the code it shows, or join one that already has it: **Scan its code** or **Paste its pairing link**.
+- **Pick up on another device:** while another synced device plays, a toast offers its station with **Play here**, and Settings → Sync shows what each one plays. The other device pauses once this one sounds. The app says what it plays with the screen locked too.
 - **Settings:** appearance, hidden stations and tags, sync, share, What's new with every release, the tour, and About.
 - **First run:** the scale searching for a signal, onboarding, then the tour. Later visits start from the globe and land where you left off.
 - **Songs heard**, with links to find them on Spotify or Deezer.
@@ -39,10 +40,10 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - The design system opens in Safari.
-- **Pick up on another device** (web 2.4.0) isn't in the app yet: it neither says what it plays nor offers what others play. Its synced lists aren't affected.
+- **Pick up on another device:** the offer stays 10 seconds; the web app's waits until someone moves or taps. A station that only plays over `http` can be picked up in the app but isn't offered in the web app.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
-- **Not type-checked yet:** syncing songs (web 2.3.0) was added without a Swift compiler at hand.
+- **Not type-checked yet:** syncing songs (web 2.3.0) and picking up on another device (web 2.4.0) were added without a Swift compiler at hand.
 
 ## Files
 

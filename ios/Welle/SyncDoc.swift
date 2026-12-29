@@ -126,9 +126,10 @@ struct SyncBox {
     let id: String
     private let key: SymmetricKey, api: String
 
-    init(_ code: String, api: String = SyncBox.api) {
+    /* room: "id" holds the lists, "now" what each device plays */
+    init(_ code: String, api: String = SyncBox.api, room: String = "id") {
         func hash(_ t: String) -> SHA256Digest { SHA256.hash(data: Data(t.utf8)) }
-        id = hash("welle.sync.id:" + code).map { String(format: "%02x", $0) }.joined()
+        id = hash("welle.sync." + room + ":" + code).map { String(format: "%02x", $0) }.joined()
         key = SymmetricKey(data: hash("welle.sync.key:" + code))
         self.api = api
     }
@@ -144,18 +145,19 @@ struct SyncBox {
     }
 
     /* z or j (deflated or plain), the nonce, a dot, then the sealed text with its tag, as webcrypto writes it */
-    func seal(_ doc: SyncDoc) throws -> String {
+    func seal<T: Encodable>(_ doc: T) throws -> String {
         let j = JSONEncoder()
         j.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let plain = try j.encode(doc), small = try? (plain as NSData).compressed(using: .zlib) as Data // apple's zlib is bare deflate, the web's deflate-raw
         let box = try AES.GCM.seal(small ?? plain, using: key)
         return (small == nil ? "j" : "z") + SyncBox.b64(Data(box.nonce)) + "." + SyncBox.b64(box.ciphertext + box.tag)
     }
-    func open(_ t: String) throws -> SyncDoc {
+    func open(_ t: String) throws -> SyncDoc { try read(SyncDoc.self, t) }
+    func read<T: Decodable>(_ type: T.Type, _ t: String) throws -> T {
         let p = t.dropFirst().split(separator: ".")
         guard p.count == 2, let iv = SyncBox.unb64(p[0]), let c = SyncBox.unb64(p[1]), c.count >= 16 else { throw Trouble.broken }
         let b = try AES.GCM.open(AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: iv), ciphertext: c.dropLast(16), tag: c.suffix(16)), using: key)
-        return try JSONDecoder().decode(SyncDoc.self, from: t.first == "z" ? (b as NSData).decompressed(using: .zlib) as Data : b)
+        return try JSONDecoder().decode(type, from: t.first == "z" ? (b as NSData).decompressed(using: .zlib) as Data : b)
     }
 
     private struct Post: Encodable { let v: Int, d: String }

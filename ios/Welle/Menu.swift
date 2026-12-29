@@ -75,12 +75,15 @@ import UIKit
         ZStack {
             if let t = radio.toast {
                 HStack(spacing: 8) {
-                    Text(t.text).font(.inter(14, .medium)).foregroundStyle(Tok.bg).lineLimit(1).truncationMode(.tail)
-                    if t.undo != nil { Button { radio.undoToast() } label: { Text("Undo").font(.inter(14, .semibold)).foregroundStyle(Tok.or).padding(.horizontal, 10).frame(height: 40).contentShape(Rectangle()) }.buttonStyle(Fade()).fixedSize() }
+                    HStack(spacing: 4) {
+                        Text(t.text).lineLimit(1).truncationMode(.tail)
+                        if let tail = t.tail { Text(tail).lineLimit(1).fixedSize() }
+                    }.font(.inter(14, .medium)).foregroundStyle(Tok.bg)
+                    if t.undo != nil { Button { radio.undoToast() } label: { Text(t.act).font(.inter(14, .semibold)).foregroundStyle(Tok.or).padding(.horizontal, 10).frame(height: 40).contentShape(Rectangle()) }.buttonStyle(Fade()).fixedSize() }
                 }
                 .padding(.leading, 16).padding(.trailing, t.undo == nil ? 16 : 6).frame(height: 40).background(Tok.ink, in: Capsule())
                 .id(t.id).transition(.opacity.combined(with: radio.still ? .identity : .offset(y: 16)))
-                .onAppear { UIAccessibility.post(notification: .announcement, argument: t.text) }
+                .onAppear { UIAccessibility.post(notification: .announcement, argument: [t.text, t.tail].compactMap { $0 }.joined(separator: " ")) }
             }
         }
         .frame(height: 40).padding(.horizontal, 16)

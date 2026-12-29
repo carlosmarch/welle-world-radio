@@ -2261,7 +2261,7 @@ let npS=null,npI='',npEnd=0,npV=null,npD={},npW=0,npT=0,npBusy=0,npAgain=0,npAsk
 const npSoon=ms=>{clearTimeout(npT);npT=setTimeout(npSync,ms)};
 function npOn(s){if(sample||s===npS)return;if(!npS&&Date.now()-npEnd>1e4)npI=rid(6);npS=s;npDrop();if(npClaim&&npClaim.s!==s.id)npClaim=null;npSoon(npClaim?0:5000)} // a station you only pass on the way isn't worth telling
 function npOff(ms){if(!npS)return;npS=null;npEnd=Date.now();if(SY)npSoon(ms)}
-const npOthers=()=>SY?Object.entries(npD).filter(([d,e])=>d!==SY.dev&&e&&e.s&&e.s.id&&Math.abs(Date.now()-e.t)<NPOLD&&!hidden.some(h=>h.id===e.s.id)).map(([d,e])=>({d,...e})).sort((a,b)=>b.t-a.t):[];
+const npOthers=()=>SY?Object.entries(npD).filter(([d,e])=>d!==SY.dev&&e&&e.s&&e.s.id&&(location.protocol!=='https:'||/^https:/.test(e.s.url||''))&&Math.abs(Date.now()-e.t)<NPOLD&&!hidden.some(h=>h.id===e.s.id)).map(([d,e])=>({d,...e})).sort((a,b)=>b.t-a.t):[];
 const npName=e=>names[e.s.id]||e.s.name;
 async function npSync(){if(!SY||!liveSync()||sample||!sDoc||Object.keys(sDoc.d||{}).length<2)return;if(npBusy){npAgain=1;return}npBusy=1;npAt=Date.now();
   const was=SY,me=SY.dev,sig=()=>JSON.stringify(npOthers().map(e=>[e.d,e.s.id])),before=sig(),sounding=()=>npS&&!audio.paused;
