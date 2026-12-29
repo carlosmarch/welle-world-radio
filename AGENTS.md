@@ -192,11 +192,13 @@ On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`):
 | Language | A letter of its own, found by word too, so *Español - Latinoamerica* gets its ñ | `GLYPH`, `GWORD`, `glyphOf()` |
 | Country, region | Its map with its stations lit | `placeGrid()` |
 | Station | The land around it, with one big dot | `spotGrid()` |
-| My stations | Bars, as on the scale | `FIELD.bars` |
+| My stations | A map with your stations lit, on ink | `placeGrid()` |
 | A genre and one other tag but a topic | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
 | Any other mix | Up to four covers in a square | `paintCover()` |
 
-They're graphite only. On top sits one disc (`.cst`, `CST`), in the corner of a cover and in the middle of a small one. On the tuned one it's orange with four bars of the scale (`.eq`), which move while it plays (`.live` on `#hbody`) and stand still while paused. Under a mouse pointer the others show play, a tuned tag × (a tap lets go of it) and the station playing pause; one just tapped keeps its bars until the pointer leaves (`lit()`, `.jn`). The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
+The rows in My stations carry them too: a station its own, a saved filter its mix (`srow()`, `selRow()`). Unchecked, a cover fades by half.
+
+They're graphite only. On top sits one disc (`.cst`, `CST`), in the corner of a cover and in the middle of a small one. On the tuned one it's orange with four bars of the scale (`.eq`), which move while it plays (`.live` on `#hbody`) and stand still while paused. Under a mouse pointer the others show play, a tuned tag × (a tap lets go of it) and the station playing pause; one just tapped keeps its bars until the pointer leaves (`lit()`, `.jn`). The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. No bars of different heights either: they belong to the scale and to the sign on the tuned cover. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 

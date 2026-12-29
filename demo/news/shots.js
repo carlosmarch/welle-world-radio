@@ -28,6 +28,8 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '2.2.8':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('rap');await wait(p,5000)}],
+  '2.2.7':[164,async p=>{await browse(p);await chip(p,/^Stations$/);for(const i of [6,3,1]){await p.locator('#hbody .row').nth(i).tap();await wait(p,1500);await p.keyboard.press('s')}await chip(p,'My stations');await wait(p,5500)},{store:{sels:[{pick:{genre:['jazz'],country:['France']}}]}}],
   '2.1.2':[110,async p=>{await browse(p);await chip(p,'Topics');await wait(p,1500)}],
   '2.0.1':[110,async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500)}],
   '2.0.0':[52,async p=>{await browse(p);await chip(p,'Genres');await card(p,/^Jazz/);await chip(p,'Countries');await card(p,/^France/);await chip(p,/^All$/);await wait(p,1500);await p.evaluate(()=>document.getElementById('hbody').scrollTop=0);await wait(p,600)}],

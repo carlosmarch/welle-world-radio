@@ -9,6 +9,10 @@ struct Release {
     static let all: [Release] = [
         Release(version: "2.3.0", date: "2026-12-29", title: "Songs on every device",
                 new: ["With Keep devices in sync on, the songs you’ve heard are the same on your phone and computer, encrypted like the rest"], better: ["Removing or clearing songs does it on all of them"]),
+        Release(version: "2.2.8", date: "2026-12-29", title: "New covers for hip hop, hits and reggae", picture: "A search for rap in Browse, its genres drawn as a sampler’s pads",
+                better: ["Hip hop, rap, trap and drum and bass are drawn as a sampler’s pads instead of bars", "Hits are a burst, reggae an echo, spoken word a voice opening and culture a soft fade", "The cover of My stations is a map with your stations lit"]),
+        Release(version: "2.2.7", date: "2026-12-29", title: "Covers in My stations", picture: "My stations, each station and saved filter with its cover",
+                better: ["In My stations every station and saved filter has its cover, with the orange bars on the one playing"]),
         Release(version: "2.2.4", date: "2026-12-29", title: "Covers that show they’re playing",
                 better: ["In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it"]),
         Release(version: "2.2.2", date: "2026-12-28", title: "Easier to spot", better: ["The search box in Browse has a search icon"]),

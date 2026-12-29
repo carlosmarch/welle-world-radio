@@ -137,11 +137,11 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var art: CoverArt?
-    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int }
+    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int, mine: [String] }
     @MainActor private static var kept: [Key: CoverArt] = [:]
 
     var body: some View {
-        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV)
+        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV, mine: of == .mine ? radio.saved.map(\.id) : []) // the cover of my stations is a map of them
         Canvas { c, s in
             guard let a = art ?? Self.kept[key] else { return }
             let w = Double(s.width)
@@ -163,8 +163,10 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         .clipShape(RoundedRectangle(cornerRadius: radius))
         .task(id: key) {
             if let k = Self.kept[key] { art = k; return }
-            let w = radio.world, o = of
-            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, w) }.value
+            var w = radio.world
+            if of == .mine { w.mine = radio.listing(.saved, "") }
+            let o = of, world = w
+            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, world) }.value
             guard !Task.isCancelled else { return }
             if Self.kept.count > 400 { Self.kept.removeAll() }
             Self.kept[key] = a; art = a
@@ -209,13 +211,10 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 /* ---------- rows: everything in a list is one ---------- */
 @MainActor struct RowText: View {
     let title: String
-    var sub: String? = nil, on = false, dim = false, dot = false
+    var sub: String? = nil, on = false, dim = false
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                if dot { Circle().fill(Tok.or).frame(width: 6, height: 6) }
-                Text(title).font(.inter(16, .medium)).foregroundStyle(on ? Tok.or : dim ? Tok.mute : Tok.ink)
-            }
+            Text(title).font(.inter(16, .medium)).foregroundStyle(on ? Tok.or : dim ? Tok.mute : Tok.ink)
             if let sub, !sub.isEmpty { Text(sub).font(.inter(13)).foregroundStyle(Tok.mute).padding(.top, 2) }
         }
         .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
@@ -226,14 +225,15 @@ extension View {
 }
 @MainActor struct StationRow: View {
     let s: Station
-    var mark = true, dim = false
+    var mark = true, dim = false, cover = false
     let go: () -> Void
     var hold: (() -> Void)? = nil
     @Environment(Radio.self) private var radio
     var body: some View {
-        let saved = radio.savedIDs.contains(s.id)
+        let saved = radio.savedIDs.contains(s.id), now = radio.tuned == s
         HStack(spacing: 12) {
-            RowText(title: s.name, sub: radio.sub(s), on: radio.tuned == s, dim: dim)
+            if cover { CoverView(of: .spot(s), size: 44, radius: 8, now: now).opacity(dim && !now ? 0.5 : 1) }
+            RowText(title: s.name, sub: radio.sub(s), on: now, dim: dim)
             if mark, saved { SaveRing(on: true, size: 20).accessibilityLabel("saved") }
         }
         .rowBox().tapHold(go, hold: hold ?? { radio.openMenu(radio.byId[s.id] ?? s) })
