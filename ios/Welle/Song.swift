@@ -32,7 +32,9 @@ enum Songs {
     /* newest first, one of each: the same order on every device, so they settle on the same list */
     static func tidy(_ l: [Song]) -> [Song] {
         var seen = Set<String>()
-        return Array(l.map { ($0, $0.ms, $0.key) }.filter { seen.insert($0.2).inserted }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map { $0.0 }.prefix(max))
+        let once = l.map { ($0, $0.ms, $0.key) }.filter { seen.insert($0.2).inserted } // in steps: xcode 15 can't work out the types in one go
+        let byTime = once.sorted { a, b in a.1 != b.1 ? a.1 > b.1 : a.2 < b.2 }
+        return byTime.prefix(max).map { $0.0 }
     }
     static func parts(_ t: String) -> (a: String, b: String) {
         guard let r = t.range(of: " – ") else { return ("", t) }

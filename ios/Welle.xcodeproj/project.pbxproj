@@ -203,6 +203,7 @@
 				};
 			};
 			buildConfigurationList = A1E11E00000000000000000C /* Build configuration list for PBXProject "Welle" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
