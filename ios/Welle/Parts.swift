@@ -209,13 +209,10 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 /* ---------- rows: everything in a list is one ---------- */
 @MainActor struct RowText: View {
     let title: String
-    var sub: String? = nil, on = false, dim = false, dot = false
+    var sub: String? = nil, on = false, dim = false
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                if dot { Circle().fill(Tok.or).frame(width: 6, height: 6) }
-                Text(title).font(.inter(16, .medium)).foregroundStyle(on ? Tok.or : dim ? Tok.mute : Tok.ink)
-            }
+            Text(title).font(.inter(16, .medium)).foregroundStyle(on ? Tok.or : dim ? Tok.mute : Tok.ink)
             if let sub, !sub.isEmpty { Text(sub).font(.inter(13)).foregroundStyle(Tok.mute).padding(.top, 2) }
         }
         .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
@@ -226,14 +223,15 @@ extension View {
 }
 @MainActor struct StationRow: View {
     let s: Station
-    var mark = true, dim = false
+    var mark = true, dim = false, cover = false
     let go: () -> Void
     var hold: (() -> Void)? = nil
     @Environment(Radio.self) private var radio
     var body: some View {
-        let saved = radio.savedIDs.contains(s.id)
+        let saved = radio.savedIDs.contains(s.id), now = radio.tuned == s
         HStack(spacing: 12) {
-            RowText(title: s.name, sub: radio.sub(s), on: radio.tuned == s, dim: dim)
+            if cover { CoverView(of: .spot(s), size: 44, radius: 8, now: now).opacity(dim && !now ? 0.5 : 1) }
+            RowText(title: s.name, sub: radio.sub(s), on: now, dim: dim)
             if mark, saved { SaveRing(on: true, size: 20).accessibilityLabel("saved") }
         }
         .rowBox().tapHold(go, hold: hold ?? { radio.openMenu(radio.byId[s.id] ?? s) })
