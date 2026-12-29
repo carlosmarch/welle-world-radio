@@ -11,6 +11,9 @@
 		A1E11E000000000000000014 /* Radio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000013 /* Radio.swift */; };
 		A1E11E000000000000000055 /* Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000054 /* Words.swift */; };
 		A1E11E000000000000000053 /* Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000052 /* Tags.swift */; };
+		A1E11E000000000000000057 /* SyncDoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000056 /* SyncDoc.swift */; };
+		A1E11E000000000000000059 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000058 /* Sync.swift */; };
+		A1E11E00000000000000005B /* SyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E00000000000000005A /* SyncView.swift */; };
 		A1E11E000000000000000051 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E000000000000000050 /* Song.swift */; };
 		A1E11E00000000000000004F /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E00000000000000004E /* Settings.swift */; };
 		A1E11E00000000000000004D /* SVGPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E11E00000000000000004C /* SVGPath.swift */; };
@@ -49,6 +52,9 @@
 		A1E11E000000000000000013 /* Radio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Radio.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000054 /* Words.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Words.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000052 /* Tags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tags.swift; sourceTree = "<group>"; };
+		A1E11E000000000000000056 /* SyncDoc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncDoc.swift; sourceTree = "<group>"; };
+		A1E11E000000000000000058 /* Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync.swift; sourceTree = "<group>"; };
+		A1E11E00000000000000005A /* SyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncView.swift; sourceTree = "<group>"; };
 		A1E11E000000000000000050 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Song.swift; sourceTree = "<group>"; };
 		A1E11E00000000000000004E /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		A1E11E00000000000000004C /* SVGPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGPath.swift; sourceTree = "<group>"; };
@@ -115,6 +121,9 @@
 				A1E11E000000000000000013 /* Radio.swift */,
 				A1E11E000000000000000054 /* Words.swift */,
 				A1E11E000000000000000052 /* Tags.swift */,
+				A1E11E000000000000000056 /* SyncDoc.swift */,
+				A1E11E000000000000000058 /* Sync.swift */,
+				A1E11E00000000000000005A /* SyncView.swift */,
 				A1E11E000000000000000050 /* Song.swift */,
 				A1E11E00000000000000004E /* Settings.swift */,
 				A1E11E00000000000000004C /* SVGPath.swift */,
@@ -233,6 +242,9 @@
 				A1E11E000000000000000014 /* Radio.swift in Sources */,
 				A1E11E000000000000000055 /* Words.swift in Sources */,
 				A1E11E000000000000000053 /* Tags.swift in Sources */,
+				A1E11E000000000000000057 /* SyncDoc.swift in Sources */,
+				A1E11E000000000000000059 /* Sync.swift in Sources */,
+				A1E11E00000000000000005B /* SyncView.swift in Sources */,
 				A1E11E000000000000000051 /* Song.swift in Sources */,
 				A1E11E00000000000000004F /* Settings.swift in Sources */,
 				A1E11E00000000000000004D /* SVGPath.swift in Sources */,

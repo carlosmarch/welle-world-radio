@@ -164,6 +164,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     /* ---------- the screen ---------- */
     var mode: Mode = Store.get("mode", Mode.map)
     let browse = Browse()
+    let sync = Sync()
     var settings: [SettingsPage] = [] // empty: shut
     var menu: MenuCard?
     var toast: Toast?
@@ -196,6 +197,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
             unseeded = true
         }
         browse.radio = self
+        sync.radio = self
         if Store.get("deck", false), mode == .map { deckL = 1; deckH = Radio.dc }
         player.onPlay = { [weak self] in self?.remotePlay() }
         player.onPause = { [weak self] in if let r = self, r.on, !r.paused { r.togglePause() } }
@@ -248,6 +250,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
         rebuild()
         browse.open()
         Task { try? await Task.sleep(for: .seconds(5)); await fetch(saved.filter(\.thin).map(\.id)) }
+        sync.start()
         Task { for i in all.indices { if i % 200 == 199 { try? await Task.sleep(for: .milliseconds(8)) }; if i < all.count { _ = all[i].hay } } } // so the first search doesn't wait for it
         if needOnb { openOnb(); return } // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
         if intro == nil { enter() }

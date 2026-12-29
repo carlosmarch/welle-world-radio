@@ -2,6 +2,7 @@ import Foundation
 
 /* personal state lives on the device, every key prefixed welle. like the web app */
 enum Store {
+    static var hook: ((String) -> Void)? // sync hears of every change
     static func get<T: Decodable>(_ key: String, _ fallback: T) -> T {
         guard let d = UserDefaults.standard.data(forKey: "welle." + key),
               let v = try? JSONDecoder().decode(T.self, from: d) else { return fallback }
@@ -9,6 +10,7 @@ enum Store {
     }
     static func set<T: Encodable>(_ key: String, _ value: T) {
         if let d = try? JSONEncoder().encode(value) { UserDefaults.standard.set(d, forKey: "welle." + key) }
+        hook?(key)
     }
 }
 

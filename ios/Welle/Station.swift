@@ -130,7 +130,7 @@ struct Pick: Codable, Hashable {
 /* ---------- a station ---------- */
 final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     let id: String
-    let orig: String
+    private(set) var orig: String
     var name: String // what you call it: orig until you rename it
     var url: String, country: String, state: String, codec: String
     var bitrate: Int, clicks: Int, clicktrend: Int
@@ -179,6 +179,7 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     }
     /* one that was only standing in gets its details */
     func fill(_ o: Station) {
+        orig = o.orig // one that came from another device had only the name you gave it
         url = o.url; country = o.country; state = o.state; codec = o.codec; bitrate = o.bitrate; langs = o.langs; clicks = o.clicks; clicktrend = o.clicktrend
         approx = o.approx; told = o.told; thin = false
         if o.lat.isFinite { place(o.lat, o.lon) }

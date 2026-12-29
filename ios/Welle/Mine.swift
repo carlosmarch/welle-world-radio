@@ -14,7 +14,7 @@ struct MenuItem: Identifiable {
     let act: () -> Void
 }
 struct ShareItem: Identifiable { let id = UUID(); let title: String, text: String }
-enum SettingsPage: Hashable { case settings, hidden, tags; var title: String { switch self { case .settings: "Settings"; case .hidden: "Hidden stations"; case .tags: "Hidden tags" } } }
+enum SettingsPage: Hashable { case settings, hidden, tags, sync, scan; var title: String { switch self { case .settings: "Settings"; case .hidden: "Hidden stations"; case .tags: "Hidden tags"; case .sync: "Sync"; case .scan: "Scan the code" } } }
 
 func count(_ n: Int, _ one: String = "station") -> String { "\(n.formatted()) \(one)\(n == 1 ? "" : "s")" }
 
@@ -104,12 +104,7 @@ extension Radio {
         let at = saved.firstIndex { $0.id == s.id }, z = at.map { saved.remove(at: $0) }
         if z != nil { keepSaved() }
         let was = tuned == s
-        halt(); cutFlight(); applyCustom()
-        if was { hush(); autoTune() }
-        if tuned == nil, !list.isEmpty {
-            if mode == .tags { vel = 0; target = Double(idxAt(pos)); kick() }
-            else if let n = nearest(Geo.wrap(cx), cy, k), let i = list.firstIndex(of: n) { vel = 0; target = Double(i); kick() }
-        }
+        halt(); cutFlight(); applyCustom(); refind(was)
         tell("Hidden \(s.name)") { [weak self] in
             guard let r = self else { return }
             r.hidden.removeAll { $0.id == s.id }; Store.set("hidden", r.hidden)
@@ -117,6 +112,13 @@ extension Radio {
             r.applyCustom()
             if was { r.fly(s, max(r.k, 6 * 1024), rebuild: true) }
         }
+    }
+    /* what was tuned has been hidden: the needle finds another */
+    private func refind(_ was: Bool) {
+        if was { hush(); autoTune() }
+        guard tuned == nil, !list.isEmpty else { return }
+        if mode == .tags { vel = 0; target = Double(idxAt(pos)); kick() }
+        else if let n = nearest(Geo.wrap(cx), cy, k), let i = list.firstIndex(of: n) { vel = 0; target = Double(i); kick() }
     }
     func show(_ ids: [String]) { hidden.removeAll { ids.contains($0.id) }; Store.set("hidden", hidden); applyCustom() }
     func rename(_ s: Station, _ v: String) {
@@ -132,6 +134,25 @@ extension Radio {
     }
     func showTags(_ t: [Tag]) { hiddenTags.removeAll { t.contains($0.tag) }; syncTags() }
     private func syncTags() { htSet = Set(hiddenTags.map(\.tag)); Store.set("htags", hiddenTags); if mode == .tags { rebuild() }; browse.stale() }
+    /* ---------- sync: what came from your other devices goes straight into this phone's lists ---------- */
+    var yours: Yours { Yours(saved: saved, sels: sels, hidden: hidden, tags: hiddenTags, names: names) }
+    func adopt(_ y: Yours) {
+        let was = tuned != nil
+        ghosts.removeAll { y.saved.contains($0) }
+        names = y.names; Store.set("names", names)
+        saved = y.saved
+        for s in saved { s.call(names[s.id]) }
+        keepSaved()
+        sels = y.sels; Store.set("sels", sels)
+        hidden = y.hidden; Store.set("hidden", hidden)
+        if hiddenTags != y.tags { hiddenTags = y.tags; syncTags() }
+        let far = saved.filter { byId[$0.id] == nil } // saved somewhere else, outside this phone's most-played list
+        for s in far { s.thin = s.tags.isEmpty }
+        if far.isEmpty { applyCustom() } else { add(far) }
+        if was, tuned == nil { halt(); cutFlight(); refind(true) } else { setTuned(tuned) }
+        let ids = saved.map(\.id) + hidden.map(\.id)
+        Task { await fetch(ids) }
+    }
     func forgetTaste() {
         let was = taste
         tones.unsave(); unseeded = false; taste = Taste(); Store.set("taste", taste); browse.stale()
