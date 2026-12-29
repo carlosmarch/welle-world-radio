@@ -2055,7 +2055,7 @@ function applyCustom(){
   rebuildBand();draw();
 }
 let toastT=0;
-function toast(msg,undo,stay,act){const t=$('toast');t.textContent='';for(const m of [].concat(msg))t.append(el('span',null,m)); // two parts: the first gives way when it's tight
+function toast(msg,undo,stay,act){const t=$('toast');t.textContent='';delete t.dataset.k;for(const m of [].concat(msg))t.append(el('span',null,m)); // two parts: the first gives way when it's tight
   if(undo){const u=el('button',null,act||'Undo');u.onclick=()=>{sfx.click();if(!act)track('undo',{message:msg});t.classList.remove('show');undo()};t.append(u)}
   const edge=sheetOpen&&side.matches?innerHeight:deckOpen?deck.getBoundingClientRect().top:win.getBoundingClientRect().bottom;t.style.bottom=Math.max(16,innerHeight-edge+12)+'px';
   t.classList.add('show');clearTimeout(toastT);if(stay!==true)toastT=setTimeout(()=>{t.classList.remove('show');if(ghosts.length)setTimeout(ghostToast,300)},stay||4500)} /* a passing toast gives the My stations one its place back */
@@ -2257,9 +2257,9 @@ async function syncNow(quiet){if(!SY||!liveSync()||!useStations.done)return;if(s
 /* pick up here: which device plays what. it lives in a mailbox of its own (another hash of the same code), because it changes all the time and because versions from before it would write the synced lists without it.
    only what's sounding goes in, renewed every minute, so a closed tab stops counting; nothing is written while you have a single device. no audio passes between devices: each one opens the station itself.
    the doc is {v:1, p: {device: {n: name, k: kind, i: this stretch of listening, t: when, s: the station as My stations keeps it}}}. whoever takes over leaves {x: that stretch, n, t} in the other one's place, and that device pauses */
-let npS=null,npI='',npEnd=0,npV=null,npD={},npW=0,npT=0,npBusy=0,npAgain=0,npAsk=1,npAt=0,npClaim=null;const npSeen=new Map(),NPOLD=15e4; // npS: the station sounding here, npV: the version npD is, npAsk: say so if something plays elsewhere, npClaim: the device to take over from
+let npS=null,npI='',npEnd=0,npV=null,npD={},npW=0,npT=0,npBusy=0,npAgain=0,npAsk=2,npAt=0,npClaim=null;const npSeen=new Map(),NPOLD=15e4; // npS: the station sounding here, npV: the version npD is, npAsk: say so if something plays elsewhere (2: you just came, so say it again), npClaim: the device to take over from
 const npSoon=ms=>{clearTimeout(npT);npT=setTimeout(npSync,ms)};
-function npOn(s){if(sample||s===npS)return;if(!npS&&Date.now()-npEnd>1e4)npI=rid(6);npS=s;if(npClaim&&npClaim.s!==s.id)npClaim=null;npSoon(npClaim?0:5000)} // a station you only pass on the way isn't worth telling
+function npOn(s){if(sample||s===npS)return;if(!npS&&Date.now()-npEnd>1e4)npI=rid(6);npS=s;npDrop();if(npClaim&&npClaim.s!==s.id)npClaim=null;npSoon(npClaim?0:5000)} // a station you only pass on the way isn't worth telling
 function npOff(ms){if(!npS)return;npS=null;npEnd=Date.now();if(SY)npSoon(ms)}
 const npOthers=()=>SY?Object.entries(npD).filter(([d,e])=>d!==SY.dev&&e&&e.s&&e.s.id&&Math.abs(Date.now()-e.t)<NPOLD&&!hidden.some(h=>h.id===e.s.id)).map(([d,e])=>({d,...e})).sort((a,b)=>b.t-a.t):[];
 const npName=e=>names[e.s.id]||e.s.name;
@@ -2275,17 +2275,20 @@ async function npSync(){if(!SY||!liveSync()||sample||!sDoc||Object.keys(sDoc.d||
       if(sounding()){const {n,k}=devInfo();p[me]={n,k,i:npI,t:now,s:savedOf({...npS,name:npS.orig||npS.name})};if(c&&c.i)p[npClaim.d]={x:c.i,n,t:now}}
       const w=await sreq(k.now,'POST',{v,d:await seal(k.key,{v:1,p})});if(SY!==was)return;if(w.conflict){npV=null;continue}
       npV=w.v;npD=p;npW=now;npClaim=null;break}
-    if(npAsk){npAsk=0;npOffer()}}
+    if(!npOthers().length)npDrop();if(npAsk){const a=npAsk;npAsk=0;npOffer(a)}}
   catch(e){npV=null} // the lists' own sync says when the service is out of reach
   finally{npBusy=0;if(sig()!==before&&sheetOpen&&nav.length&&view().v==='sync')renderResults();if(npAgain){npAgain=0;npSoon(300)}}}
-setInterval(()=>{if(npS)npSync()},3e4); // while it plays: a look and a renewal, by turns
+setInterval(()=>{if(npS)npSync();else if(SY&&!document.hidden){npAsk=npAsk||1;npSync()}},3e4); // while it plays: a look and a renewal, by turns. in view and quiet: a look, because another device can start while this one is already open
+addEventListener('focus',()=>{if(SY&&!npS&&Date.now()-npAt>5e3){npAsk=2;npSoon(0)}}); // a window beside others is in view all along: coming to it counts as coming back
 /* another device took over: the sound moved, so this one rests */
 function npYield(m){track('sync_play_moved',stP(npS));npEnd=0;npS=null;if(!on||paused)return;paused=true;clearTimeout(playTimer);hush();sendWave(-1);setTuned(tuned);toast(`Playing on your ${m.n} now`)}
-/* when you open Welle or come back to it: something plays on another device, so offer to carry on here. it waits its turn behind the way home, the tour and other toasts */
-function npOffer(n=0){const e=npOthers()[0];if(!e||n>40||document.hidden||on&&!paused&&tuned)return;
-  if(intro||onbOpen()||tourOpen()||newsOpen()||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||sheetOpen&&view().v==='sync'){setTimeout(npOffer,800,n+1);return}
-  const k=e.d+e.i;if(Date.now()-(npSeen.get(k)||0)<6e5)return;npSeen.set(k,Date.now());track('sync_play_offer',{station_id:e.s.id});
-  toast([npName(e),`on your ${e.n}`],()=>playHere(e,'toast'),1e4,'Play here')}
+/* something plays on another device, so offer to carry on here. it waits its turn behind the way home, the tour and other toasts */
+function npOffer(a,n=0){const e=npOthers()[0];if(!e||n>40||document.hidden||on&&!paused&&tuned)return;
+  if(intro||onbOpen()||tourOpen()||newsOpen()||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||sheetOpen&&view().v==='sync'){setTimeout(npOffer,800,a,n+1);return}
+  const k=e.d+e.i,l=npSeen.get(k);if(l&&(a<2||Date.now()-l<12e4))return;npSeen.set(k,Date.now());track('sync_play_offer',{station_id:e.s.id});
+  toast([npName(e),`on your ${e.n}`],()=>playHere(e,'toast'),true,'Play here');$('toast').dataset.k='play';
+  const evs=['pointermove','pointerdown','keydown'],go=()=>{for(const v of evs)removeEventListener(v,go,true);setTimeout(npDrop,1e4,k)};npUp=k;for(const v of evs)addEventListener(v,go,true)} // it waits until someone is there, then 10 s more
+let npUp='';function npDrop(k){if($('toast').dataset.k==='play'&&(!k||k===npUp))hideToast()}
 function playHere(e,from){let s=byId.get(e.s.id);
   if(!s){if(!/^https?:/.test(e.s.url||'')||location.protocol==='https:'&&!e.s.url.startsWith('https:')||!isFinite(e.s.lat)||!isFinite(e.s.lon)){toast('That station won’t play here');return}
     allStations.push({...placed(e.s,allStations.length),state:e.s.state||'',country:e.s.country||'',langs:[],thin:true});applyCustom();s=byId.get(e.s.id);setTimeout(()=>fetchStations([e.s.id]),3000)} // outside this device's list: it comes with what's needed to play it at once, and its tags follow
@@ -2296,7 +2299,7 @@ function playHere(e,from){let s=byId.get(e.s.id);
 function npLeave(k,me){sreq(k.now).then(async r=>{if(!r)return;const d=await unseal(k.key,r.d);if(!d.p||!d.p[me])return;delete d.p[me];return sreq(k.now,'POST',{v:r.v,d:await seal(k.key,d)})}).catch(()=>{})}
 function syncSoon(ms){if(!SY)return;clearTimeout(sT);sT=setTimeout(syncNow,ms)}
 store.hook=k=>{if(SY&&!sMute&&SYNCK.has(k))syncSoon(1500)};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){npAsk=1;syncSoon(200)}});addEventListener('online',()=>syncSoon(200));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){npAsk=2;syncSoon(200)}});addEventListener('online',()=>syncSoon(200));
 setInterval(()=>{if(SY&&!document.hidden)syncNow()},6e4); /* while it's open, changes from other devices arrive within a minute */
 function syncReset(on){npV=null;npD={};npClaim=null;npW=0;SY=on;store.set('sync',SY);store.set('syncBase',null);sKeys=null;sDoc=null;sAt=0;sErr=0}
 function syncGone(){syncReset(null);track('sync_gone');toast('Sync started over on another device · pair again in Settings');if(sheetOpen)renderResults()}
@@ -2550,6 +2553,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.4.1','2026-12-29','Play here, when you need it',0,[],[],['What plays on another device is offered here even if Welle was already open, and the offer waits until you’re there']],
   ['2.4.0','2026-12-29','Pick up on another device',0,['With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses'],['The Sync screen shows what each device is playing']],
   ['2.3.0','2026-12-29','Songs on every device',0,['With Keep devices in sync on, the songs you’ve heard are the same on your phone and computer, encrypted like the rest'],['Removing or clearing songs does it on all of them']],
   ['2.2.9','2026-12-29','New covers for folk and country','A search for folk in Browse, folk music drawn as rolling hills',[],['Folk, country and acoustic are drawn as rolling hills instead of strings']],
