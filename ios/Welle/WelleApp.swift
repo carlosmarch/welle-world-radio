@@ -32,7 +32,7 @@ import SwiftUI
         .overlay { if radio.onb != nil { Onboarding().transition(.opacity) } }
         .sheet(item: $r.sharing) { ShareSheet(item: $0).presentationDetents([.medium, .large]).ignoresSafeArea() }
         .onChange(of: still, initial: true) { _, v in radio.still = v }
-        .onChange(of: phase) { _, p in if p != .active { radio.listenFlush() } }
+        .onChange(of: phase) { _, p in if p != .active { radio.listenFlush() }; radio.sync.active(p == .active); if p == .background { radio.sync.leave() } }
         .dynamicTypeSize(...DynamicTypeSize.xLarge) // the layout is drawn to the point, like the web app's
         .task { await radio.boot() }
     }

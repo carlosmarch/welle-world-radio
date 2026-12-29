@@ -64,6 +64,7 @@ extension Radio {
             HStack(spacing: 10) {
                 if let before { Button { radio.pop() } label: { Icon(name: "back", size: 20, line: 2.2).foregroundStyle(Tok.ink).frame(width: 40, height: 40) }.buttonStyle(Sunk()).padding(.leading, -4).accessibilityLabel("Back to \(before.title)") }
                 Text(page.title).font(.inter(20, .semibold)).tracking(-0.2).foregroundStyle(Tok.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if page == .sync, radio.sync.me != nil { Button { radio.sync.menu() } label: { Icon(name: "more", size: 20, line: 2.2).foregroundStyle(Tok.ink).frame(width: 40, height: 40) }.buttonStyle(Sunk()).accessibilityLabel("More: stop syncing on this device or start over") }
                 Button { radio.closeSettings() } label: { Text("Done").font(.inter(15, .medium)).foregroundStyle(Tok.ink).padding(.horizontal, 16).frame(height: 40) }.buttonStyle(Sunk())
             }
             .padding(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16)).frame(maxWidth: 672, minHeight: 60).frame(maxWidth: .infinity).contentShape(Rectangle())
@@ -81,6 +82,8 @@ extension Radio {
                     case .settings: Main()
                     case .hidden: HiddenStations()
                     case .tags: HiddenTags()
+                    case .sync: SyncScreen()
+                    case .scan: ScanScreen()
                     }
                 }
                 .frame(maxWidth: 656).frame(maxWidth: .infinity).padding(EdgeInsets(top: 4, leading: 8, bottom: 24, trailing: 8))
@@ -118,6 +121,9 @@ extension Radio {
             if let s = radio.tuned { let o = radio.scope?.kind == .pick ? radio.pick : nil; row("share", "Share this station", [s.orig, o?.label].compactMap { $0 }.joined(separator: " · ")) { radio.share(s, o) } }
             row("share", "Share Welle", "Send someone the whole radio") { radio.share(nil, nil) }
 
+            Sec("Sync")
+            row("sync", "Keep devices in sync", radio.sync.line, end: "chevron") { radio.sync.pairing = false; radio.push(.sync) } // the pairing code shows again only when asked
+
             Sec("Help")
             row("news", "What’s new", "Version \(Release.all[0].version), and every one before it", end: "chevron") { radio.tones.click(); radio.openNews() }
             row("tour", "Take the tour", "A quick look at how Welle works", end: "chevron") { radio.closeSettings(); radio.startTour() }
@@ -129,14 +135,7 @@ extension Radio {
         }
         private func go(_ u: String) { if let u = URL(string: u) { open(u) } }
         private func row(_ icon: String, _ t: String, _ sub: String? = nil, n: Int? = nil, end: String? = nil, act: @escaping () -> Void) -> some View {
-            Button(action: act) {
-                HStack(spacing: 12) {
-                    Icon(name: icon, accent: Tok.or).foregroundStyle(Tok.mute)
-                    RowText(title: t, sub: sub)
-                    if let n { Text("\(n)").font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
-                    if let end { Icon(name: end, size: 20, line: 2).foregroundStyle(Tok.mute).padding(.trailing, -4) }
-                }.rowBox()
-            }.buttonStyle(RowPress())
+            IcoRow(icon: icon, title: t, sub: sub, n: n, end: end, act: act)
         }
     }
     @MainActor struct HiddenStations: View {
@@ -168,6 +167,22 @@ extension Radio {
         }
     }
     @MainActor struct All: View { let n: Int, act: () -> Void; var body: some View { Button(action: act) { Text("Show all \(n)").font(.inter(16, .semibold)).foregroundStyle(Tok.or).rowBox() }.buttonStyle(RowPress()) } }
+}
+
+/* a row that leads with an icon. without an action it's information, not a button */
+@MainActor struct IcoRow: View {
+    let icon: String, title: String
+    var sub: String? = nil, n: Int? = nil, end: String? = nil
+    var act: (() -> Void)? = nil
+    var body: some View { if let act { Button(action: act) { row }.buttonStyle(RowPress()) } else { row.accessibilityElement(children: .combine) } }
+    private var row: some View {
+        HStack(spacing: 12) {
+            Icon(name: icon, accent: Tok.or).foregroundStyle(Tok.mute)
+            RowText(title: title, sub: sub)
+            if let n { Text("\(n)").font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+            if let end { Icon(name: end, size: 20, line: 2).foregroundStyle(Tok.mute).padding(.trailing, -4) }
+        }.rowBox()
+    }
 }
 
 /* the tuning scale, reduced to a mark */

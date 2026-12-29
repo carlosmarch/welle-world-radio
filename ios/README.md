@@ -21,7 +21,8 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The scale:** one bar per station, west to east. Drag, flick or tap. The needle, the ticks, the haptic detents and the chord between stations are the web app's.
 - **The deck** under the handle: Lock or Random, previous, play, next and the list of stations on the scale, with the song's cover above.
 - **Browse:** search (the whole Radio Browser catalogue too), My stations, Songs, the station lists, and tags as covers you can mix. It learns what you like, on this device only.
-- **Settings:** appearance, hidden stations and tags, share, What's new with every release, the tour, and About.
+- **Keep devices in sync** (Settings → Sync): My stations, saved filters, names and hidden items stay the same on this phone, your other devices with the app and the web app, encrypted and with no account. Turn it on here and add another device with the code it shows, or join one that already has it: **Scan its code** or **Paste its pairing link**.
+- **Settings:** appearance, hidden stations and tags, sync, share, What's new with every release, the tour, and About.
 - **First run:** the scale searching for a signal, onboarding, then the tour. Later visits start from the globe and land where you left off.
 - **Songs heard**, with links to find them on Spotify or Deezer.
 - Playback in the background, with the station and the song on the lock screen and in Control Center, under the song's cover or, without one, a map of where the station is. Next and previous move along the scale.
@@ -30,8 +31,10 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 
 ## Different from the web app
 
-- **Not yet:** live sync and the one-time copy, opening shared links in the app (it can share them), sample stations when there's no network (it shows a message with *Try again* instead), analytics, and keyboard shortcuts.
+- **Not yet:** the one-time copy, opening shared links in the app (it can share them), sample stations when there's no network (it shows a message with *Try again* instead), analytics, and keyboard shortcuts.
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
+- **Joining a sync group** happens inside the app, with its own scanner or a pasted link. The phone's Camera app opens the pairing link in Safari, which pairs the web app there instead; opening links in the app needs a paid developer account. The device list calls the app *Welle app*.
+- **Synced stations that only play over `http`** play here but not in the web app, which lists them in My stations all the same.
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
@@ -41,7 +44,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 
 ## Files
 
-`Welle.xcodeproj` lists every file by name, so add new ones to the target in Xcode. `Info.plist` holds background audio, plain-`http` media streams, the bundled font and why the app asks for your location (*Near you*).
+`Welle.xcodeproj` lists every file by name, so add new ones to the target in Xcode. `Info.plist` holds background audio, plain-`http` media streams, the bundled font and why the app asks for your location (*Near you*) and the camera (reading a pairing code).
 
 In `Welle/`:
 
@@ -56,6 +59,7 @@ In `Welle/`:
 | `Browse.swift`, `BrowseView.swift` | Browse: what it shows, and how |
 | `Covers.swift`, `Glyphs.swift` | The tag covers |
 | `Settings.swift`, `Menu.swift`, `News.swift`, `Releases.swift` | Settings, menus and toasts, What's new and the list of releases |
+| `Sync.swift`, `SyncDoc.swift`, `SyncView.swift` | Live sync: when it runs and what it does to your lists; the merge, the encryption and the service, which must match the web app's `live sync` section to the letter; and its screens |
 | `Onboarding.swift`, `Tour.swift` | The first run |
 | `Parts.swift`, `Icons.swift`, `SVGPath.swift`, `Theme.swift` | Shared pieces, icons, and the tokens from `AGENTS.md` |
 | `Store.swift` | Saved state (`UserDefaults`, keys prefixed `welle.`) and the station cache |
