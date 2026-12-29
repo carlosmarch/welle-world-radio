@@ -91,7 +91,15 @@ enum Covers {
         case "swirl": let arms: Double = p > 0.5 ? 2 : 3, r: Double = hypot(u, v) * k * 1.3; return 0.5 + 0.5 * cos(r - atan2(v, u) * arms + p * 6)
         case "staff": return pow(0.5 + 0.5 * cos((v + 0.14 * sin(u * 2.6 + p * 6)) * 13), 1.5)
         case "bend": return 0.5 + 0.5 * cos((v + (p > 0.5 ? 0.5 : -0.5) * hump(u - (p - 0.5) * 0.5, 0.42)) * k * 1.9)
-        case "pluck": return pow(0.5 + 0.5 * cos((u + 0.16 * cos(v * 1.57) * sin(u * 9 + p * 6)) * k * 2.3), 1.4)
+        case "hills": // one ridge behind another, each fading into its valley, with a gap so they stay apart
+            let m = n > 12 ? 2 : 1, gap: Double = m > 1 ? 0.56 : 0.8, fall: Double = m > 1 ? 1.6 : 1.2, high: Double = m > 1 ? 0.2 : 0.22, clear: Double = m > 1 ? 0.14 : 0.22
+            for q in stride(from: m, through: 0, by: -1) {
+                let pace: Double = 1.9 + h("a\(q)") * 1.5, start: Double = h("h\(q)") * 6.28
+                let y: Double = -0.62 + Double(q) * gap + high * sin(u * pace + start)
+                if v >= y { return 1.05 - (v - y) * fall }
+                if v > y - clear { return 0 }
+            }
+            return 0
         case "sway": return 0.5 + 0.5 * sin((u + 0.3 * sin(v * 3.2 + p * 6)) * k * 1.6)
         case "weave": return 0.5 + 0.5 * cos((abs(u) + abs(v)) * k * 1.9 + (p > 0.5 ? .pi : 0))
         case "glow": return max(hump(hypot(u - (p - 0.5) * 0.7, v - 0.25 + h("g") * 0.5), 0.62), 0.7 * hump(hypot(u + (p - 0.5) * 1.7, v + 0.75), 0.3))
