@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /* what's yours and travels between your devices */
-struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenStation], tags: [HiddenTag], names: [String: String] }
+struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenStation], tags: [HiddenTag], names: [String: String], songs: [Song] }
 
 /* keep devices in sync: a random code instead of an account, the same group the web app joins. the server gets a hash of the code and data it can't read.
    each sync is a three-way merge: what changed here since the last one (against welle.syncBase) goes on top of what the server has, so a removal here removes it everywhere,
@@ -28,7 +28,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     @ObservationIgnored private var hold: Date?     // nothing leaves this phone before it
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var poll: Task<Void, Never>?
-    private static let keys: Set<String> = ["saved", "sels", "hidden", "htags", "names"]
+    private static let keys: Set<String> = ["saved", "sels", "hidden", "htags", "names", "songs"]
 
     init() {
         Store.hook = { [weak self] k in
@@ -79,6 +79,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
                 guard self.me == me else { break } // turned off, or another code, in the meantime
                 let remote = try got.map { try box.open($0.d) }, base = Store.get("syncBase", nil as SyncDoc?), local = pack(doc ?? base ?? carry)
                 var m = remote.map { SyncDoc.merge(base, local, $0) } ?? local
+                if m.e == nil { m.e = SyncBox.random(9) } // the first list of songs in this group
                 touch(&m, me.dev)
                 if remote != nil {
                     let y = unpack(m)
@@ -128,17 +129,29 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         m.h = y.hidden.map { h in H[h.id] ?? .obj(["id": .str(h.id), "name": .str(h.name.isEmpty ? radio.byId[h.id]?.orig ?? "Station" : h.name), "country": .str(h.country)]) }
         m.t = y.tags.map { t in let e = JSON.obj(["f": .str(t.f.rawValue), "v": .str(t.v)]); return T[SyncDoc.tag(e)] ?? e }
         m.n = y.names.mapValues(JSON.str)
+        let G = by(raw.g ?? [], SyncDoc.song)
+        let heard = y.songs.map { x -> JSON in
+            let new: [String: JSON] = ["a": .str(x.a), "b": .str(x.b), "s": .str(x.s), "n": .str(x.n), "t": .num(x.ms)]
+            var o = (G[SyncDoc.song(.obj(new))]?.map ?? [:]).merging(new) { _, z in z }
+            if let c = x.c { o["c"] = .str(c) }
+            return .obj(o)
+        }
+        m.g = heard + (raw.g ?? []).filter { song($0) == nil }
         m.s += raw.s.filter { station($0) == nil }; m.f += raw.f.filter { SyncDoc.pick($0).isEmpty }; m.h += raw.h.filter { hid($0) == nil }; m.t += raw.t.filter { tag($0) == nil }
         for (k, v) in raw.n where v.text == nil { m.n[k] = v }
         return m
     }
     private func unpack(_ m: SyncDoc) -> Yours {
-        Yours(saved: m.s.compactMap(station), sels: m.f.map(SyncDoc.pick).filter { !$0.isEmpty }, hidden: m.h.compactMap(hid), tags: m.t.compactMap(tag), names: m.n.compactMapValues(\.text))
+        Yours(saved: m.s.compactMap(station), sels: m.f.map(SyncDoc.pick).filter { !$0.isEmpty }, hidden: m.h.compactMap(hid), tags: m.t.compactMap(tag), names: m.n.compactMapValues(\.text), songs: Songs.tidy((m.g ?? []).compactMap(song)))
     }
     private func station(_ x: JSON) -> Station? {
         let id = SyncDoc.id(x)
         guard !id.isEmpty, let la = x["lat"]?.number, let lo = x["lon"]?.number, let u = x["url"]?.text, !u.isEmpty else { return nil }
         return radio.byId[id] ?? radio.saved.first { $0.id == id } ?? Station(id: id, name: x["name"]?.text ?? "Station", url: u, lat: la, lon: lo, country: x["country"]?.text ?? "", state: x["state"]?.text ?? "")
+    }
+    private func song(_ x: JSON) -> Song? {
+        guard let a = x["a"]?.text, let b = x["b"]?.text, let s = x["s"]?.text, let t = x["t"]?.number else { return nil }
+        return Song(a: a, b: b, s: s, n: x["n"]?.text ?? "Station", t: Date(timeIntervalSince1970: t / 1000), c: x["c"]?.text)
     }
     private func hid(_ x: JSON) -> HiddenStation? { let id = SyncDoc.id(x); return id.isEmpty ? nil : HiddenStation(id: id, name: x["name"]?.text ?? "", country: x["country"]?.text ?? "") }
     private func tag(_ x: JSON) -> HiddenTag? { if let f = x["f"]?.text.flatMap(Facet.init(rawValue:)), let v = x["v"]?.text { return HiddenTag(f: f, v: v) }; return nil }
@@ -194,7 +207,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         }
     }
     func menu() {
-        radio.open(MenuCard(title: "This device", sub: "Your stations stay here either way", items: [
+        radio.open(MenuCard(title: "This device", sub: "Your stations and songs stay here either way", items: [
             MenuItem(label: "Stop syncing on this device", mark: .icon("off")) { self.turnOff() },
             MenuItem(label: "Start over", mark: .icon("sync")) { self.startOver() }]))
     }

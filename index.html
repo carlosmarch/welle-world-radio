@@ -1009,11 +1009,12 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
   next(1500)} // a moment first, so skipping along the scale asks nothing
 function setSong(s,t,a=''){if((song?song.t:'')===t){if(!song||song.a===a)return;song.a=a;if(Date.now()-song.at>2e4)keepSong(s,song)} // same song, its cover came later
   else{clearTimeout(keepT);song=t?{id:s.id,t,a,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();songsNow();try{nowPlaying(s)}catch(e){}}
-/* the songs you've heard, newest first, only on this device: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
+/* the songs you've heard, newest first, on this device and, with live sync, on your others: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
 let songs=store.get('songs',[]),keepT=0;const SONGMAX=500,songLast=new Map(); // songLast: the last one kept from each station, so leaving and coming back (or removing it) doesn't add it again
 const songParts=t=>{const i=t.indexOf(' – ');return {a:t.slice(0,i),b:t.slice(i+3)}},sameSong=(x,s,t)=>x.s===s&&x.a+' – '+x.b===t;
-function keepSong(s,g){const l=songLast.get(s.id)||songs.find(x=>x.s===s.id),k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k){if(g.a&&!l.c){l.c=g.a;store.set('songs',songs);songsNow()}return}
-  const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{})};songLast.set(s.id,x);songs=[x,...songs].slice(0,SONGMAX);store.set('songs',songs);songsNow()}
+const songKey=x=>x.s+'|'+x.t,songSet=l=>[...new Map(l.map(x=>[songKey(x),x])).values()].sort((a,b)=>(b.t||0)-(a.t||0)||(songKey(a)<songKey(b)?-1:1)).slice(0,SONGMAX); // one order for every device, so they settle on the same list
+function keepSong(s,g){const f=songs.find(x=>x.s===s.id),q=songLast.get(s.id),l=f&&(!q||f.t>=q.t)?f:q,k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k){if(g.a&&!l.c){l.c=g.a;store.set('songs',songs);songsNow()}return}
+  const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{})};songLast.set(s.id,x);songs=songSet([x,...songs]);store.set('songs',songs);songsNow()}
 /* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
 const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",lt:'<',gt:'>'};
 function tidySong(x,s){if(typeof x!=='string')return '';
@@ -1587,15 +1588,15 @@ function songMenu(x){const t=x.a+' – '+x.b,p={station_id:x.s},st=byId.get(x.s)
   showMenu(x.b,[x.a,songSt(x),STIME(x.t)].join(' · '),[...songLinks(t,st?stP(st):p),
     ...(here||hidden.some(h=>h.id===x.s)?[]:[['Tune '+songSt(x),()=>{closeMenu();tuneSong(x)},'','tune']]),
     ['Copy song',()=>{closeMenu();copySongs([x],'Song copied')},'','copy'],
-    ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const i=songs.indexOf(x);if(i<0)return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>y!==x));
-      toast('Removed from Songs',()=>setSongs([...songs,x].sort((a,b)=>b.t-a.t)))},'warn','minus']]:[])])} // the toast doesn't name the song: undo goes to analytics with its words
-function setSongs(l){songs=l.slice(0,SONGMAX);store.set('songs',songs);renderSaved()}
+    ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const k=songKey(x);if(!songs.some(y=>songKey(y)===k))return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>songKey(y)!==k));
+      toast('Removed from Songs',()=>setSongs([...songs,x]))},'warn','minus']]:[])])} // the toast doesn't name the song: undo goes to analytics with its words
+function setSongs(l){songs=songSet(l);store.set('songs',songs);renderSaved()}
 async function tuneSong(x){track('song_tune',{station_id:x.s});let s=byId.get(x.s);if(!s){s=await fetchStation(x.s);if(s){addStations([s]);s=byId.get(x.s)||s}} // heard on a station this visit didn't load
   if(s)playFrom(s);else toast(`Couldn’t find ${songSt(x)}. Try again later`)}
 async function copySongs(l,msg){track('song_copy',{count:l.length});try{await navigator.clipboard.writeText(l.map(x=>x.a+' – '+x.b).join('\n'));toast(msg)}catch(e){toast('Couldn’t copy. Try again from the menu')}}
-function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+' · only on this device',[
+function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+(SY?' · the same on all your devices':' · only on this device'),[
   ['Copy all songs',()=>{closeMenu();copySongs(songs,nsongs(songs.length)+' copied')},'','copy'],
-  ['Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
+  [SY?'Clear songs on all your devices':'Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
 function openSongs(){if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();setTagTab('songs')}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
@@ -2181,7 +2182,7 @@ addEventListener('hashchange',()=>{if(useStations.done){openSync();openPair()}})
    the server gets a hash of it as the group id and data encrypted with a key made from it, so it can't read a single station.
    each sync is a three-way merge: what changed here since the last sync (against welle.syncBase) is replayed on top of what the server has,
    so a removal on one device removes it everywhere, and writes are compare-and-swap, so two devices never overwrite each other */
-const SAPI=String(window.SYNC_API||'').replace(/\/+$/,''),SYNCK=new Set(['saved','sels','hidden','htags','names']);
+const SAPI=String(window.SYNC_API||'').replace(/\/+$/,''),SYNCK=new Set(['saved','sels','hidden','htags','names','songs']);
 const liveSync=()=>!!(SAPI&&window.crypto&&crypto.subtle);
 let SY=store.get('sync',null),sKeys=null,sBusy=0,sAgain=0,sT=0,sErr=0,sAt=0,sDoc=null,sHold=0,sMute=0,sPair=0,sFailed=0;
 const rid=n=>b64u.enc(crypto.getRandomValues(new Uint8Array(n)));
@@ -2203,24 +2204,28 @@ async function unseal(key,t){const [iv,c]=t.slice(1).split('.').map(b64u.dec);le
 async function sreq(id,method,body){const r=await fetch(SAPI+'/v1/'+id,{method:method||'GET',cache:'no-store',...(body?{body:JSON.stringify(body),headers:{'content-type':'application/json'}}:{})});
   if(r.status===410)throw {gone:1};if(r.status===409)return {conflict:1};if(!r.ok)throw {status:r.status};const j=await r.json();if(j.gone)throw {gone:1};return method||j.v?j:null}
 /* the merge */
-const snap=()=>JSON.parse(JSON.stringify({s:saved,f:sels.map(z=>({pick:z.pick})),h:hidden,t:hiddenTags,n:names}));
+const snap=()=>JSON.parse(JSON.stringify({s:saved,f:sels.map(z=>({pick:z.pick})),h:hidden,t:hiddenTags,n:names,g:songs}));
 const ent=o=>Object.entries(o||{}).sort(([a],[b])=>a<b?-1:1);
-const canon=(m,d)=>JSON.stringify([m.s,m.f,m.h,m.t,ent(m.n)].concat(d?[ent(m.d)]:[]));
+const canon=(m,d)=>JSON.stringify([m.s,m.f,m.h,m.t,ent(m.n)].concat(d?[ent(m.d),m.g,m.e]:[])); // songs only count for what goes out: coming in, they have their own way (applySongs)
 function mlist(b,l,r,key){const K=a=>new Map(arr(a).map(x=>[key(x),x])),B=K(b),L=K(l),R=K(r),J=JSON.stringify,out=[];
   for(const [k,x] of L)if(!B.has(k)&&!R.has(k))out.push(x); /* new here: newest first, like a save */
   for(const [k,x] of R){if(B.has(k)&&!L.has(k))continue; /* removed here */const lx=L.get(k);out.push(lx&&J(lx)!==J(B.get(k))?lx:x)}
   return out}
 function mmap(b,l,r){b=b||{};l=l||{};r=r||{};const o={},J=JSON.stringify;for(const k of new Set([...Object.keys(l),...Object.keys(r),...Object.keys(b)])){const v=J(l[k])!==J(b[k])?l[k]:r[k];if(v!=null)o[k]=v}return o}
-function merge(b,l,r){b=b||{};const d={...(r.d||{})};
-  return {v:1,s:mlist(b.s,l.s,r.s,z=>z.id),f:mlist(b.f,l.f,r.f,z=>selKey(z.pick||{})),h:mlist(b.h,l.h,r.h,z=>z.id),t:mlist(b.t,l.t,r.t,z=>z.f+'|'+z.v),n:mmap(b.n,l.n,r.n),d}}
+/* songs (g) came later than the rest, and a version from before them writes the doc without them. so a list has a mark (e): when it went missing, whoever puts it back
+   gives it a new one, and a device that sees a mark it doesn't know adds the two lists up. otherwise it would take the gap for songs removed */
+function merge(b,l,r){b=b||{};const d={...(r.d||{})},on=r.g&&r.e;
+  return {g:songSet(mlist(on&&r.e===b.e?b.g:[],l.g,r.g,songKey)),e:on?r.e:rid(9),v:1,s:mlist(b.s,l.s,r.s,z=>z.id),f:mlist(b.f,l.f,r.f,z=>selKey(z.pick||{})),h:mlist(b.h,l.h,r.h,z=>z.id),t:mlist(b.t,l.t,r.t,z=>z.f+'|'+z.v),n:mmap(b.n,l.n,r.n),d}}
 function touchDev(m){const me=m.d[SY.dev],i=devInfo();if(!me||me.n!==i.n||me.b!==i.b||Date.now()-me.t>18e5)m.d[SY.dev]={...i,t:Date.now()}}
 const devOf=(m,id)=>m&&m.d&&m.d[id];
 /* what came from elsewhere goes straight into this device's lists */
-function applyDoc(m){sMute=1;try{saved=m.s;sels=m.f.map(z=>({pick:normPick(z.pick)}));hidden=m.h;hiddenTags=m.t;names=m.n;
+function applyDoc(m){sMute=1;try{saved=m.s;sels=m.f.map(z=>({pick:normPick(z.pick)}));hidden=m.h;hiddenTags=m.t;names=m.n;applySongs(m.g);
   store.set('saved',saved);store.set('sels',sels);store.set('names',names);store.set('hidden',hidden);syncTags()}finally{sMute=0}
   applyCustom();setTuned(tuned);syncSave();renderSaved();if(mode==='tags')rebuildBand();if(sheetOpen)renderResults();
   const miss=[...m.s,...m.h].map(z=>z.id).filter(id=>!byId.get(id));if(miss.length)fetchStations(miss)} /* saved somewhere else, outside this device's most-played list */
-/* every change that arrives gets a quiet line: one change is named, several are summed up */
+/* songs come in every few minutes while another device plays, so they join the list without a word, and without drawing anything else again */
+function applySongs(g){const was=sMute;sMute=1;try{songs=g;store.set('songs',songs)}finally{sMute=was}songSig='';songsNow()}
+/* every other change that arrives gets a quiet line: one change is named, several are summed up */
 function said(b,m){const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another device',J=JSON.stringify,bn=b.n||{},mn=m.n||{};
   const df=(x,y,key)=>{const X=new Map(arr(x).map(z=>[key(z),z])),Y=new Map(arr(y).map(z=>[key(z),z]));return [[...Y].filter(([k])=>!X.has(k)).map(e=>e[1]),[...X].filter(([k])=>!Y.has(k)).map(e=>e[1])]};
   const [sa,sr0]=df(b.s,m.s,z=>z.id),[fa,fr]=df(b.f,m.f,z=>selKey(z.pick||{})),[ha,hr]=df(b.h,m.h,z=>z.id),[ta,tr]=df(b.t,m.t,z=>z.f+'|'+z.v);
@@ -2236,8 +2241,9 @@ function said(b,m){const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another 
 async function syncNow(quiet){if(!SY||!liveSync()||!useStations.done)return;if(sBusy){sAgain=1;return}sBusy=1;let msg='';
   try{const k=sKeys||(sKeys=await skeys(SY.code));
     for(let i=0;i<5;i++){const r=await sreq(k.id),remote=r?await unseal(k.key,r.d):null,local=snap(),base=store.get('syncBase',null);
-      const m=remote?merge(base,local,remote):{v:1,...local,d:{}};m.by=remote&&remote.by;touchDev(m);
+      const m=remote?merge(base,local,remote):{v:1,...local,e:rid(9),d:{}};m.by=remote&&remote.by;touchDev(m);
       if(remote&&canon(m)!==canon(local)){msg=said(local,m);applyDoc(m)}
+      else if(remote&&JSON.stringify(m.g)!==JSON.stringify(local.g))applySongs(m.g);
       if(sPair&&sDoc&&Object.keys(m.d).length>Object.keys(sDoc.d).length)sPair=0; /* the new device is in: the code can go */
       sDoc=m;if(remote&&canon(m,1)===canon(remote,1)){store.set('syncBase',m);store.set('syncVer',r.v);break}
       if(Date.now()<sHold){clearTimeout(sT);sT=setTimeout(syncNow,sHold-Date.now()+50);break} /* just joined: nothing leaves this device until Undo has had its chance */
@@ -2260,7 +2266,7 @@ async function syncStartOver(){if(!SY)return;sfx.click();track('sync_reset');con
   syncReset({code:rid(16),dev:SY.dev});sPair=1;await syncNow(true);if(!sErr&&old)sreq(old.id,'DELETE').catch(()=>{});
   toast(sErr?'Couldn’t start over. Try again':'New sync code · pair your other devices again');renderResults()}
 /* the rarer actions wait behind ⋯, so the screen is about your devices */
-function syncMenu(){track('menu_open',{menu:'sync'});showMenu('This device','Your stations stay here either way',[
+function syncMenu(){track('menu_open',{menu:'sync'});showMenu('This device','Your stations and songs stay here either way',[
   ['Stop syncing on this device',()=>{closeMenu();syncOff()},'','off'],['Start over',()=>{closeMenu();syncStartOver()},'','sync']])}
 const pairUrl=()=>location.origin+location.pathname+'#pair='+SY.code;
 async function sharePair(){sfx.click();const url=pairUrl();track('sync_pair_link');
@@ -2289,7 +2295,7 @@ const sxferPair=devs=>{const me=devs.find(([id])=>id===SY.dev),o=devs.find(([id]
   return sxferArt(k==='phone'?'phone':'laptop',o?(o[1].k==='phone'?'phone':'laptop'):k==='phone'?'laptop':'phone')};
 function vSync(){
   if(!SY){const ab=el('div','sxfer');ab.innerHTML=sxferArt();
-    const t=el('span','t');t.append(el('b',null,'Save on one, find it on all'),el('small',null,'My stations, saved filters, names and hidden items follow you between your phone and computer. No account.'));ab.append(t);results.append(ab);
+    const t=el('span','t');t.append(el('b',null,'Save on one, find it on all'),el('small',null,'My stations, songs heard, saved filters, names and hidden items follow you between your phone and computer. No account.'));ab.append(t);results.append(ab);
     const b=el('button','tune sbig');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.sync+'</svg>';b.append('Turn on sync');b.onclick=syncOn;results.append(b);
     results.append(el('div','hint','Locked on this device before it leaves: the sync service keeps only scrambled data it can’t read. Light or dark and the view stay per device.'))}
   else{const devs=Object.entries((sDoc&&sDoc.d)||{}).sort((a,b)=>(b[0]===SY.dev)-(a[0]===SY.dev)||b[1].t-a[1].t);
@@ -2500,6 +2506,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.3.0','2026-12-29','Songs on every device',0,['With Keep devices in sync on, the songs you’ve heard are the same on your phone and computer, encrypted like the rest'],['Removing or clearing songs does it on all of them']],
   ['2.2.6','2026-12-29','Dark to the top',0,[],[],['The installed app on iPhone no longer shows a white strip above a dark Welle']],
   ['2.2.5','2026-12-29','Show all within reach',0,[],['On phones Show all sits at the right edge again']],
   ['2.2.4','2026-12-29','Covers that show they’re playing',0,[],['In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it','With a mouse, a cover shows a play button instead of underlining its name','Show all sits right after the title']],

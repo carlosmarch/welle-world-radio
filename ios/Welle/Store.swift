@@ -37,4 +37,6 @@ struct ViewPoint: Codable { var x: Double; var y: Double; var k: Double }
 struct Song: Codable, Hashable {
     var a: String, b: String, s: String, n: String, t: Date, c: String?
     var line: String { a + " – " + b }
+    var ms: Double { (t.timeIntervalSince1970 * 1000).rounded() } // as sync writes it
+    var key: String { "\(s)|\(ms)" }
 }
