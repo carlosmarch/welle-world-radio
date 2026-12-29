@@ -289,7 +289,8 @@ import SwiftUI
         if !sf.isEmpty {
             Sec("Saved filters · \(sf.count)")
             ForEach(sf, id: \.key) { o in
-                RowText(title: o.label, sub: "Saved filter · " + count(radio.countOf(o)), on: radio.scope?.kind == .pick && radio.pick.key == o.key, dot: true).rowBox()
+                let now = radio.scope?.kind == .pick && radio.pick.key == o.key
+                HStack(spacing: 12) { CoverView(of: .pick(o), size: 44, radius: 8, now: now); RowText(title: o.label, sub: "Saved filter · " + count(radio.countOf(o)), on: now) }.rowBox()
                     .tapHold({ radio.tones.click(); radio.tune(o) }, hold: { radio.selMenu(o) })
             }
         }
@@ -298,7 +299,7 @@ import SwiftUI
             ForEach(st) { s in
                 let on = radio.savedIDs.contains(s.id)
                 HStack(spacing: 4) {
-                    StationRow(s: s, mark: false, dim: !on) { radio.playFrom(s, .saved, label: "My stations") }
+                    StationRow(s: s, mark: false, dim: !on, cover: true) { radio.playFrom(s, .saved, label: "My stations") }
                     Button { radio.toggleCheck(s) } label: { SaveRing(on: on, size: 22, ring: 1.6).frame(width: 44, height: 44).contentShape(Circle()) }.buttonStyle(Fade()).padding(.trailing, 4)
                         .accessibilityLabel(on ? "Remove \(s.name) from My stations" : "Add \(s.name) back to My stations")
                 }

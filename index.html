@@ -346,13 +346,12 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .row.on .ck{background:var(--or);border-color:var(--or)}
 .row.on .ck.rd{box-shadow:inset 0 0 0 4px var(--bg)}
 .row.now b,.row.on b{color:var(--or)}
-.row.sf b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin:0 8px 2px 0;vertical-align:middle}
 .frow{display:flex;align-items:center;gap:4px}
 .frow .row{flex:1}
 .sck{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:4px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;transition:background .15s,color .15s}
 @media (hover:hover){.sck:hover{background:light-dark(#e9e7e1,#2c2c2c);color:var(--ink)}} /* a touch leaves :hover stuck, so only real pointers get it */
 .sck .sv{width:22px;height:22px}
-.srow.off .row b{color:var(--mute)}
+.srow.off .row b{color:var(--mute)}.srow.off .cvr canvas{opacity:.5}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .hrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;min-height:56px}
@@ -1381,7 +1380,7 @@ function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via=
   haltMotion();if(paused){paused=false;syncDeck()}powerUp();flyTo(st,Math.max(T.k,6),true); // a station you pick plays, even after a pause
   if(deckL>1)setLevel(1)} // the list you picked it from is on screen, so the deck's own stays shut
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
-function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
+function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();b.prepend(cover('x' in s?s:placed(s,0))); // one this device can't play has no place worked out yet
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
   c.onclick=()=>z?unsaveRow(s):resaveRow(s);w.append(b,c);return w}
 function savedNow(id){const kb=document.activeElement&&document.activeElement.classList.contains('sck');store.set('saved',saved);savedScope();setTuned(tuned);syncSave();draw();paintBand();renderResults();
@@ -1500,8 +1499,8 @@ function renderHead(){const v=view(),h=$('shead');h.textContent='';
   sheet.setAttribute('aria-label',titleOf(v))}
 /* building blocks: everything in the sheet is a row */
 const sec=(t,cls)=>{const s=el('div','sec'+(cls?' '+cls:''),t);results.append(s);return s};
-function selRow(z){const n=selCount(z.pick),b=el('button','row sf'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
-  b._fk=selKey(z.pick);b._mix=z.pick;t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(t);
+function selRow(z){const n=selCount(z.pick),b=el('button','row'+(selKey(z.pick)===tunedKey()?' now':''));const t=el('span','t');
+  b._fk=selKey(z.pick);b._mix=z.pick;t.append(el('b',null,selLabel(z.pick)),el('small',null,'Saved filter · '+nst(n)));b.append(cover(z.pick),t);
   b.onclick=()=>{if(b._held){b._held=false;return}sfx.click();tunePick(z.pick)};hold(b,()=>selMenu(z));return b}
 /* views */
 function vHome(term){ // Browse's lists and its search
@@ -2500,6 +2499,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.2.7','2026-12-29','Covers in My stations','My stations, each station and saved filter with its cover',[],['In My stations every station and saved filter has its cover, with the orange bars on the one playing']],
   ['2.2.6','2026-12-29','Dark to the top',0,[],[],['The installed app on iPhone no longer shows a white strip above a dark Welle']],
   ['2.2.5','2026-12-29','Show all within reach',0,[],['On phones Show all sits at the right edge again']],
   ['2.2.4','2026-12-29','Covers that show they’re playing',0,[],['In Browse the cover of what’s tuned carries small orange bars that move while it plays, in place of the line through it','With a mouse, a cover shows a play button instead of underlining its name','Show all sits right after the title']],
