@@ -39,6 +39,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - The design system opens in Safari.
+- **Pick up on another device** (web 2.4.0) isn't in the app yet: it neither says what it plays nor offers what others play. Its synced lists aren't affected.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
 - Stations whose coordinates can't be real, such as a latitude of 100.5, count as having none.
 - **Not type-checked yet:** syncing songs (web 2.3.0) was added without a Swift compiler at hand.
