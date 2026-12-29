@@ -2320,16 +2320,31 @@ async function sharePair(){sfx.click();const url=pairUrl();track('sync_pair_link
 /* opening a pairing link joins the group: everything merges both ways, Undo leaves again before anything is sent */
 async function openPair(){const m=location.hash.match(/^#pair=([\w-]{22})$/);if(!m)return;viaShare=true;
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
+  await joinPair(m[1],'Open the link again')}
+/* the same from inside Welle. an installed app never gets the link itself, because phones open it in the browser: so it's pasted. where the browser won't let the clipboard be read, a field takes it */
+const pairCode=t=>(String(t).match(/#pair=([\w-]{22})(?![\w-])/)||[])[1];
+async function pastePair(){sfx.click();let t;try{t=await navigator.clipboard.readText()}catch(e){track('sync_paste',{method:'field'});pairField();return}
+  const c=pairCode(t);track('sync_paste',{method:'clipboard',ok:!!c});c?joinPair(c):toast('Copy the pairing link first, then paste it')}
+function pairField(){showMenu('Paste its pairing link','From Settings → Sync on your other device');const f=el('form','mrename'),i=el('input'),row=el('div','mrow'),no=el('button','mitem small','Cancel'),ok=el('button','mitem small primary','Join');
+  i.setAttribute('aria-label','Pairing link');i.autocomplete='off';i.spellcheck=false;i.setAttribute('autocapitalize','off');no.type='button';no.onclick=closeMenu;row.append(no,ok);f.append(i,row);menu.append(f);
+  f.onsubmit=e=>{e.preventDefault();const c=pairCode(i.value);if(!c){toast('That’s not a pairing link');i.select();return}closeMenu();joinPair(c)};setTimeout(()=>i.focus(),50)}
+let joining=0;
+async function joinPair(code,again='Try again'){if(joining)return;joining=1;try{await joinGroup(code,again)}finally{joining=0}}
+async function joinGroup(code,again){
   if(!liveSync()){toast('Sync isn’t available here');return}
-  if(SY&&SY.code===m[1]){toast('Already in sync');return}
-  const prev=SY,before=snap();let k,r;
-  try{k=await skeys(m[1]);r=await sreq(k.id)}catch(e){r=e&&e.gone?'gone':undefined}
-  if(!r||r==='gone'){track('sync_join',{ok:false,reason:r==='gone'?'gone':r===null?'empty':'network'});toast(r===undefined?'Couldn’t reach sync. Open the link again':'That pairing link no longer works. Show the code again on your other device');return}
-  syncReset({code:m[1],dev:prev?prev.dev:rid(9)});sKeys=k;sHold=Date.now()+5e3;await syncNow(true);
-  if(sErr){syncReset(prev);toast('Couldn’t reach sync. Open the link again');return}
+  if(SY&&SY.code===code){toast('Already in sync');return}
+  let k,r;try{k=await skeys(code);r=await sreq(k.id)}catch(e){r=e&&e.gone?'gone':undefined}
+  if(!r||r==='gone'){track('sync_join',{ok:false,reason:r==='gone'?'gone':r===null?'empty':'network'});toast(r===undefined?'Couldn’t reach sync. '+again:'That pairing link no longer works. Show the code again on your other device');return}
+  while(sBusy)await new Promise(f=>setTimeout(f,50)); // a sync under way finishes with the old group first
+  const prev=SY,before=snap();syncReset({code,dev:prev?prev.dev:rid(9)});sKeys=k;sPair=0;sHold=Date.now()+5e3;await syncNow(true);
+  if(sErr){syncReset(prev);toast('Couldn’t reach sync. '+again);return}
+  if(prev)setTimeout(leaveOld,6e3,prev,code);
   const was=new Set(before.s.map(z=>z.id)),add=saved.filter(z=>!was.has(z.id)).length,other=Object.entries(sDoc.d).filter(([id])=>id!==SY.dev).sort((a,b)=>b[1].t-a[1].t)[0];
   track('sync_join',{ok:true,stations:add});
   toast(`Synced with your ${other?other[1].n:'other device'}`+(add?` · ${nst(add)} added`:''),()=>{sHold=0;clearTimeout(sT);syncReset(prev);applyDoc(before);if(prev)syncNow()})}
+/* moved from another group: once Undo has passed, the old one stops listing this device */
+async function leaveOld(was,code){if(!SY||SY.code!==code)return;
+  try{const k=await skeys(was.code);npLeave(k,was.dev);const r=await sreq(k.id);if(!r)return;const m=await unseal(k.key,r.d);delete m.d[was.dev];m.by=was.dev;await sreq(k.id,'POST',{v:r.v,d:await seal(k.key,m)})}catch(e){}}
 /* the screen. the wave runs out and back, dot after dot, like the grille under a playing station */
 const sxferArt=(a='laptop',b='phone')=>{const bars=(x,y,c)=>[0,1,2,3,4].map(i=>`<path class="${i===2?'sn':'sb'}${c}" d="M${x+i*6} ${y-(i===2?9:[4,6,0,7,3][i])}V${y}"/>`).join(''),
     w=k=>k==='phone'?34:82,dev=(k,x,c)=>k==='phone'?`<rect x="${x}" y="10" width="34" height="60" rx="7"/><path d="M${x+13} 63h8"/>${bars(x+5,46,c)}`:`<rect x="${x+10}" y="18" width="62" height="40" rx="4"/><path d="M${x} 64h82"/>${bars(x+29,46,c)}`;
@@ -2358,6 +2373,8 @@ function vSync(){
     for(const [id,d] of devs){const me=id===SY.dev,e=np.get(id);const r=icoRow('div',d.k==='phone'?'phone':'laptop',d.n+(me?' · this device':''),e?'Playing '+npName(e):[d.b,me?(sErr?'can’t reach sync':sAt?'synced '+ago(sAt):'syncing…'):'seen '+ago(d.t)].filter(Boolean).join(' · '));r.classList.add('drow');if(e){const b=el('button','back','Play here');b.setAttribute('aria-label',`Play ${npName(e)} here`);b.onclick=()=>playHere(e,'sync');r.append(b)}results.append(r)}
     if(devs.length>1&&!sPair){const a=icoRow('button','plus','Add a device','Show the pairing code again',chev());a.onclick=()=>{sfx.click();sPair=1;renderResults();results.scrollTop=0};results.append(a)}
     results.append(el('div','hint','While one device plays, the others can see its station and carry on with Play here. Lost a device? Start over from ⋯ on one you still have, and the lost one stops syncing.'))}
+  sec(SY?'Join another device':'Already on another device');const j=icoRow('button','copy','Paste its pairing link','From Settings → Sync there');j.onclick=pastePair;results.append(j);
+  if(SY)results.append(el('div','hint','This device moves to that one’s sync and brings its stations along.'));
   sec('Just once');const o=icoRow('button','share','Send a one-time copy','A QR code or link, nothing kept in sync',chev());o.onclick=()=>{track('settings_view',{view:'copy'});push({v:'copy'})};results.append(o)}
 /* settings: the cog spins and opens the sheet on Settings */
 const cog=$('cog'),GH='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z';
@@ -2553,6 +2570,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.0','2026-12-29','Paste a pairing link',0,['Settings → Sync takes a pairing link you copied, so Welle on your home screen can join your other devices too']],
   ['2.4.1','2026-12-29','Play here, when you need it',0,[],[],['What plays on another device is offered here even if Welle was already open, and the offer waits until you’re there']],
   ['2.4.0','2026-12-29','Pick up on another device',0,['With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses'],['The Sync screen shows what each device is playing']],
   ['2.3.0','2026-12-29','Songs on every device',0,['With Keep devices in sync on, the songs you’ve heard are the same on your phone and computer, encrypted like the rest'],['Removing or clearing songs does it on all of them']],
