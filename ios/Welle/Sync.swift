@@ -14,6 +14,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     private(set) var failed = false
     private(set) var at: Date?         // when it last worked
     var pairing = false                // the code shows until another device is in
+    let pickup = Pickup()
     @ObservationIgnored weak var radio: Radio!
     @ObservationIgnored var api = SyncBox.api
     @ObservationIgnored private var box: SyncBox?
@@ -25,12 +26,13 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     @ObservationIgnored private var mute = false
     @ObservationIgnored private var joining = false
     @ObservationIgnored private var carry: SyncDoc? // from the group before this one, for what can't be read here
-    @ObservationIgnored private var hold: Date?     // nothing leaves this phone before it
+    @ObservationIgnored fileprivate var hold: Date? // nothing leaves this phone before it
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var poll: Task<Void, Never>?
     private static let keys: Set<String> = ["saved", "sels", "hidden", "htags", "names", "songs"]
 
     init() {
+        pickup.sync = self
         Store.hook = { [weak self] k in
             guard Sync.keys.contains(k) else { return }
             MainActor.assumeIsolated { if let s = self, s.me != nil, !s.mute { s.due = true; s.soon(1.5) } }
@@ -38,10 +40,12 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     }
 
     /* ---------- when ---------- */
-    func start() { ready = true; active(true) } // the stations are in
+    func start() { ready = true; pickup.start(); active(true) } // the stations are in
     /* while it's open, changes from other devices arrive within a minute */
     func active(_ on: Bool) {
         poll?.cancel(); poll = nil
+        pickup.active = on
+        if on { pickup.ask = 2 }
         guard on, ready else { return }
         soon(0.2)
         poll = Task { [weak self] in while true { try? await Task.sleep(for: .seconds(60)); guard !Task.isCancelled, let s = self else { return }; s.soon(0) } }
@@ -98,6 +102,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         } catch SyncBox.Trouble.gone { if self.me == me { set(nil); radio.tell("Sync started over. Pair again in Settings") } }
         catch { if self.me == me { failed = true; due = true } }
         busy = false
+        if ok, pickup.ask > 0 { Task { await pickup.look() } }
         if again { again = false; soon(0.3) }
         return ok
     }
@@ -108,6 +113,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         me = on; Store.set("sync", on); Store.set("syncBase", nil as SyncDoc?)
         box = nil; doc = nil; at = nil; failed = false; hold = nil; again = false; due = false
         if on == nil { pairing = false }
+        pickup.reset()
     }
     private func take(_ y: Yours) { mute = true; radio.adopt(y); mute = false }
 
@@ -141,10 +147,15 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
         for (k, v) in raw.n where v.text == nil { m.n[k] = v }
         return m
     }
+    /* a station as the lists carry it, for what plays now */
+    fileprivate func entry(_ s: Station) -> JSON {
+        let o: [String: JSON] = ["id": .str(s.id), "name": .str(s.orig), "country": .str(s.country), "state": .str(s.state), "url": .str(s.url), "x": .num(s.x * 1024), "y": .num(s.y * 512), "lat": .num(s.lat), "lon": .num(s.lon)]
+        return .obj(o)
+    }
     private func unpack(_ m: SyncDoc) -> Yours {
         Yours(saved: m.s.compactMap(station), sels: m.f.map(SyncDoc.pick).filter { !$0.isEmpty }, hidden: m.h.compactMap(hid), tags: m.t.compactMap(tag), names: m.n.compactMapValues(\.text), songs: Songs.tidy((m.g ?? []).compactMap(song)))
     }
-    private func station(_ x: JSON) -> Station? {
+    fileprivate func station(_ x: JSON) -> Station? {
         let id = SyncDoc.id(x)
         guard !id.isEmpty, let la = x["lat"]?.number, let lo = x["lon"]?.number, let u = x["url"]?.text, !u.isEmpty else { return nil }
         return radio.byId[id] ?? radio.saved.first { $0.id == id } ?? Station(id: id, name: x["name"]?.text ?? "Station", url: u, lat: la, lon: lo, country: x["country"]?.text ?? "", state: x["state"]?.text ?? "")
@@ -163,8 +174,9 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             .sorted { ($0.id == me?.dev) != ($1.id == me?.dev) ? $0.id == me?.dev : $0.t != $1.t ? $0.t > $1.t : $0.id < $1.id }
     }
     static var kind: String { UIDevice.current.userInterfaceIdiom == .phone ? "phone" : "laptop" }
+    static var name: String { ProcessInfo.processInfo.isiOSAppOnMac ? "Mac" : UIDevice.current.userInterfaceIdiom == .phone ? "iPhone" : "iPad" }
     private func touch(_ m: inout SyncDoc, _ dev: String) {
-        let n = ProcessInfo.processInfo.isiOSAppOnMac ? "Mac" : UIDevice.current.userInterfaceIdiom == .phone ? "iPhone" : "iPad", b = "Welle app", t = Date().timeIntervalSince1970 * 1000, was = m.d[dev]
+        let n = Sync.name, b = "Welle app", t = Date().timeIntervalSince1970 * 1000, was = m.d[dev]
         if was?["n"]?.text == n, was?["b"]?.text == b, let w = was?["t"]?.number, t - w <= 18e5 { return }
         m.d[dev] = .obj(["n": .str(n), "b": .str(b), "k": .str(Sync.kind), "t": .num(t.rounded())])
     }
@@ -188,6 +200,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             let v = Store.get("syncVer", 0)
             Task { _ = try? await box.put(v, box.seal(m)) }
         }
+        pickup.leave(was)
         set(nil)
         radio.tell("Sync off on this device") { [weak self] in if let s = self, s.me == nil { s.set(was); s.soon(0) } }
     }
@@ -199,8 +212,8 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             set(Me(code: SyncBox.random(16), dev: was.dev)); pairing = true
             await idle()
             if await now(quiet: true) {
-                let old = SyncBox(was.code, api: api)
-                Task { try? await old.delete() }
+                let old = SyncBox(was.code, api: api), room = SyncBox(was.code, api: api, room: "now")
+                Task { try? await old.delete(); try? await room.delete() }
                 radio.tell("New sync code · pair your other devices again")
             } else { set(was); pairing = false; soon(1); radio.tell("Couldn’t start over. Try again") }
             joining = false
@@ -250,5 +263,176 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             guard let s = self, s.me?.code == code else { return }
             s.set(prev); s.take(before); s.soon(0)
         }
+    }
+}
+
+/* pick up here: which device plays what. it lives in a mailbox of its own (another hash of the same code), because it changes all the time and because older versions would write the synced lists without it.
+   only what's sounding goes in, renewed every minute, so an app that was closed stops counting; nothing is written while you have a single device. no audio passes between devices: each one opens the station itself.
+   the doc is {v:1, p: {device: {n: name, k: kind, i: this stretch of listening, t: when, s: the station as my stations keeps it}}}, the web app's to the letter. whoever takes over leaves {x: that stretch, n, t} in the other one's place, and that device pauses */
+@MainActor @Observable final class Pickup {
+    struct Other: Identifiable { let id: String, n: String, run: String, t: Double, s: Station }
+    static let act = "Play here"
+    private(set) var others: [Other] = []          // what plays elsewhere, the latest first
+    @ObservationIgnored weak var sync: Sync!
+    @ObservationIgnored var active = false         // the app is in view
+    @ObservationIgnored var ask = 2                // say so if something plays elsewhere. 2: you just came, so say it again
+    @ObservationIgnored private var here: Station? // the one sounding on this device
+    @ObservationIgnored private var run = ""
+    @ObservationIgnored private var ended: Date?
+    @ObservationIgnored private var box: SyncBox?
+    @ObservationIgnored private var ver: Int?      // the version entries is; nil: look before writing
+    @ObservationIgnored private var entries: [String: JSON] = [:]
+    @ObservationIgnored private var wrote = Date.distantPast
+    @ObservationIgnored private var claim: (dev: String, s: String)? // the device to take over from, once this one sounds
+    @ObservationIgnored private var seen: [String: Date] = [:]
+    @ObservationIgnored private var busy = false
+    @ObservationIgnored private var again = false
+    @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private var beat: Task<Void, Never>?
+    @ObservationIgnored private var offering: Task<Void, Never>?
+    private var radio: Radio { sync.radio }
+
+    /* while it plays, in the background too: a look and a renewal, by turns. in view and quiet: a look, because another device can start while this one is already open */
+    func start() {
+        guard beat == nil else { return }
+        beat = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(30))
+                guard !Task.isCancelled, let p = self else { return }
+                if p.here != nil { await p.look() } else if p.active { p.ask = max(p.ask, 1); await p.look() }
+            }
+        }
+    }
+    func on(_ s: Station) {
+        guard s != here else { return }
+        if here == nil, ended.map({ Date().timeIntervalSince($0) > 10 }) ?? true { run = SyncBox.random(6) }
+        here = s; drop()
+        if let c = claim, c.s != s.id { claim = nil }
+        soon(claim == nil ? 5 : 0) // a station you only pass on the way isn't worth telling
+    }
+    func off(_ after: Double) {
+        guard here != nil else { return }
+        here = nil; ended = Date()
+        soon(after)
+    }
+    func reset() { box = nil; ver = nil; entries = [:]; wrote = .distantPast; claim = nil; others = []; drop() }
+    /* leaving: nobody should be offered what this device plays */
+    func leave(_ me: Sync.Me) {
+        let box = SyncBox(me.code, api: sync.api, room: "now")
+        Task {
+            guard let got = try? await box.get(), let d = try? box.read(JSON.self, got.d), d["v"]?.number == 1, var p = d["p"]?.map, p[me.dev] != nil else { return }
+            p[me.dev] = nil
+            _ = try? await box.put(got.v, box.seal(JSON.obj(["v": .num(1), "p": .obj(p)])))
+        }
+    }
+    private func soon(_ s: Double) {
+        guard sync.me != nil else { return }
+        timer?.cancel()
+        timer = Task { [weak self] in
+            if s > 0 { try? await Task.sleep(for: .seconds(s)) }
+            if !Task.isCancelled { Task { await self?.look() } } // on its own, so the next change can't cut a request short
+        }
+    }
+
+    /* ---------- one round ---------- */
+    private var sounding: Station? { radio.player.silent ? nil : here } // a call can stop the sound without a pause
+    private func due(_ dev: String) -> Bool {
+        let m = entries[dev]
+        guard let s = sounding else { return m != nil }
+        if claim != nil || Date().timeIntervalSince(wrote) > 55 { return true }
+        return m?["i"]?.text != run || m?["s"]?["id"]?.text != s.id
+    }
+    func look() async {
+        guard let me = sync.me, let doc = sync.doc, doc.d.count > 1 else { return }
+        if busy { again = true; return }
+        busy = true
+        do {
+            let box = self.box ?? SyncBox(me.code, api: sync.api, room: "now")
+            self.box = box
+            for _ in 0..<4 {
+                if ver == nil || !due(me.dev) { // renewing needs no look: if someone wrote since, the write is refused
+                    let got = try await box.get()
+                    guard sync.me == me else { break }
+                    let d = try got.map { try box.read(JSON.self, $0.d) }
+                    if let d, d["v"]?.number != 1 { break } // a shape this version doesn't know: leave it alone
+                    entries = d?["p"]?.map ?? [:]; ver = got?.v ?? 0
+                }
+                if here != nil, let m = entries[me.dev], m["x"]?.text == run { yield(to: m["n"]?.text ?? "other device") }
+                guard due(me.dev), (sync.hold ?? .distantPast) < Date() else { break } // just joined: undo gets its chance first
+                let now = (Date().timeIntervalSince1970 * 1000).rounded(), c = claim
+                var p = entries.filter { k, e in k != me.dev && now - (e["t"]?.number ?? 0) < 36e5 }
+                if let s = sounding {
+                    let mine: [String: JSON] = ["n": .str(Sync.name), "k": .str(Sync.kind), "i": .str(run), "t": .num(now), "s": sync.entry(s)]
+                    p[me.dev] = .obj(mine)
+                    if let c, let i = entries[c.dev]?["i"]?.text { p[c.dev] = .obj(["x": .str(i), "n": .str(Sync.name), "t": .num(now)]) }
+                }
+                let v = try await box.put(ver ?? 0, box.seal(JSON.obj(["v": .num(1), "p": .obj(p)])))
+                guard sync.me == me else { break }
+                guard let v else { ver = nil; continue }
+                ver = v; entries = p; wrote = Date()
+                if claim?.dev == c?.dev, claim?.s == c?.s { claim = nil }
+                break
+            }
+        } catch { ver = nil } // the lists' own sync says when the service is out of reach
+        busy = false
+        refresh()
+        if ask > 0 { let a = ask; ask = 0; offer(a) }
+        if again { again = false; soon(0.3) }
+    }
+    private func refresh() {
+        let now = Date().timeIntervalSince1970 * 1000, dev = sync.me?.dev
+        var l: [Other] = []
+        for (d, e) in entries where dev != nil && d != dev {
+            guard let t = e["t"]?.number, abs(now - t) < 15e4, let i = e["i"]?.text, let x = e["s"], let s = sync.station(x), !radio.hidden.contains(where: { $0.id == s.id }) else { continue }
+            l.append(Other(id: d, n: e["n"]?.text ?? "other device", run: i, t: t, s: s))
+        }
+        others = l.sorted { $0.t > $1.t }
+        if others.isEmpty { drop() }
+    }
+    func name(_ o: Other) -> String { radio.names[o.s.id] ?? o.s.name }
+
+    /* another device took over: the sound moved, so this one rests */
+    private func yield(to n: String) {
+        here = nil; ended = nil
+        guard radio.on, !radio.paused else { return }
+        radio.paused = true
+        radio.playTask?.cancel(); radio.hush(); radio.sendWave(false); radio.setTuned(radio.tuned)
+        radio.tell("Playing on your \(n) now")
+    }
+    /* something plays on another device: offer to carry on here. it waits its turn behind the way home, the tour and other toasts */
+    private func offer(_ a: Int) {
+        guard !others.isEmpty else { return }
+        offering?.cancel()
+        offering = Task { [weak self] in
+            for _ in 0..<40 {
+                guard !Task.isCancelled, let p = self, p.active, let o = p.others.first, !p.radio.playing else { return }
+                if p.clear {
+                    let k = o.id + o.run
+                    if let at = p.seen[k], a < 2 || Date().timeIntervalSince(at) < 120 { return }
+                    p.seen[k] = Date()
+                    p.radio.tell(p.name(o), tail: "on your \(o.n)", secs: 10, act: Pickup.act) { [weak p] in p?.play(o) }
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(800))
+            }
+        }
+    }
+    private var clear: Bool {
+        let r = radio
+        if r.stage != .live || r.flight != nil || r.menu != nil || r.toast != nil { return false }
+        return r.tour == nil && r.onb == nil && !r.newsOpen && r.settings.last != .sync
+    }
+    private func drop() { if radio.toast?.act == Pickup.act { radio.hideToast() } }
+    func play(_ o: Other) {
+        let id = o.s.id
+        if radio.byId[id] == nil { // outside this phone's list: it comes with what's needed to play it at once, and its tags follow
+            o.s.thin = true; radio.add([o.s])
+            Task { try? await Task.sleep(for: .seconds(3)); await radio.fetch([id]) }
+        }
+        guard let s = radio.byId[id] else { return }
+        claim = (o.id, id)
+        if here == s { radio.settings = []; soon(0); return } // the same station already sounds here
+        if !radio.on { radio.setTuned(s) } // or waking up would sound the last one first
+        radio.playFrom(s)
     }
 }

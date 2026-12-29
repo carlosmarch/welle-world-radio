@@ -1,12 +1,14 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.4.1 is left out too: the app had it right from the start. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.4.0", date: "2026-12-29", title: "Pick up on another device",
+                new: ["With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses"], better: ["The Sync screen shows what each device is playing"]),
         Release(version: "2.3.0", date: "2026-12-29", title: "Songs on every device",
                 new: ["With Keep devices in sync on, the songs you’ve heard are the same on your phone and computer, encrypted like the rest"], better: ["Removing or clearing songs does it on all of them"]),
         Release(version: "2.2.9", date: "2026-12-29", title: "New covers for folk and country", picture: "A search for folk in Browse, folk music drawn as rolling hills",

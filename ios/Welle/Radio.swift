@@ -327,12 +327,13 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     func play(_ s: Station) {
         playTask?.cancel()
         live = s.id
+        sync.pickup.off(8)
         songStop(); listenStop()
         player.play(s.url)
         RadioBrowser.click(s.id)
         describe()
     }
-    func hush() { live = nil; songStop(); listenStop(); player.hush() }
+    func hush() { live = nil; sync.pickup.off(paused ? 1.5 : 8); songStop(); listenStop(); player.hush() }
     private func sounded(_ st: Player.Status) {
         switch st {
         case .playing:
@@ -340,8 +341,9 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
             if heardS != s { listenStop(); heardS = s; heardMs = 0 }
             if heardT == nil { heardT = Date() }
             songStart(s)
+            sync.pickup.on(s)
         case .loading: listenHold()
-        case .failed, .lost: live = nil; songStop(); listenStop()
+        case .failed, .lost: live = nil; sync.pickup.off(0); songStop(); listenStop()
         case .idle: listenHold()
         }
     }

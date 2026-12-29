@@ -51,6 +51,7 @@ import UIKit
             active = true
         } catch {}
     }
+    var silent: Bool { av.timeControlStatus == .paused }
     func volume(_ v: Float) { av.volume = v }
 
     func play(_ url: String) {
