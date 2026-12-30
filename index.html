@@ -419,7 +419,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 /* while searching, the box takes the header's place at the top of the screen; Cancel gives it back. the two move as one (glide), so they never overlap */
 .thome.searching{top:6px}.window.tagmode:has(.searching) :is(.brand,.ctl){visibility:hidden}
 /* on the way out the results are a sheet over the page (slay); pullTo() moves it, the box and the header together */
-.slay{position:absolute;inset:60px 0 0;z-index:2;overflow:hidden;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.08),0 0 0 1px var(--line)}.slay .hbody{padding-top:4px}
+.slay{position:absolute;inset:60px 0 0;z-index:2;overflow:hidden;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.06)}.slay .hbody{padding-top:4px}
 .slay.out{pointer-events:none}:is(.pulling,.searching) .hbody{overscroll-behavior:none} /* no bounce on top of the pull */
 .hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
 .hchips .pill{position:relative;background:var(--bg)}.hchips .pill::after{content:"";position:absolute;inset:-5px 0}
@@ -2727,6 +2727,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.8','2026-12-30','A cleaner sheet',0,[],['No line along the top of the search results as they slide away']],
   ['2.8.7','2026-12-30','A smoother way out of a search',0,[],['Browse is already there behind the results as a search closes, and the search box widens in one movement']],
   ['2.8.6','2026-12-30','Pull down to leave a search',0,[],['At the top of the search results, keep pulling down to close the search, like a sheet'],['No white line or header over the search box as it moves to the top']],
   ['2.8.5','2026-12-30','Done, once something plays',0,[],['In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing']],
