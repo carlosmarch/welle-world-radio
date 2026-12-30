@@ -1,10 +1,10 @@
 # Welle for iOS
 
-A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.8**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It hasn't been built in Xcode or run on a phone yet, so expect a round of small fixes the first time.
+A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.8**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It builds with Xcode 15.2 and runs on a phone, but changes are still made without either, so expect a small fix now and then.
 
 ## Open and run
 
-You need a Mac with **Xcode 16 or later**. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
+You need a Mac with **Xcode 15.2 or later**. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
 
 1. Open `ios/Welle.xcodeproj` in Xcode.
 2. Select the **Welle** target → **Signing & Capabilities**:

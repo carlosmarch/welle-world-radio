@@ -22,16 +22,16 @@ import SwiftUI
             .scrollIndicators(.hidden)
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
             .allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
-            VStack(spacing: 0) {
-                box($b.query, b).padding(.horizontal, g).padding(.top, 4)
-                Chips(g: g).allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
-            }
-            .background(Tok.bg)
-            .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).offset(y: 10).allowsHitTesting(false) }
-            .offset(y: b.searching ? 0 : -off)
+            Chips(g: g).allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
+                .padding(.top, 52).background(Tok.bg)
+                .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).offset(y: 10).allowsHitTesting(false) }
+                .offset(y: b.searching ? 0 : -off)
             if b.searching { results(b).transition(.identity) }
+            box($b.query, b).padding(.horizontal, g).padding(.top, 4).background(Tok.bg) // on top of the results, so they can never cover it
+                .offset(y: b.searching ? 0 : -off)
         }
         .clipped()
+        .geometryGroup() // the results come in while the box is on its way up: without this they'd start where it ends
         .onChange(of: typing) { _, on in
             if on { b.enterSearch() } // scrolling puts the keyboard away, but the search stays until cancel or done
         }
@@ -41,7 +41,8 @@ import SwiftUI
 
     /* what the search shows, on a sheet that starts under the box and covers the page until it's pulled down */
     private func results(_ b: Browse) -> some View {
-        ScrollView {
+        let round: CGFloat = min(20, b.pull), down = b.sink, shade: Double = down > 0 ? 0.06 : 0 // worked out first: xcode 15 can't in one expression
+        return ScrollView {
             ListPage(under: false)
                 .frame(maxWidth: 664, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, g - 12).padding(.top, 4).padding(.bottom, 40 + radio.deckH)
@@ -51,10 +52,11 @@ import SwiftUI
         .background(Tok.bg)
         .overlay(alignment: .top) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).allowsHitTesting(false) }
         .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg.opacity(0), Tok.bg], startPoint: .top, endPoint: .bottom).frame(height: 36).allowsHitTesting(false) }
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 20))
-        .shadow(color: .black.opacity(b.sink > 0 ? 0.06 : 0), radius: 12, y: -10)
+        .animation(b.glide) { // square while it lies still, or the chips would show at its corners
+            $0.clipShape(UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: round))
+                .shadow(color: .black.opacity(shade), radius: 12, y: -10).offset(y: down)
+        }
         .padding(.top, 60)
-        .animation(b.glide) { $0.offset(y: b.sink) }
         .allowsHitTesting(!b.leaving)
     }
 
