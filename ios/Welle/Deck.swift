@@ -97,7 +97,7 @@ import SwiftUI
     var body: some View {
         ScrollViewReader { at in
             ScrollView {
-                LazyVStack(spacing: 0) { ForEach(radio.rows) { s in StationRow(s: s, go: { radio.deckPick(s) }, hold: { radio.deckHold(s) }).id(s.id) } }.padding(.top, 6).padding(.bottom, 14)
+                LazyVStack(spacing: 0) { ForEach(radio.rows) { s in StationRow(s: s, cover: true, go: { radio.deckPick(s) }, hold: { radio.deckHold(s) }).id(s.id) } }.padding(.top, 6).padding(.bottom, 14)
                     .background(alignment: .top) { ScrollSpy(pull: { d, v, end in radio.listPulled(d, v, end) }) }
             }
             .scrollIndicators(.hidden)
