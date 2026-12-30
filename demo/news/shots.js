@@ -16,7 +16,7 @@ async function route(r){const q=r.request(),u=q.url();
   try{if(!fs.existsSync(k)){const a=await r.fetch({timeout:40000});if(!a.ok())return r.fulfill({response:a});fs.writeFileSync(k+'.h',JSON.stringify(a.headers()));fs.writeFileSync(k,await a.body())}
     const h=JSON.parse(fs.readFileSync(k+'.h'));delete h['content-encoding'];delete h['content-length'];h['access-control-allow-origin']='*';await r.fulfill({body:fs.readFileSync(k),headers:h})}catch(e){await r.abort().catch(()=>{})}}
 const wait=(p,t)=>p.waitForTimeout(t);
-async function open(b,theme,{store={},url='?station='+ST,clock}={}){const c=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:2,colorScheme:theme,hasTouch:true,isMobile:true});await c.route('**/*',route);const p=await c.newPage();
+async function open(b,theme,{store={},url='?station='+ST,clock,h=H}={}){const c=await b.newContext({viewport:{width:W,height:h},deviceScaleFactor:2,colorScheme:theme,hasTouch:true,isMobile:true});await c.route('**/*',route);const p=await c.newPage();
   p.on('pageerror',e=>console.error('page:',e.message));if(clock)await p.clock.install();
   await p.addInitScript(o=>{if(sessionStorage.x)return;sessionStorage.x=1;for(const k in o)localStorage['welle.'+k]=JSON.stringify(o[k])},{toured:true,onboarded:true,deckSeen:true,news:99,...store});
   await p.goto(HOST+url);return p}
@@ -28,6 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '2.5.2':[4,async p=>{await p.waitForSelector('#ann:not([hidden])',{timeout:60000});await wait(p,1500)},{store:{news:0},url:'',h:700}],
   '2.5.1':[52,async p=>{await browse(p);await chip(p,'Languages');await card(p,/^Spanish/);await chip(p,'Countries');await card(p,/^Peru/);await chip(p,/^All$/);await p.evaluate(()=>{const b=document.getElementById('hbody'),h=[...b.querySelectorAll('h2')].find(x=>/^Popular stations/.test(x.textContent));b.scrollTop+=h.getBoundingClientRect().top-122});await wait(p,1200)}],
   '2.2.9':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('folk');await wait(p,5000)}],
   '2.2.8':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('rap');await wait(p,5000)}],
