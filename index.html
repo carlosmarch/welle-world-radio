@@ -394,7 +394,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .scope::after{content:"";position:absolute;inset:-6px 0} /* 44px to the finger */
 #scopeName{min-width:0;overflow:hidden;text-overflow:ellipsis}#scopeN{flex:none;margin-left:-4px;font-variant-numeric:tabular-nums}
 .scope[hidden]{display:none}.scope .x,.pk .x{color:var(--mute);font-size:17px;line-height:1}
-/* in Browse the panel is one slim bar under the same handle: what's playing, save and play, and the deck above it. the scale stays with the map, and Lock with the scale */
+/* in Browse, and under Settings on phones (slimNow), the panel is one slim bar under the same handle: what's playing, save and play, and the deck above it. the scale stays with the map, and Lock with the scale */
 body:not(.booting) .device.slim{padding:20px max(4vw,16px) calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:640px){body:not(.booting) .device.slim{padding-bottom:max(28px,calc(8px + env(safe-area-inset-bottom)))}} /* clear of the home gesture */
 body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
@@ -580,7 +580,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nhead::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--land)}
 .nx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .nx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) 20px}
+.nbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--g) calc(20px + env(safe-area-inset-bottom))}
 /* the news fills the card but for the first line of the releases, which shows there is more below */
 .ntop{flex:none;display:flex;flex-direction:column;min-height:calc(100% - 52px)}
 .nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
@@ -593,8 +593,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nshot :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}.nshot video{opacity:0}.nshot video.on{opacity:1}
 .nkind{display:grid;grid-template-columns:56px 1fr;gap:8px;margin-top:12px;font-size:16px;line-height:1.4}.nkind h4{margin:0;font-size:14px;line-height:22.4px;font-weight:400;color:var(--mute)}
 .nkind ul{list-style:none;margin:0;padding:0}.nkind li+li{margin-top:8px}
-.nfoot{flex:none;display:flex;gap:8px;padding:12px var(--g) calc(16px + env(safe-area-inset-bottom))}
-.nfoot .tbtn{height:48px;border-radius:24px;padding:0 20px}.nfoot .go{flex:1;font-size:16px}
+.nann{height:44px;border-radius:22px;margin-top:18px}
 @media(min-width:900px){.news{align-items:center}.ncard{--g:32px;width:520px;height:min(720px,calc(100dvh - 64px));border-radius:20px;animation-name:newsIn}.nhead::before{display:none}.nhead{padding-right:20px}
   .news.out .ncard{opacity:0;transform:translateY(24px);transition:opacity .28s,transform .28s cubic-bezier(.2,.8,.2,1)}}
 @keyframes newsIn{from{opacity:0;transform:translateY(24px)}}
@@ -651,7 +650,6 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   <div class="ncard" id="ncard" role="dialog" aria-modal="true" aria-labelledby="ntitle" tabindex="-1">
     <div class="nhead" id="nhead"><span>What’s new</span><button class="nx" id="nx" aria-label="Close what’s new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="nbody" id="nbody"></div>
-    <div class="nfoot"><button class="tbtn go" id="ngo">Open Browse</button></div>
   </div></div>
 <div class="ann" id="ann" hidden>
   <svg class="amark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="19" width="2" height="6" rx="1" opacity=".32"/><rect x="9.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="20.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="26" y="19" width="2" height="6" rx="1" opacity=".32"/><rect x="14.25" y="5" width="3.5" height="21" rx="1.75" fill="#ef5a1f"/></svg>
@@ -845,7 +843,7 @@ function resize(){
   draw();rebuildBand();
 }
 new ResizeObserver(resize).observe(win);
-new ResizeObserver(()=>document.documentElement.style.setProperty('--pan',$('device').offsetHeight+'px')).observe($('device')); // the sheet stops above the player
+const panNow=()=>{if(sheetOpen)document.documentElement.style.setProperty('--pan',$('device').offsetHeight+'px')};new ResizeObserver(panNow).observe($('device')); // the sheet stops above the player, and keeps its height while it closes
 let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
 const gc=document.createElement('canvas'),gx=gc.getContext('2d'),cellC=document.createElement('canvas'),cellX=cellC.getContext('2d');
 let dotPat=null,patKey='';
@@ -1299,10 +1297,17 @@ function setLock(v){if(v===locked||v&&mode==='tags')return;
 function finishLock(){lockBtn.setAttribute('aria-pressed',locked?'true':'false');lockBtn.classList.add('tuning');syncPeek(); // forces caption and label to refresh
   dgrip.classList.toggle('locked',locked);paintBand();syncBand()}
 if(store.get('deck',false)){deckOpen=true;deckL=1;placeDeck(DC,false);deck.setAttribute('aria-hidden','false');dgrip.setAttribute('aria-expanded','true');dgrip.setAttribute('aria-label','Hide player controls')}else deck.inert=true;
+/* the slim bar: in Browse, and on phones while Settings is open, which leaves its rows more room. on the map the panel slides between its two heights and the map keeps its centre */
+const slimNow=()=>!col&&(mode==='tags'||sheetOpen&&!side.matches);let slide=null;
+function centreOn(p){const f=flying,k=T.k,x=p.x+nearOff(p.x,rawX());flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-p.y*k).scale(k));flying=f} // set as flights are: translateTo would push it off the poles when zoomed out
+function syncSlim(){const v=slimNow();if(slide){slide.cancel();slide=null}if(v===device.classList.contains('slim'))return;
+  const c=resize.done?viewCenter():null,was=device.offsetHeight;device.classList.toggle('slim',v);if(c){resize();if(!flying)centreOn(c)}
+  const h=device.offsetHeight,d=h-was;if(!d||RM.matches)return;const sh=`0 ${Math.min(h,Math.abs(d))}px 0 var(--body),0 ${Math.abs(d)}px 0 var(--body)`; // its own colour under it, so nothing shows through on the way
+  slide=device.animate([{transform:`translateY(${d}px)`,boxShadow:sh},{transform:'none',boxShadow:sh}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})}
 /* wide screens: the same player as a column beside the map, everything in it open, so there's no handle and no stops (setLevel, placeDeck). the scale goes under the map, where it keeps its length */
 const wide=matchMedia('(min-width:1100px) and (min-height:560px)');
-function setCol(){const v=wide.matches;if(v===col)return;const inner=document.querySelector('.inner'),c=resize.done?viewCenter():null,tg=mode==='tags';
-  if(v){deckL=0;deckOpen=false;placeDeck(0,false)}col=v;document.body.classList.toggle('pcol',v);device.classList.toggle('slim',tg&&!v);
+function setCol(){const v=wide.matches;if(v===col)return;const inner=document.querySelector('.inner'),c=resize.done?viewCenter():null,tg=mode==='tags';if(slide)slide.cancel();
+  if(v){deckL=0;deckOpen=false;placeDeck(0,false)}col=v;document.body.classList.toggle('pcol',v);device.classList.toggle('slim',slimNow());
   if(v){$('dial').append(band,$('scope'));device.prepend(inner);deck.append(dlist);deck.inert=false;deck.setAttribute('aria-hidden','false');$('dart').inert=false} // the reading order follows: name, controls, list
   else{inner.append(band,$('scope'));device.append(inner);deck.prepend(dlist);setLevel(store.get('deck',false)&&!tg?1:0,true)}
   if(c){resize();const f=flying;flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-(c.x+nearOff(c.x,rawX()))*T.k,H/2-c.y*T.k).scale(T.k));flying=f;rebuildBand()} // the map keeps its centre
@@ -1333,9 +1338,9 @@ function placeSheet(p,animate){sheetP=p;sheet.classList.toggle('anim',animate);s
   clearTimeout(placeSheet.t);const gone=g=>{sheet.classList.toggle('gone',g);scrim.classList.toggle('gone',g)};if(p>0){if(sheet.classList.contains('gone')){gone(false);sheet.offsetWidth}} // back in layout at the closed spot first, so it still slides inelse if(!animate)gone(true); // fully closed: hidden, so its shadow can't haze the top (or tint iOS's status bar)
   else placeSheet.t=setTimeout(()=>{if(sheetP===0)gone(true)},400); // and if transitionend never comes (no move, interrupted), hide it anyway
   sheet.style.transform=side.matches?`translateX(calc(${(1-p)*100}% + ${(1-p)*40}px))`:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`;scrim.style.opacity=p;scrim.style.pointerEvents=p>.5?'auto':'none'}
-function openSheet(){const was=sheetOpen;endGhosts();sheetOpen=true;useHost();track('settings_open');if(!was)sfx.click();nav=[{v:'settings'}];if(deckL&&!side.matches)setLevel(0,true);
+function openSheet(){const was=sheetOpen;endGhosts();sheetOpen=true;useHost();track('settings_open');if(!was)sfx.click();nav=[{v:'settings'}];if(deckL&&!side.matches)setLevel(0,true);syncSlim();panNow();
   placeSheet(1,true);sheet.setAttribute('aria-hidden','false');renderResults();results.scrollTop=0;syncExpanded()}
-function closeSheet(via){q.blur();if(!sheetOpen)return;sfx.click();track('sheet_close',typeof via==='string'?{via}:{});sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();useHost();if(browsing())renderResults()}
+function closeSheet(via){q.blur();if(!sheetOpen)return;sfx.click();track('sheet_close',typeof via==='string'?{via}:{});sheetOpen=false;placeSheet(0,true);sheet.setAttribute('aria-hidden','true');syncExpanded();useHost();syncSlim();if(browsing())renderResults()}
 function syncExpanded(){$('cog').setAttribute('aria-expanded',sheetOpen?'true':'false')}
 /* on phones, swipe down to put the sheet away: it follows the finger, and a flick or a past-halfway release closes it.
    only from the header, or from the list once it's scrolled to the top, so scrolling the list still belongs to the browser.
@@ -1370,7 +1375,7 @@ const swEnd=()=>{if(!sw||!sw.on){sw=null;return}const {on,v}=sw;sw=null;
   if(on===2){if(!pg)return;const x=parseFloat(pg.lay.style.transform.slice(11))||0;pageEnd(v>.4||(v>-.4&&x>pg.w*.35));return}
   (v>.4||(v>-.4&&sheetP<.6))?closeSheet('swipe'):placeSheet(1,true)};
 sheet.addEventListener('touchend',swEnd);sheet.addEventListener('touchcancel',swEnd);
-side.addEventListener('change',()=>placeSheet(sheetOpen?1:0,false));
+side.addEventListener('change',()=>{syncSlim();placeSheet(sheetOpen?1:0,false)});
 sheet.addEventListener('transitionend',e=>{if(e.target===sheet&&sheetP===0){clearTimeout(placeSheet.t);sheet.classList.add('gone');scrim.classList.add('gone')}});
 scrim.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
@@ -1814,12 +1819,11 @@ function buildGroups(){
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
-  win.classList.toggle('tagmode',tg);device.classList.toggle('slim',tg&&!col);ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
-  const at=p=>{const f=flying,k=T.k,x=p.x+nearOff(p.x,rawX());flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-p.y*k).scale(k));flying=f}; // set as flights are: translateTo would push it off the poles when zoomed out
-  if(c){resize();at(c)} // the panel's height changed: the map keeps its centre
+  if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
+  if(c){resize();centreOn(c)} // the panel's height changed: the map keeps its centre
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
-  if(mode==='map'&&tuned){at(tuned);store.set('view',viewCenter())}
+  if(mode==='map'&&tuned){centreOn(tuned);store.set('view',viewCenter())}
   if(mode==='tags')homeSig='';rebuildBand();draw();if(tuned)setTuned(tuned)}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
 
@@ -2570,7 +2574,7 @@ function showTourStep(i){tourI=i;const st=TOUR[i];const tt=typeof st.t==='functi
   const last=i===TOUR.length-1;$('tnext').textContent=last?(on?'Done':'Start listening'):'Next';$('tback').hidden=i===0;$('tskip').hidden=last;
   const d=$('tdots');d.textContent='';TOUR.forEach((_,k)=>d.append(el('i',k===i?'on':null)));
   tcard.setAttribute('aria-label',`Step ${i+1} of ${TOUR.length}: ${tt}`);placeTour();tourNudge(st.nudge);track('tour_step',{step:i+1,step_name:tt});$('tnext').focus({preventScroll:true})}
-function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();if(mode!=='map')setMode('map');closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
+function startTour(from){if(tourOpen())return;if(sheetOpen)closeSheet();if(mode!=='map')setMode('map');if(slide)slide.cancel();closeMenu();tourFrom=from||'auto';store.set('toured',true);track('tour_start',{source:tourFrom});
   tourEl.hidden=false;showTourStep(0)}
 function endTour(done){if(!tourOpen())return;track(done?'tour_complete':'tour_skip',{step:tourI+1,source:tourFrom});tourI=-1;tourEl.hidden=true;tourNudge(null);sfx.click();
   if(done){if(!on)powerUp();hintDeck(true)} // the last tap is a real gesture, so it can start the sound; the deck peeks every time the tour ends on its handle step
@@ -2590,10 +2594,11 @@ addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
   const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
-/* ---------- what's new: the latest additions, announced once to people who already know Welle (ANN, a card) and kept in Settings (a sheet, with every release under them). For the next announcement, rewrite ANN and vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
+/* ---------- what's new: the latest additions, announced once to people who already know Welle (ANNS, a card) and kept in Settings (a sheet, with every release under them). For the next announcement, add it to the top of ANNS, rewrite vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.6.0','2026-12-30','More room in Settings','Settings on a phone, with one slim bar under it for the station playing',['In What’s new, a release that came with an announcement can show it again'],['On phones the player shrinks to one slim bar while Settings is open','What’s new has no button in the way of the releases']],
   ['2.5.4','2026-12-30','Swipe the news away',0,[],['Swipe the news card down to close it','Bolder covers on its shelves, and a clearer edge in the dark']],
   ['2.5.3','2026-12-30','Covers in Stations','Popular stations in Browse, each with a cover that marks where it is in orange',[],['In Stations and in search every station has its cover, with the orange bars on the one playing']],
   ['2.5.2','2026-12-30','News on a card','A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers',[],['What’s new is announced on one card, and every release stays in Settings']],
@@ -2644,10 +2649,11 @@ function relPic(v,alt,th){const f=el('div','nshot'),i=el('img'),src=`media/new-$
 function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('aria-label','Every release');if(relIO)relIO.disconnect();
   relIO=new IntersectionObserver(es=>{for(const {target:m,isIntersecting:on} of es){if(on){if(!m.src)m.src=m.dataset.src;m.play().catch(()=>{})}else m.pause()}},{root:nbody,threshold:.25});
   for(const [v,d,title,pic,...kinds] of RELEASES){const a=el('article'),m=el('p',null,v+' · '),t=el('time',null,new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));t.dateTime=d;m.append(t);a.append(el('h3',null,title),m);if(pic)a.append(relPic(v,pic,th));
-    kinds.forEach((items,i)=>{if(!items.length)return;const r=el('div','nkind'),u=el('ul');for(const x of items)u.append(el('li',null,x));r.append(el('h4',null,['New','Better','Fixed'][i]),u);a.append(r)});w.append(a)}
+    kinds.forEach((items,i)=>{if(!items.length)return;const r=el('div','nkind'),u=el('ul');for(const x of items)u.append(el('li',null,x));r.append(el('h4',null,['New','Better','Fixed'][i]),u);a.append(r)});
+    const n=ANNS.find(n=>n.v===v);if(n){const b=el('button','hbtn nann','Show announcement');b.setAttribute('aria-label','Show announcement: '+n.title);b.onclick=()=>{sfx.click();openAnn(n,'news')};a.append(b)}w.append(a)}
   return w}
 const newsOpen=()=>!!newsFrom;
-/* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); the button goes there. it's silent, so nothing plays until you tap */
+/* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); a tap on it goes there. it's silent, so nothing plays until you tap */
 function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');else if(deckL)setLevel(0,true);if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
   const t=newsTheme(),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
@@ -2658,7 +2664,6 @@ function openNews(from){if(newsOpen())return;newsFrom=from;newsRead=false;store.
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
   newsT=setTimeout(()=>{news.hidden=true;nbody.textContent='';if(relIO)relIO.disconnect()},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
 $('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
-$('ngo').onclick=newsGo;
 nbody.addEventListener('scroll',()=>{if(newsRead||!newsOpen()||nbody.scrollTop<80)return;newsRead=true;track('news_releases',{source:newsFrom})},{passive:true});
 /* swipe down to put it away, from the top or from the list once it's scrolled up */
 let nw=null;
@@ -2671,15 +2676,15 @@ const nwEnd=()=>{const w=nw;nw=null;if(!w||!w.on||!newsOpen())return;
   if(w.v>.4||(w.v>-.4&&w.d>ncard.offsetHeight*.35)){closeNews('swipe');return}
   ncard.style.cssText='animation:none;transition:transform .28s cubic-bezier(.2,.8,.2,1)';$('nveil').style.cssText='animation:none;transition:opacity .28s'};
 ncard.addEventListener('touchend',nwEnd);ncard.addEventListener('touchcancel',nwEnd);
-addEventListener('keydown',e=>{if(!newsOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
+addEventListener('keydown',e=>{if(!newsOpen()||annOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
   if(e.key==='Escape'){e.preventDefault();closeNews('esc')}
   else if(/^(Arrow|Page)(Up|Down)$/.test(e.key)){e.preventDefault();nbody.scrollBy({top:(e.key.endsWith('Up')?-1:1)*(e.key[0]==='P'?nbody.clientHeight*.85:80),behavior:RM.matches?'auto':'smooth'})}
   else if(e.key==='Tab'){const f=[...ncard.querySelectorAll('button')],a=f.indexOf(document.activeElement);e.preventDefault();f[a<0?(e.shiftKey?f.length-1:0):(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
-/* the announcement: any one piece of news on a card. {id, title, text, go: the button, note: small print, act: what the button does, art: two shelves of covers, [a pick as in a filter, its width in px]} */
-const ANN={id:'browse',title:'Every kind of radio, on one page',text:'Meet Browse: search, your stations and every genre, mood and country, beside Map.',go:'Open Browse',note:'You’ll find every release in Settings → What’s new.',act:newsGo,
-  art:[[['mood','chill',84],['genre','jazz',90],['genre','hip hop',80],['genre','rock',96],['era','1980s',84]],[['lang','spanish',88],['genre','soul',96],['genre','house',80],['genre','folk',88],['topic','sports',84]]]};
+/* the announcement: any one piece of news on a card, newest first; the first is the one shown by itself, and each can be seen again from its release in What's new. {id, v: its release, title, text, go: the button, note: small print, act: what the button does, art: two shelves of covers, [a pick as in a filter, its width in px]} */
+const ANNS=[{id:'browse',v:'2.5.2',title:'Every kind of radio, on one page',text:'Meet Browse: search, your stations and every genre, mood and country, beside Map.',go:'Open Browse',note:'You’ll find every release in Settings → What’s new.',act:newsGo,
+  art:[[['mood','chill',84],['genre','jazz',90],['genre','hip hop',80],['genre','rock',96],['era','1980s',84]],[['lang','spanish',88],['genre','soul',96],['genre','house',80],['genre','folk',88],['topic','sports',84]]]}];
 const ann=$('ann'),acard=$('acard');let annOn=null,annT=0,annBack=null;const annOpen=()=>!!annOn;
-function openAnn(a){if(annOpen())return;annOn=a;track('announcement_open',{announcement:a.id});closeMenu();annBack=document.activeElement;clearTimeout(annT);
+function openAnn(a,from){if(annOpen())return;annOn=a;track('announcement_open',{announcement:a.id,source:from});closeMenu();annBack=document.activeElement;clearTimeout(annT);
   const shelf=l=>{const e=el('div','ashelf');e.setAttribute('aria-hidden','true');for(const [f,v,w] of l){const b=el('span'),c=el('canvas');b.style.width=w+'px';c._vs=[[f,v]];b.append(c);e.append(b)}return e};
   const t=el('div','atext'),h=el('h2',null,a.title),p=el('p',null,a.text),g=el('button','tbtn go',a.go);h.id='atitle';p.id='adesc';g.onclick=()=>{closeAnn('go');a.act()};t.append(h,p,g);if(a.note)t.append(el('small',null,a.note));
   acard.replaceChildren(shelf(a.art[0]),t,shelf(a.art[1]));ann.classList.remove('out','aset');annPull(0);ann.hidden=false;ann.scrollTop=0;for(const c of acard.querySelectorAll('canvas'))paintCover(c);acard.focus({preventScroll:true})}
@@ -2703,7 +2708,7 @@ function maybeNews(){const due=()=>!sample&&!viaShare&&store.get('toured',false)
   let last=0;const ac=new AbortController(),o={capture:true,passive:true,signal:ac.signal},hit=e=>{if(e.type!=='pointermove'||e.buttons)last=performance.now()};
   for(const t of ['pointerdown','pointermove','pointerup','wheel','keydown'])addEventListener(t,hit,o);
   const busy=()=>intro||sheetOpen||searching||dsys||tourOpen()||onbOpen()||document.hidden||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||last&&performance.now()-last<4000;
-  const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();store.set('news',NEWS);openAnn(ANN)};setTimeout(go,1200)}
+  const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();store.set('news',NEWS);openAnn(ANNS[0],'auto')};setTimeout(go,1200)}
 if(!store.get('toured',false))store.set('news',NEWS); // on a first visit all of it is new
 readColors();renderSaved();setCol();setMode(mode);resize();loadLand();loadStations();
 }
