@@ -316,7 +316,7 @@ import SwiftUI
         } else {
             let st = b.rows(l)
             Sec(st.isEmpty ? "No stations match" : b.term.isEmpty ? b.head(l) : (st.count >= 100 ? "100+" : "\(st.count)") + " results")
-            ForEach(st) { s in StationRow(s: s, go: { b.pickRow(s, l, st) }) }
+            ForEach(st) { s in StationRow(s: s, cover: true, go: { b.pickRow(s, l, st) }) }
         }
     }
     @ViewBuilder private func results(_ b: Browse) -> some View {
@@ -329,12 +329,12 @@ import SwiftUI
                     .rowBox().tapHold({ b.remember(); b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
             }
         }
-        if !f.stations.isEmpty { Sec("Stations · " + (f.stations.count >= 100 ? "100+" : "\(f.stations.count)")); ForEach(f.stations) { s in StationRow(s: s, go: { b.pickFound(s) }) } }
+        if !f.stations.isEmpty { Sec("Stations · " + (f.stations.count >= 100 ? "100+" : "\(f.stations.count)")); ForEach(f.stations) { s in StationRow(s: s, cover: true, go: { b.pickFound(s) }) } }
         else if f.state == .none { Sec("No stations match") }
         switch f.state {
         case .asking: Sec("Searching all of Radio Browser…")
         case .failed: Sec("Couldn’t search all of Radio Browser. Try again in a moment")
-        case .done where !f.far.isEmpty: Sec("More stations · " + (f.far.count >= 100 ? "100+" : "\(f.far.count)")); ForEach(f.far) { s in StationRow(s: s, go: { b.pickFound(s) }, hold: { b.holdFound(s) }) }
+        case .done where !f.far.isEmpty: Sec("More stations · " + (f.far.count >= 100 ? "100+" : "\(f.far.count)")); ForEach(f.far) { s in StationRow(s: s, cover: true, go: { b.pickFound(s) }, hold: { b.holdFound(s) }) }
         case .done where f.stations.isEmpty: Sec("No stations match")
         default: EmptyView()
         }
