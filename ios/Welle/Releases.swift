@@ -7,6 +7,9 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.9.0", date: "2026-12-30", title: "Slide the player by its cover",
+                new: ["Slide the song’s cover or the controls down to close the player, or up for the list"],
+                better: ["In Browse, tapping the station’s name pauses and plays, as on the map; the Map button leads back"]),
         Release(version: "2.8.10", date: "2026-12-30", title: "The list opens in one movement",
                 fixed: ["The player’s list rises with the panel, its stations already in place", "Search results fade into the player as Browse does"]),
         Release(version: "2.8.9", date: "2026-12-30", title: "Covers in the player’s list", picture: "The player’s list open on a phone, each station with a cover that marks where it is in orange",

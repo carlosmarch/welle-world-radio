@@ -25,6 +25,33 @@ import SwiftUI
     }
 }
 
+/* the cover, big or small, and the controls slide the deck as the handle does, a stop at a time. a tap still does what's under it: only once the finger moves does the slide take over */
+@MainActor struct DeckSlide: ViewModifier {
+    @Environment(Radio.self) private var radio
+    @State private var from: CGFloat?
+    @State private var level = 0
+    @GestureState private var down = false
+    func body(content: Content) -> some View {
+        content.contentShape(Rectangle())
+            .onChange(of: down) { _, d in if !d, from != nil { DispatchQueue.main.async { if from != nil { from = nil; radio.deckSlid(0, 0, from: level) } } } } // the system took the touch away
+            .highPriorityGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                .updating($down) { _, d, _ in d = true }
+                .onChanged { g in
+                    let y = g.translation.height
+                    if from == nil {
+                        guard abs(y) > abs(g.translation.width) else { return }
+                        from = radio.deckH; level = radio.deckL
+                    }
+                    if let from { radio.deckDrag(from - y) }
+                }
+                .onEnded { g in
+                    guard from != nil else { return }
+                    from = nil
+                    radio.deckSlid(g.translation.height, g.velocity.height / 1000, from: level)
+                })
+    }
+}
+
 /* above the panel: the cover of the song, the controls, and at the last stop the stations on the scale */
 @MainActor struct DeckView: View {
     @Environment(Radio.self) private var radio
@@ -48,9 +75,10 @@ import SwiftUI
                     .frame(maxWidth: .infinity).frame(height: art * ds, alignment: .top).clipped()
                     .offset(x: still ? 0 : -(1 - ds) * min(w * 0.38, 400)).opacity(min(1, ds * 4)).allowsHitTesting(lp <= 0.5)
                     .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(lp > 0.5)
+                    .modifier(DeckSlide())
                     .transition(.opacity)
             }
-            Controls(slim: slim).frame(maxWidth: most).frame(height: 60)
+            Controls(slim: slim).frame(maxWidth: most).frame(height: 60).modifier(DeckSlide())
         }
         .padding(.top, 24).padding(.horizontal, pad).padding(.bottom, 22)
         .frame(maxWidth: .infinity).frame(height: max(radio.deckH, radio.deckC), alignment: .top)
