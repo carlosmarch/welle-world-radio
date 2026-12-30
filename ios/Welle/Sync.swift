@@ -140,6 +140,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             let new: [String: JSON] = ["a": .str(x.a), "b": .str(x.b), "s": .str(x.s), "n": .str(x.n), "t": .num(x.ms)]
             var o = (G[SyncDoc.song(.obj(new))]?.map ?? [:]).merging(new) { _, z in z }
             if let c = x.c { o["c"] = .str(c) }
+            if let g = x.g { o["g"] = .num(Double(g)) }
             return .obj(o)
         }
         m.g = heard + (raw.g ?? []).filter { song($0) == nil }
@@ -162,7 +163,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     }
     private func song(_ x: JSON) -> Song? {
         guard let a = x["a"]?.text, let b = x["b"]?.text, let s = x["s"]?.text, let t = x["t"]?.number else { return nil }
-        return Song(a: a, b: b, s: s, n: x["n"]?.text ?? "Station", t: Date(timeIntervalSince1970: t / 1000), c: x["c"]?.text)
+        return Song(a: a, b: b, s: s, n: x["n"]?.text ?? "Station", t: Date(timeIntervalSince1970: t / 1000), c: x["c"]?.text, g: x["g"]?.number.flatMap { Int(exactly: $0) })
     }
     private func hid(_ x: JSON) -> HiddenStation? { let id = SyncDoc.id(x); return id.isEmpty ? nil : HiddenStation(id: id, name: x["name"]?.text ?? "", country: x["country"]?.text ?? "") }
     private func tag(_ x: JSON) -> HiddenTag? { if let f = x["f"]?.text.flatMap(Facet.init(rawValue:)), let v = x["v"]?.text { return HiddenTag(f: f, v: v) }; return nil }
@@ -290,6 +291,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var beat: Task<Void, Never>?
     @ObservationIgnored private var offering: Task<Void, Never>?
+    @ObservationIgnored private var going: Task<Void, Never>? // the offer has been seen: it's on its way out
     private var radio: Radio { sync.radio }
 
     /* while it plays, in the background too: a look and a renewal, by turns. in view and quiet: a look, because another device can start while this one is already open */
@@ -409,8 +411,8 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
                 if p.clear {
                     let k = o.id + o.run
                     if let at = p.seen[k], a < 2 || Date().timeIntervalSince(at) < 120 { return }
-                    p.seen[k] = Date()
-                    p.radio.tell(p.name(o), tail: "on your \(o.n)", secs: 10, act: Pickup.act) { [weak p] in p?.play(o) }
+                    p.seen[k] = Date(); p.going?.cancel(); p.going = nil
+                    p.radio.tell(p.name(o), tail: "on your \(o.n)", stay: true, act: Pickup.act) { [weak p] in p?.play(o) }
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(800))
@@ -420,9 +422,19 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     private var clear: Bool {
         let r = radio
         if r.stage != .live || r.flight != nil || r.menu != nil || r.toast != nil { return false }
-        return r.tour == nil && r.onb == nil && !r.newsOpen && r.settings.last != .sync
+        return r.tour == nil && r.onb == nil && !r.newsOpen && r.ann == nil && r.settings.last != .sync
     }
-    private func drop() { if radio.toast?.act == Pickup.act { radio.hideToast() } }
+    private func drop() { going?.cancel(); going = nil; if radio.toast?.act == Pickup.act { radio.hideToast() } }
+    /* the offer waits until someone is there, then 10 s more */
+    func touched() {
+        guard going == nil, let t = radio.toast, t.act == Pickup.act else { return }
+        going = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard !Task.isCancelled, let p = self else { return }
+            p.going = nil
+            if p.radio.toast?.id == t.id { p.radio.hideToast() }
+        }
+    }
     func play(_ o: Other) {
         let id = o.s.id
         if radio.byId[id] == nil { // outside this phone's list: it comes with what's needed to play it at once, and its tags follow

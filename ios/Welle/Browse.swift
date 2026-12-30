@@ -26,7 +26,7 @@ import CoreLocation
 
     struct Card: Identifiable { let pick: Pick; var count: Int; var name: String?; var pic: Pick?; var id: String { pick.key } }
     struct Section { let f: Facet; var total = 0; var cards: [Card] = [] }
-    struct Page { var tiles: [CoverOf] = [], you: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
+    struct Page { var tiles: [CoverOf] = [], you: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], rising = 0, heard: Song?, alike: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
     struct Found { var tags: [(tag: Tag, count: Int)] = [], stations: [Station] = [], far: [Station] = [], state: Far = .none; enum Far { case none, asking, done, failed } }
 
     @ObservationIgnored weak var radio: Radio!
@@ -40,6 +40,9 @@ import CoreLocation
     var typed = false              // since the box was tapped: until then every recent search shows
     var geo: Place = .ask
     var opened = 0                 // the page comes in afresh once for each
+    private var rarePool: [Rare]?  // asked for once a visit, when the card comes near
+    var rareAt = ""                // the one the card shows
+    @ObservationIgnored private var rareBusy = false
     @ObservationIgnored var here: (x: Double, y: Double)?
     @ObservationIgnored let where_ = Whereabouts()
     @ObservationIgnored var sig = ""
@@ -96,12 +99,15 @@ import CoreLocation
             let k = Tags.kin(g0, S, hidden: r.htSet).prefix(13).map { Card(pick: Pick(Facet.kind($0.v), $0.v), count: $0.c) }
             if k.count > 2 { p.like = Txt.title(g0); p.feat = k[0]; p.lands = lands(k[0].pick); p.kin = Array(k.dropFirst()) }
         }
-        p.popular = Array(pool(.popular).prefix(14)); p.trending = Array(pool(.trending).prefix(14))
-        if let c = r.tuned?.country, !c.isEmpty {
-            p.land = Pick.land(c)
-            p.air = Tags.counts(S, Pick(.country, c), hidden: r.htSet)[.genre]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) }.prefix(12)
-                .map { Card(pick: Pick([.genre: [$0.v], .country: [c]]), count: $0.c, name: Txt.title($0.v), pic: Pick(.genre, $0.v)) }
+        p.popular = Array(pool(.popular).prefix(14));
+        let up = pool(.trending)
+        p.trending = Array(up.prefix(14)); p.rising = up.count
+        for x in r.songs.prefix(20) { // the last song you kept that leads somewhere
+            let l = Tags.like(x, src: r.byId[x.s], S, saved: r.savedIDs, hidden: r.htSet)
+            if l.count > 2 { p.heard = x; p.alike = l; break }
         }
+        p.land = r.tuned?.country ?? ""
+        p.air = onAir(p.land)
         let fav = Set(r.taste.o), kindsInOrder: [Facet] = [.mood, .genre, .era, .country, .region, .lang, .topic]
         func liked(_ f: Facet) -> Bool { fav.contains(f == .region ? .country : f) }
         p.order = kindsInOrder.filter(liked) + kindsInOrder.filter { !liked($0) } // the kinds you picked in onboarding come first
@@ -109,10 +115,20 @@ import CoreLocation
         fill(p.order)
         recount()
     }
+    /* the genres of the tuned station's country. it follows the needle to another country */
+    private func onAir(_ c: String) -> [Card] {
+        guard !c.isEmpty else { return [] }
+        return Tags.counts(radio.stations, Pick(.country, c), hidden: radio.htSet)[.genre]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) }.prefix(12)
+            .map { Card(pick: Pick([.genre: [$0.v], .country: [c]]), count: $0.c, name: Txt.title($0.v), pic: Pick(.genre, $0.v)) }
+    }
+    func landNow() {
+        guard radio.mode == .tags, !sig.isEmpty, tab == .all, let c = radio.tuned?.country, c != page.land else { return }
+        page.land = c; page.air = onAir(c)
+    }
     private func lands(_ o: Pick) -> String {
         var m = Tally()
         for s in radio.stations where !s.country.isEmpty && o.fits(s) { m.add(s.country) }
-        return m.ranked.prefix(3).map { Pick.land($0.v) }.joined(separator: ", ")
+        return m.ranked.prefix(3).map { Facet.land($0.v) }.joined(separator: ", ")
     }
 
     /* a kind of tag, in the tuned mix: the picked one first, then the ones you like, then what would leave something. a shelf on the all page, a grid on its own */
@@ -229,6 +245,49 @@ import CoreLocation
         radio.playFrom(s, .list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: l.name)
     }
 
+    /* because you heard: its song was removed, here or on another device */
+    func heardGone() { if let x = page.heard, !radio.songs.contains(where: { $0.key == x.key }) { stale() } }
+    func tapAlike(_ s: Station) {
+        guard let x = page.heard else { return }
+        if radio.tuned == s { radio.togglePause(); return }
+        radio.tones.click()
+        radio.playFrom(s, .list, key: "song:" + page.alike.map(\.id).joined(separator: ","), label: "Like \(x.b)")
+    }
+
+    /* ---------- rarely heard: one at a time, from the rest of radio browser. they join the map only once you play one ---------- */
+    var rares: [Rare]? { rarePool.map { l in let no = Set(radio.hidden.map(\.id)); return l.filter { !no.contains($0.s.id) } } } // nil: not here yet
+    var rare: Rare? { let l = rares ?? []; return l.first { $0.s.id == rareAt } ?? l.first }
+    func fetchRare() {
+        guard rarePool == nil, !rareBusy else { return }
+        rareBusy = true
+        Task {
+            let l = await RadioBrowser.rare(), mine = radio.savedIDs
+            rarePool = l.filter { !mine.contains($0.s.id) }.shuffled()
+            rareAt = rare?.s.id ?? ""; rareBusy = false
+        }
+    }
+    func tapRare() {
+        guard let z = rare else { return }
+        if radio.tuned == z.s { radio.togglePause(); return }
+        radio.tones.click(); playRare(z.s)
+    }
+    /* while one plays, the next one plays too, like a turn of the dial */
+    func nextRare() {
+        guard let l = rares, let z = rare, let i = l.firstIndex(where: { $0.s.id == z.s.id }) else { return }
+        let n = l[(i + 1) % l.count].s, sounds = radio.tuned == z.s && radio.playing
+        radio.tones.tick(); radio.touchedAt = Date()
+        rareAt = n.id
+        if sounds { playRare(n) }
+    }
+    func holdRare() { if let z = rare { radio.add([z.s]); radio.openMenu(radio.byId[z.s.id] ?? z.s) } }
+    private func playRare(_ s: Station) {
+        let l = (rares ?? []).map(\.s)
+        radio.add(l)
+        radio.playFrom(s, .list, key: "rare:" + l.map(\.id).joined(separator: ","), label: "Rarely heard")
+    }
+    /* the card follows the scale along its list, so it always shows the one playing */
+    func followRare() { if let t = radio.tuned, t.id != rareAt, let sc = radio.scope, sc.kind == .list, sc.key.hasPrefix("rare:"), sc.ids.contains(t.id) { rareAt = t.id } }
+
     /* ---------- lists ---------- */
     /* what a list shows is what tunes */
     func pool(_ l: Lists) -> [Station] {
@@ -313,7 +372,10 @@ import CoreLocation
         for k in Facet.allCases {
             for (v, c) in all[k]!.ranked where c > 0 {
                 let l = Txt.norm(k.label(v))
-                if Browse.has(l, t) { let n = m[k]![v] ?? 0; hits.append((Tag(f: k, v: v), n > 0 ? n : c, l.hasPrefix(t) ? 0 : 1)) } // the count is what a tap leaves
+                if Browse.has(l, t) || (k == .country && Browse.has(Txt.norm(v), t)) { // a country is found by its formal name too
+                    let n = m[k]![v] ?? 0
+                    hits.append((Tag(f: k, v: v), n > 0 ? n : c, l.hasPrefix(t) ? 0 : 1)) // the count is what a tap leaves
+                }
             }
         }
         f.tags = hits.enumerated().sorted { let a = $0.element, b = $1.element; return a.2 != b.2 ? a.2 < b.2 : a.1 != b.1 ? a.1 > b.1 : $0.offset < $1.offset }.prefix(5).map { ($0.element.0, $0.element.1) }

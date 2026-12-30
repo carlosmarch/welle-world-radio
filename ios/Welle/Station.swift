@@ -81,8 +81,10 @@ enum Facet: String, CaseIterable, Codable, Hashable {
         case .lang: "languages"; case .country: "countries"; case .region: "regions"
         }
     }
-    var plain: Bool { self == .country || self == .region } // shown as written; the rest are title-cased tags
-    func label(_ v: String) -> String { plain ? v : Txt.title(v) }
+    /* a region is shown as written, a country by its everyday name; the rest are title-cased tags */
+    func label(_ v: String) -> String { self == .country ? Facet.land(v) : self == .region ? v : Txt.title(v) }
+    /* radio browser gives countries their formal names. people see the everyday one; stations, filters and links keep the original */
+    static func land(_ c: String) -> String { Words.lands[c] ?? (c.hasPrefix("The ") ? String(c.dropFirst(4)) : c) }
     private static let decade = Rx(#"^((19|20)?\d0s|oldies)$"#)
     static func kind(_ t: String) -> Facet { Words.mood.contains(t) ? .mood : Words.topic.contains(t) ? .topic : decade.hit(t) ? .era : .genre }
 }
@@ -106,9 +108,6 @@ struct Pick: Codable, Hashable {
     /* the same tags in any order are the same filter */
     var key: String { facets.map { f in f.rawValue + ":" + self[f].sorted().joined(separator: "\u{1}") }.joined(separator: "\u{2}") }
     var label: String { facets.map { f in self[f].map(f.label).joined(separator: ", ") }.joined(separator: " · ") }
-    /* on a card a country goes by its short name */
-    var card: String { facets.map { f in self[f].map { f == .country ? Pick.land($0) : f.label($0) }.joined(separator: ", ") }.joined(separator: " · ") }
-    static func land(_ c: String) -> String { Words.lands[c] ?? (c.hasPrefix("The ") ? String(c.dropFirst(4)) : c) }
     func fits(_ s: Station, except: Facet? = nil) -> Bool {
         for (f, want) in v where f != except { if !s.vals(f).contains(where: want.contains) { return false } }
         return true
@@ -171,9 +170,10 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
         }
     }
     var place: String { state != country ? state : "" }
+    var land: String { Facet.land(country) }
     var hay: String {
         if let h = _hay { return h }
-        let h = Txt.norm(([name, state, country] + langs + tags).joined(separator: " "))
+        let h = Txt.norm(([name, state, country, Words.lands[country] ?? ""] + langs + tags).joined(separator: " "))
         _hay = h
         return h
     }
@@ -213,6 +213,15 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
+/* a station few people play, and when it was last heard */
+struct Rare {
+    let s: Station, at: Date
+    func ago(_ now: Date = Date()) -> String {
+        let h = Int((now.timeIntervalSince(at) / 3600).rounded()), d = Int((Double(h) / 24).rounded())
+        return h < 36 ? "\(h) hours ago" : d < 60 ? "\(d) days ago" : "\(Int((Double(d) / 30).rounded())) months ago"
+    }
+}
+
 /* ---------- radio browser ---------- */
 enum RadioBrowser {
     static let mirrors = ["https://de1.api.radio-browser.info", "https://fi1.api.radio-browser.info", "https://de2.api.radio-browser.info"]
@@ -222,7 +231,8 @@ enum RadioBrowser {
         let stationuuid: String
         let name, url, url_resolved, country, state, codec, tags, language: String?
         let geo_lat, geo_long: Double?
-        let bitrate, hls, clickcount, clicktrend: Int?
+        let bitrate, hls, clickcount, clicktrend, lastcheckok: Int?
+        let clicktimestamp_iso8601: String?
     }
 
     /* one station as welle keeps it, or nil when it won't play here. without coordinates it's marked approx: settle() finds it a place */
@@ -321,6 +331,22 @@ enum RadioBrowser {
         guard let l, let r = await self.list(geo: false, limit: 6000, wait: 60) else { return nil }
         return uniq(l + settle(r, l))
     }
+    /* the list this phone loads is the most played, so the rarely heard come from the rest: three hundred at random, less the ones that failed their last check, were never played, or were played in the last 6 hours */
+    static func rare() async -> [Rare] {
+        for h in hosts {
+            guard let raw = try? await get(h, "/json/stations/search", [("hidebroken", "true"), ("order", "random"), ("limit", "300"), ("has_geo_info", "true")]) else { continue }
+            return rare(raw)
+        }
+        return []
+    }
+    static func rare(_ raw: [Raw], now: Date = Date()) -> [Rare] {
+        let iso = ISO8601DateFormatter()
+        return raw.compactMap { r in
+            guard r.lastcheckok == 1, (r.clickcount ?? 0) <= 3, let t = r.clicktimestamp_iso8601.flatMap(iso.date(from:)), now.timeIntervalSince(t) > 6 * 3600 else { return nil }
+            guard let s = station(r), !s.approx, s.name.utf16.count <= 60, !Words.rareCreed.hit(Txt.flat(s.name)) else { return nil }
+            return Rare(s: s, at: t)
+        }
+    }
     /* by id, a hundred per request */
     static func byID(_ ids: [String]) async -> [Station] {
         var got: [Station] = []
@@ -360,10 +386,10 @@ enum RadioBrowser {
     /* names, tags and places that hold the words. a country among them narrows the rest (“jazz brazil”), and words in another order still match a name */
     static func far(_ raw: String, countries: [String]) async -> (ok: Bool, list: [Station]) {
         let ws = raw.split(whereSeparator: \.isWhitespace).map(String.init), nw = ws.map(Txt.norm), term = " " + nw.joined(separator: " ") + " "
-        let c = countries.filter { !$0.isEmpty && term.contains(" " + Txt.norm($0) + " ") }.max { $0.count < $1.count }
+        let c = countries.flatMap { n in [n, Facet.land(n)].map { (n, $0) } }.filter { !$0.1.isEmpty && term.contains(" " + Txt.norm($0.1) + " ") }.max { $0.1.count < $1.1.count } // by its formal or its everyday name
         var qs: [(p: [(String, String)], limit: Int, all: Bool)] = [([("name", raw)], 100, false), ([("tag", raw)], 100, false), ([("state", raw)], 100, false)]
         if let c {
-            let cw = Txt.norm(c).split(separator: " ").map(String.init), cc = [("country", c), ("countryExact", "true")]
+            let cw = Txt.norm(c.1).split(separator: " ").map(String.init), cc = [("country", c.0), ("countryExact", "true")]
             let i = nw.indices.first { k in cw.indices.allSatisfy { k + $0 < nw.count && nw[k + $0] == cw[$0] } } ?? 0
             let rest = ws.indices.filter { $0 < i || $0 >= i + cw.count }.map { ws[$0] }.joined(separator: " ")
             if rest.isEmpty { qs.append((cc, 100, false)) } else { qs += [(cc + [("name", rest)], 100, false), (cc + [("tag", rest)], 100, false)] }

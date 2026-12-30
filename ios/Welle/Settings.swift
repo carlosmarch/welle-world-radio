@@ -144,7 +144,7 @@ extension Radio {
             if radio.hidden.isEmpty { Empty("Nothing hidden. Long-press a station name to hide it.") }
             ForEach(radio.hidden, id: \.id) { h in
                 let s = radio.byId[h.id], name = radio.names[h.id] ?? (h.name.isEmpty ? s?.orig ?? "Station" : h.name)
-                Back(title: name, sub: h.country.isEmpty ? s?.country ?? "" : h.country) { radio.tones.click(); radio.show([h.id]); radio.tell("\(name) is back") }
+                Back(title: name, sub: h.country.isEmpty ? s?.land ?? "" : Facet.land(h.country)) { radio.tones.click(); radio.show([h.id]); radio.tell("\(name) is back") }
             }
             if radio.hidden.count > 1 { All(n: radio.hidden.count) { let n = radio.hidden.count; radio.tones.click(); radio.show(radio.hidden.map(\.id)); radio.tell("\(n) stations are back") } }
         }

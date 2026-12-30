@@ -11,7 +11,7 @@ enum CoverOf: Hashable {
 
 struct CoverArt: Sendable {
     struct Dot: Sendable { let x, y, r: Double } // in parts of the cover's width
-    struct Square: Sendable { let x, y, w: Double; let flip: Bool; let on: [Dot], quiet: [Dot] } // flip: light dots on ink
+    struct Square: Sendable { let x, y, w: Double; let flip: Bool; var spot = false; let on: [Dot], quiet: [Dot] } // flip: light dots on ink. spot: a station's place, in orange as on the map
     let squares: [Square]
 }
 
@@ -180,16 +180,31 @@ enum Covers {
             return w.isLand(Int(x), Int(y.rounded(.down))) ? (mine ? -0.3 : -0.42) : 0
         }
     }
-    /* a station's cover: where it is, the land around it with one big dot in the middle */
-    private static func spotGrid(_ s: Station, _ n: Int, _ w: CoverWorld) -> Grid {
-        let q = 56 / Double(n), m = n >> 1
+    /* a station's cover: where it is, the land around it with one big dot in the middle, orange as on the map */
+    private static func spotGrid(_ s: Station, _ n: Int, _ w: CoverWorld, _ nx: Int? = nil, _ ny: Int? = nil) -> Grid {
+        let q = 56 / Double(n), m = (nx ?? n) >> 1, k = (ny ?? n) >> 1
         return { i, j in
-            let d = abs(i - m) + abs(j - m)
+            let d = abs(i - m) + abs(j - k)
             if d < 2 { return d > 0 ? 0.6 : 1 }
             if d == 2 { return 0 }
-            let x: Double = wrap(s.x * BW + Double(i - m) * q) * 2, y: Double = (s.y * BH + Double(j - m) * q) * 2
+            let x: Double = wrap(s.x * BW + Double(i - m) * q) * 2, y: Double = (s.y * BH + Double(j - k) * q) * 2
             return w.isLand(Int(x), Int(y.rounded(.down))) ? -0.5 : 0
         }
+    }
+
+    /* the same on a wide cover, h as a part of its width: dots of the same reach, more of them across */
+    static func wide(_ s: Station, _ h: Double, _ world: CoverWorld) -> CoverArt {
+        let nx = 27, q = 0.94 / Double(nx), ny = (Int(h * 0.94 / q) - 1) | 1, g = spotGrid(s, 23, world, nx, ny), ox = 0.03, oy = (h - Double(ny) * q) / 2
+        var on: [CoverArt.Dot] = [], quiet: [CoverArt.Dot] = []
+        for j in 0..<ny {
+            for i in 0..<nx {
+                let a = g(i, j)
+                if a == 0 { continue }
+                let d = CoverArt.Dot(x: ox + (Double(i) + 0.5) * q, y: oy + (Double(j) + 0.5) * q, r: q * 0.47 * abs(a))
+                if a < 0 { quiet.append(d) } else { on.append(d) }
+            }
+        }
+        return CoverArt(squares: [CoverArt.Square(x: 0, y: 0, w: 1, flip: false, spot: true, on: on, quiet: quiet)])
     }
 
     private enum One { case mine, spot(Station), tag(Tag) }
@@ -221,7 +236,7 @@ enum Covers {
                 if quiet { quiets.append(d) } else { on.append(d) }
             }
         }
-        return CoverArt.Square(x: ox, y: oy, w: w, flip: flip, on: on, quiet: quiets)
+        return CoverArt.Square(x: ox, y: oy, w: w, flip: flip, spot: f == "spot", on: on, quiet: quiets)
     }
     static func numerals(_ v: String) -> String {
         var t = v

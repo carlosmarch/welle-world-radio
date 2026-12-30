@@ -1,14 +1,34 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.4.1 is left out too: the app had it right from the start. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0 and 2.2.3, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.6 and 2.5.0 are left out too: they're for the web app on the home screen. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.1", date: "2026-12-30", title: "Countries by their everyday names",
+                better: ["United States, not The United States Of America, wherever a country shows"], fixed: ["In Browse, the genres of a country follow the station you tune to the next country"]),
+        Release(version: "2.8.0", date: "2026-12-30", title: "Rarely heard, and because you heard", picture: "Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another",
+                new: ["Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening", "Because you heard starts from a song you heard and leads to stations like it"]),
+        Release(version: "2.7.1", date: "2026-12-30", title: "Tap a chip again to leave it",
+                better: ["In Browse, tapping the chip you’re on goes back to All"]),
+        Release(version: "2.7.0", date: "2026-12-30", title: "See what’s on the rise", picture: "The Trending band in Browse, wide covers with the plays of the day before struck out beside the latest",
+                new: ["Trending stations have a band of their own in Browse, with each station’s plays next to the day before"]),
+        Release(version: "2.6.1", date: "2026-12-30", title: "Browse as it looks now",
+                better: ["The clip on the news card shows Browse as it is today: the search icon, orange chips and the new covers"]),
+        Release(version: "2.6.0", date: "2026-12-30", title: "More room in Settings", picture: "Settings on a phone, with one slim bar under it for the station playing",
+                new: ["In What’s new, a release that came with an announcement can show it again"], better: ["On phones the player shrinks to one slim bar while Settings is open", "What’s new has no button in the way of the releases"]),
+        Release(version: "2.5.4", date: "2026-12-30", title: "Swipe the news away",
+                better: ["Swipe the news card down to close it", "Bolder covers on its shelves, and a clearer edge in the dark"]),
         Release(version: "2.5.3", date: "2026-12-30", title: "Covers in Stations", picture: "Popular stations in Browse, each with a cover that marks where it is in orange",
                 better: ["In Stations and in search every station has its cover, with the orange bars on the one playing"]),
+        Release(version: "2.5.2", date: "2026-12-30", title: "News on a card", picture: "A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers",
+                better: ["What’s new is announced on one card, and every release stays in Settings"]),
+        Release(version: "2.5.1", date: "2026-12-30", title: "A touch of orange in Browse", picture: "Browse with Spanish and Peru picked, both chips orange like the one for All, above station covers with an orange dot where each station is",
+                better: ["The chip you’re on and the tags you’ve picked are orange", "A station’s cover marks where it is in orange, as on the map"]),
+        Release(version: "2.4.1", date: "2026-12-29", title: "Play here, when you need it",
+                fixed: ["What plays on another device is offered here even if Welle was already open, and the offer waits until you’re there"]),
         Release(version: "2.4.0", date: "2026-12-29", title: "Pick up on another device",
                 new: ["With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses"], better: ["The Sync screen shows what each device is playing"]),
         Release(version: "2.3.0", date: "2026-12-29", title: "Songs on every device",

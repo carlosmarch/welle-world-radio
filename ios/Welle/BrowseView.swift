@@ -33,6 +33,7 @@ import SwiftUI
             if on { b.enterSearch() } else { Task { try? await Task.sleep(for: .milliseconds(150)); if b.searching, !typing, b.query.trimmingCharacters(in: .whitespaces).isEmpty { b.leaveSearch() } } } // tapped away from an empty box
         }
         .onChange(of: b.searching) { _, on in if !on { typing = false } }
+        .onChange(of: radio.tuned) { b.landNow() }
     }
 
     private func box(_ q: Binding<String>, _ b: Browse) -> some View {
@@ -62,7 +63,7 @@ import SwiftUI
     }
 }
 
-/* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
+/* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag. a tap on the one you're on goes back to all */
 @MainActor struct Chips: View {
     @Environment(Radio.self) private var radio
     let g: CGFloat
@@ -72,9 +73,9 @@ import SwiftUI
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(picked, id: \.self) { t in
-                        let n = Pick(t.f, t.v).card
-                        Button { b.tap(t) } label: { HStack(spacing: 6) { Text(n).font(.inter(14, .medium)).foregroundStyle(Tok.ink); Text("×").font(.inter(17)).foregroundStyle(Tok.mute) }.padding(.leading, 14).padding(.trailing, 11).frame(height: 36) }
-                            .buttonStyle(Sunk(radius: 18)).accessibilityLabel("Remove \(n)").id("pick" + t.key)
+                        let n = Pick(t.f, t.v).label
+                        Button { b.tap(t) } label: { HStack(spacing: 6) { Text(n).font(.inter(14, .medium)); Text("×").font(.inter(17)) }.foregroundStyle(Tok.or).padding(.leading, 14).padding(.trailing, 11).frame(height: 36).background(Tok.chosen, in: Capsule()) }
+                            .buttonStyle(Fade()).accessibilityLabel("Remove \(n)").id("pick" + t.key)
                     }
                     if !picked.isEmpty {
                         let on = radio.isSaved(radio.pick), l = radio.pick.label
@@ -82,7 +83,7 @@ import SwiftUI
                     }
                     ForEach(b.tabs, id: \.self) { t in
                         let on = t == b.tab
-                        Button { b.go(t) } label: { Text(t.name).font(.inter(14, .medium)).foregroundStyle(on ? Tok.bg : Tok.ink).padding(.horizontal, 14).frame(height: 36).background(on ? Tok.ink : Tok.bg, in: Capsule()).overlay { Capsule().strokeBorder(on ? Tok.ink : Tok.rim, lineWidth: 1) }.padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
+                        Button { b.go(on ? .all : t) } label: { Text(t.name).font(.inter(14, .medium)).foregroundStyle(on ? .white : Tok.ink).padding(.horizontal, 14).frame(height: 36).background(on ? Tok.or : Tok.bg, in: Capsule()).overlay { Capsule().strokeBorder(on ? Tok.or : Tok.rim, lineWidth: 1) }.padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                             .buttonStyle(Fade()).accessibilityAddTraits(on ? .isSelected : []).id(t.rawValue)
                     }
                 }
@@ -108,14 +109,16 @@ import SwiftUI
             if b.tab == .all {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
                 if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
+                if let x = p.heard, p.alike.count > 2 { HeardCard(song: x, alike: p.alike).modifier(Enter(i: 2, go: b.opened)) }
                 if let f = p.feat {
                     Head("More like " + p.like).modifier(Enter(i: 2, go: b.opened))
                     Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading).modifier(Enter(i: 3, go: b.opened))
                     shelf(p.kin).padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
                 }
                 if p.popular.count > 1 { stations("Popular stations", p.popular, .popular) { b.show(.popular) }.modifier(Enter(i: 5, go: b.opened)) }
-                if p.trending.count > 1 { stations("Trending stations", p.trending, .trending) { b.show(.trending) }.modifier(Enter(i: 6, go: b.opened)) }
-                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(p.land + " on the air"); shelf(p.air) }.modifier(Enter(i: 7, go: b.opened)) }
+                if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
+                if b.rares?.isEmpty != true { RareCard().modifier(Enter(i: 7, go: b.opened)) }
+                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(Facet.land(p.land) + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
                 ForEach(p.order, id: \.self) { f in
                     if let s = b.secs[f], !s.cards.isEmpty {
                         let t = Browse.Tab(rawValue: f.rawValue)!
@@ -173,7 +176,7 @@ import SwiftUI
     @Environment(Radio.self) private var radio
     let of: CoverOf
     var body: some View {
-        let b = radio.browse, now = b.isNow(of), name: String = { if case .pick(let o) = of { return o.card }; return "My stations" }()
+        let b = radio.browse, now = b.isNow(of), name: String = { if case .pick(let o) = of { return o.label }; return "My stations" }()
         HStack(spacing: 12) {
             CoverView(of: of, size: 56, radius: 0, ground: Tok.sunk2, now: now)
             Text(name).font(.inter(14, .medium)).foregroundStyle(now ? Tok.or : Tok.ink).lineLimit(2).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
@@ -184,9 +187,10 @@ import SwiftUI
 }
 @MainActor struct CardFace: View {
     let of: CoverOf, name: String, sub: String, now: Bool, size: CGFloat?
+    var wide = false, ground = Tok.sunk
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CoverView(of: of, size: size, now: now)
+            CoverView(of: of, size: size, ground: ground, now: now, wide: wide)
             Text(name).font(.inter(15, .medium)).foregroundStyle(now ? Tok.or : Tok.ink).frame(height: 20).padding(.top, 8)
             Text(sub).font(.inter(13)).monospacedDigit().foregroundStyle(Tok.mute).frame(height: 18)
         }
@@ -198,7 +202,7 @@ import SwiftUI
     let card: Browse.Card, shelf: Facet?, size: CGFloat?
     var body: some View {
         let b = radio.browse, of = CoverOf.pick(card.pick)
-        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.card, sub: count(card.count), now: b.isNow(of), size: size)
+        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.label, sub: count(card.count), now: b.isNow(of), size: size)
             .tapHold(shrink: true, { b.tapCard(of, shelf: shelf) }, hold: { b.holdCard(of) })
     }
 }
@@ -210,12 +214,114 @@ import SwiftUI
             .tapHold(shrink: true, { radio.browse.tapStation(s, list) }, hold: { radio.openMenu(radio.byId[s.id] ?? s) })
     }
 }
+/* the stations rising fastest, on a band across the page: each one's plays of the day before struck out beside the latest */
+@MainActor struct RiseBand: View {
+    @Environment(Radio.self) private var radio
+    let top: [Station], all: Int, g: CGFloat, size: CGFloat
+    var body: some View {
+        let b = radio.browse
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                Text("Trending").font(.inter(26, .semibold)).tracking(-0.39).foregroundStyle(Tok.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                Button { b.show(.trending) } label: { Icon(name: "go", size: 22, line: 2).foregroundStyle(Tok.bg).frame(width: 44, height: 44).background(Tok.ink, in: Circle()).contentShape(Circle()) }.buttonStyle(Give()).accessibilityLabel("Show all: Trending stations")
+            }
+            Text("Played more than the day before").font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(Tok.ink).padding(.top, 10)
+            Text(all > top.count ? "The first \(top.count) of \(all) stations on the rise." : "Stations on the rise.").font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute).padding(.top, 2).padding(.bottom, 8)
+            Shelf(g: g) { ForEach(top) { RiseCard(s: $0, size: size) } }
+        }
+        .padding(.horizontal, g).padding(.top, 22).padding(.bottom, 20).background(Tok.sunk).padding(.horizontal, -g).padding(.top, 28)
+        .accessibilityElement(children: .contain).accessibilityLabel("Trending stations")
+    }
+}
+@MainActor struct RiseCard: View {
+    @Environment(Radio.self) private var radio
+    let s: Station, size: CGFloat
+    var body: some View {
+        let was = max(0, s.clicks - s.clicktrend).formatted(), plays = s.clicks.formatted() + " plays"
+        VStack(alignment: .leading, spacing: 2) {
+            CardFace(of: .spot(s), name: s.name, sub: radio.sub(s), now: radio.tuned == s, size: size, wide: true, ground: Tok.sunk2)
+            if s.clicks > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 6) { Text(was).font(.inter(13)).strikethrough().foregroundStyle(Tok.mute); Text(plays).font(.inter(15, .semibold)).foregroundStyle(Tok.ink) }
+                    .monospacedDigit().lineLimit(1).accessibilityElement(children: .ignore).accessibilityLabel("\(plays), up from \(was)")
+            }
+        }
+        .tapHold(shrink: true, { radio.browse.tapStation(s, .trending) }, hold: { radio.openMenu(radio.byId[s.id] ?? s) })
+    }
+}
+
+/* the last song you kept that leads somewhere, over three stations like it. the song opens its menu, a station tunes the scale to all of them */
+@MainActor struct HeardCard: View {
+    @Environment(Radio.self) private var radio
+    let song: Song, alike: [Station]
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                SongCover(id: song.c, size: 84, radius: 10, ground: Tok.sunk2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Because you heard").font(.inter(13)).foregroundStyle(Tok.mute)
+                    Text(song.b).font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(Tok.ink)
+                    Text(song.a).font(.inter(13)).foregroundStyle(Tok.mute)
+                }.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12)).tapHold({ radio.songMenu(song) }, hold: { radio.songMenu(song) })
+            ForEach(alike.prefix(3)) { s in
+                Tok.line.frame(height: 1).padding(.horizontal, 12)
+                StationRow(s: s, cover: true, ground: Tok.sunk2, go: { radio.browse.tapAlike(s) })
+            }
+        }
+        .padding(EdgeInsets(top: 8, leading: 4, bottom: 6, trailing: 4)).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 20)).frame(maxWidth: 560, alignment: .leading).padding(.top, 28)
+        .accessibilityElement(children: .contain).accessibilityLabel("Because you heard \(song.b)")
+    }
+}
+
+/* one little-played station at a time, with another a tap away. they're asked for when the card comes near */
+@MainActor struct RareCard: View {
+    @Environment(Radio.self) private var radio
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        let b = radio.browse, z = b.rare, now = z != nil && radio.tuned == z?.s, on = now && radio.playing, name = z.map { radio.names[$0.s.id] ?? $0.s.orig } ?? ""
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Rarely heard").font(.inter(20, .semibold)).tracking(-0.2).foregroundStyle(Tok.ink).accessibilityAddTraits(.isHeader)
+            Text("One at a time, from the stations few people play.").font(.inter(14)).foregroundStyle(Tok.mute).padding(.top, 3).padding(.bottom, 10)
+            ZStack {
+                if let z { face(z, name, now).id(z.s.id).transition(.asymmetric(insertion: still ? .opacity : .opacity.combined(with: .offset(x: 12)), removal: .identity)) }
+                else { VStack(spacing: 0) { RoundedRectangle(cornerRadius: 16).fill(Tok.sunk).aspectRatio(16 / 9, contentMode: .fit); Color.clear.frame(height: 74) } } // its room, so nothing moves when it comes
+            }
+            .animation(still ? .easeOut(duration: 0.2) : .welle(0.34), value: z?.s.id)
+            .overlay(alignment: .bottomTrailing) {
+                if z != nil {
+                    HStack(spacing: 10) {
+                        Button { b.nextRare() } label: { Text("Another").font(.inter(15, .medium)).foregroundStyle(Tok.ink).padding(.horizontal, 18).frame(height: 44) }.buttonStyle(Sunk(radius: 22)).accessibilityLabel("Another rarely heard station")
+                        PlayButton(playing: on, label: (on ? "Pause " : "Play ") + name) { b.tapRare() }
+                    }.padding(.bottom, 8)
+                }
+            }
+            .frame(maxWidth: 560, alignment: .leading)
+        }
+        .padding(.top, 28)
+        .background { GeometryReader { at in let near = at.frame(in: .global).minY < radio.screenH + 600; Color.clear.onChange(of: near, initial: true) { _, n in if n { b.fetchRare() } } } }
+        .onChange(of: radio.tuned) { b.followRare() }
+    }
+    private func face(_ z: Rare, _ name: String, _ now: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CoverView(of: .spot(z.s), radius: 16, now: now, wide: true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(now ? Tok.or : Tok.ink).frame(height: 23)
+                Text(radio.sub(z.s)).frame(height: 18).padding(.top, 2)
+                Text("Last heard " + z.ago()).frame(height: 18)
+            }
+            .font(.inter(13)).foregroundStyle(Tok.mute).lineLimit(1).truncationMode(.tail).frame(height: 62, alignment: .top).padding(.top, 12).padding(.trailing, 172)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).tapHold({ radio.browse.tapRare() }, hold: { radio.browse.holdRare() }).accessibilityAddTraits(now ? .isSelected : [])
+    }
+}
+
 /* the big card: the tag closest to what you like, with save and play */
 @MainActor struct Feature: View {
     @Environment(Radio.self) private var radio
     let card: Browse.Card, lands: String
     var body: some View {
-        let b = radio.browse, o = card.pick, of = CoverOf.pick(o), now = b.isNow(of), saved = radio.isSaved(o), l = o.card, on = now && radio.playing
+        let b = radio.browse, o = card.pick, of = CoverOf.pick(o), now = b.isNow(of), saved = radio.isSaved(o), l = o.label, on = now && radio.playing
         VStack(spacing: 14) {
             HStack(spacing: 16) {
                 CoverView(of: of, size: 112, ground: Tok.sunk2, now: now)
@@ -325,7 +431,7 @@ import SwiftUI
             Sec("Tags")
             ForEach(f.tags, id: \.tag) { t, n in
                 let of = CoverOf.pick(Pick(t.f, t.v)), now = b.isNow(of)
-                HStack(spacing: 12) { CoverView(of: of, size: 44, radius: 8, now: now); RowText(title: Pick(t.f, t.v).card, sub: t.f.name, on: now); Text(n.formatted()).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+                HStack(spacing: 12) { CoverView(of: of, size: 44, radius: 8, now: now); RowText(title: Pick(t.f, t.v).label, sub: t.f.name, on: now); Text(n.formatted()).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
                     .rowBox().tapHold({ b.remember(); b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
             }
         }
@@ -347,7 +453,7 @@ import SwiftUI
         var out: [Line] = [], day = "", cur: Song?
         if let s = radio.tuned, let g = radio.song, !radio.songOf(s).isEmpty {
             let p = Songs.parts(g.t)
-            cur = radio.songs.first { $0.s == s.id && $0.line == g.t && g.at.timeIntervalSince($0.t) < 3600 } ?? Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a)
+            cur = radio.songs.first { $0.s == s.id && $0.line == g.t && g.at.timeIntervalSince($0.t) < 3600 } ?? Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a, g: g.g > 0 ? g.g : nil)
             if hit(cur!) { out += [Line(song: nil, day: "Now", now: false), Line(song: cur, day: "", now: true)] }
         }
         for x in radio.songs where x != cur && hit(x) { let d = Songs.day(x.t); if d != day { day = d; out.append(Line(song: nil, day: d, now: false)) }; out.append(Line(song: x, day: "", now: false)) }

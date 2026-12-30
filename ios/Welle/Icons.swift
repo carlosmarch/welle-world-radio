@@ -80,6 +80,7 @@ import SwiftUI
         "list": [.init(.line, "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01")],
         "back": [.init(.line, "M15 5l-7 7 7 7")],
         "chevron": [.init(.line, "M9 6l6 6-6 6")],
+        "go": [.init(.line, "M5 12h14M13 6l6 6-6 6")],
         "out": [.init(.line, "M7 17L17 7M8 7h9v9")],
         "fill": [.init(.line, "M17 17L7 7M7 16V7h9")],
         "close": [.init(.line, "M6 6l12 12M18 6L6 18")],

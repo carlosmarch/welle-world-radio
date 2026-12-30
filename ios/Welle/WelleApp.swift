@@ -28,6 +28,8 @@ import SwiftUI
         .overlay { if radio.offline { Offline() } }
         .overlay { MenuView() }
         .overlay { NewsView() }
+        .overlay { AnnView() }
+        .background { TouchSpy { radio.touchedAt = Date(); radio.sync.pickup.touched() } }
         .overlayPreferenceValue(TourKey.self) { at in if radio.tour != nil { TourView(at: at).transition(.opacity) } }
         .overlay { if radio.onb != nil { Onboarding().transition(.opacity) } }
         .sheet(item: $r.sharing) { ShareSheet(item: $0).presentationDetents([.medium, .large]).ignoresSafeArea() }

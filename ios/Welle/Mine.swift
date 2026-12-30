@@ -20,12 +20,12 @@ func count(_ n: Int, _ one: String = "station") -> String { "\(n.formatted()) \(
 
 extension Radio {
     /* ---------- toasts ---------- */
-    func tell(_ t: String, tail: String? = nil, stay: Bool = false, secs: Double = 4.5, act: String = "Undo", undo: (() -> Void)? = nil) {
+    func tell(_ t: String, tail: String? = nil, stay: Bool = false, act: String = "Undo", undo: (() -> Void)? = nil) {
         toastTask?.cancel()
         withAnimation(.easeOut(duration: 0.2)) { toast = Toast(text: t, undo: undo, stay: stay, tail: tail, act: act) }
         guard !stay else { return }
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(secs))
+            try? await Task.sleep(for: .seconds(4.5))
             guard !Task.isCancelled else { return }
             hideToast()
             if !ghosts.isEmpty { try? await Task.sleep(for: .milliseconds(300)); ghostToast() } // a passing toast gives the my stations one its place back
@@ -179,7 +179,7 @@ extension Radio {
         it.append(MenuItem(label: "Share", mark: .icon("share")) { self.share(s, s == self.tuned && self.scope?.kind == .pick ? self.pick : nil) })
         it.append(MenuItem(label: "Rename", mark: .icon("edit"), keep: true) { self.menu?.rename = s })
         it.append(MenuItem(label: "Hide this station", mark: .icon("hide"), warn: true) { self.hide(s) })
-        open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.country, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
+        open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.land, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
     }
     /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song */
     func artMenu() {
@@ -188,7 +188,7 @@ extension Radio {
         open(MenuCard(title: p.b, sub: p.a + " · " + s.name, items: songLinks(artT) + [MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }]))
     }
     func cardMenu(_ o: Pick) {
-        let y = isSaved(o), l = o.card, t = o.tags
+        let y = isSaved(o), l = o.label, t = o.tags
         var it = [MenuItem(label: "Tune \(l)", mark: .icon("tune")) { if self.scope?.kind != .pick || self.pick.key != o.key { self.browse.tuneCard(.pick(o)) } },
                   MenuItem(label: y ? "Remove from My stations" : "Save to My stations", mark: .save(y)) { self.toggleSel(o) },
                   MenuItem(label: "Share", mark: .icon("share")) { self.share(nil, o) }]
@@ -258,8 +258,8 @@ extension Radio {
         guard songID != s.id else { return }
         let early = songID == nil && fromStream ? song : nil
         songStop(); songID = s.id
-        if let m = songMem[s.id], Date().timeIntervalSince(m.at) < Songs.keep { setSong(s, m.t, m.a) }
-        if let early { fromStream = true; setSong(s, early.t, early.a) }
+        if let m = songMem[s.id], Date().timeIntervalSince(m.at) < Songs.keep { setSong(s, m.t, m.a, m.g) }
+        if let early { fromStream = true; setSong(s, early.t, early.a, early.g) }
         guard Songs.isID(s.id) else { return }
         songTask = Task { [weak self] in
             var miss = 0, fail = 0, wait = 1.5 // a moment first, so skipping along the scale asks nothing
@@ -280,17 +280,17 @@ extension Radio {
                 }
                 if a.no == true { if !r.fromStream { try? await Task.sleep(for: .seconds(max(0, Songs.keep - min(age, Songs.keep)))); if !Task.isCancelled, r.songID == s.id, !r.fromStream { r.setSong(s, "") } }; return }
                 let t = Songs.tidy(a.t, s)
-                if r.fromStream { if t == r.song?.t, let c = a.a, Songs.isArt(c) { r.setSong(s, t, c) } } // the stream itself is never behind
-                else { r.keepRead(s, t, a.a ?? "") }
+                if r.fromStream { if t == r.song?.t, let c = a.a, Songs.isArt(c) { r.keepRead(s, t, c, a.g ?? 0) } } // the stream itself is never behind
+                else { r.keepRead(s, t, a.a ?? "", a.g ?? 0) }
                 miss = t.isEmpty ? miss + 1 : 0
                 wait = miss > 3 ? 120 : 30
             }
         }
     }
-    private func keepRead(_ s: Station, _ t: String, _ c: String) {
-        let m = songMem[s.id], a = t.isEmpty ? "" : Songs.isArt(c) ? c : m?.t == t ? m!.a : ""
-        songMem[s.id] = t.isEmpty ? nil : (t, a, Date())
-        setSong(s, t, a)
+    private func keepRead(_ s: Station, _ t: String, _ c: String, _ n: Int = 0) {
+        let m = songMem[s.id], same = !t.isEmpty && m?.t == t, a = t.isEmpty ? "" : Songs.isArt(c) ? c : same ? m!.a : "", g = t.isEmpty ? 0 : n > 0 ? n : same ? m!.g : 0
+        songMem[s.id] = t.isEmpty ? nil : (t, a, g, Date())
+        setSong(s, t, a, g)
     }
     func streamTitle(_ raw: String) {
         guard let id = live, let s = byId[id] else { return }
@@ -299,15 +299,15 @@ extension Radio {
         fromStream = true
         keepRead(s, t, "")
     }
-    private func setSong(_ s: Station, _ t: String, _ a: String = "") {
+    private func setSong(_ s: Station, _ t: String, _ a: String = "", _ g: Int = 0) {
         if (song?.t ?? "") == t {
-            guard song != nil, song!.a != a, !a.isEmpty else { return }
-            song!.a = a // same song, its cover came later
-            if songMem[s.id]?.t == t { songMem[s.id]!.a = a }
+            guard let was = song, (!a.isEmpty && was.a != a) || (g > 0 && was.g != g) else { return }
+            if !a.isEmpty { song!.a = a } // same song, its cover came later
+            if g > 0 { song!.g = g }
             if Date().timeIntervalSince(song!.at) > 20 { keepSong(s, song!) }
         } else {
             keepTask?.cancel()
-            song = t.isEmpty ? nil : NowSong(id: s.id, t: t, a: a, at: Date())
+            song = t.isEmpty ? nil : NowSong(id: s.id, t: t, a: a, g: g, at: Date())
             if !t.isEmpty { keepTask = Task { [weak self] in try? await Task.sleep(for: .seconds(20)); if !Task.isCancelled, let r = self, let g = r.song { r.keepSong(s, g) } } }
         }
         if tuned == s { syncArt(); describe() }
@@ -316,14 +316,19 @@ extension Radio {
     private func keepSong(_ s: Station, _ g: NowSong) {
         let mine = songs.first { $0.s == s.id }, was = songLast[s.id] // the list's own wins: another device may have added to it
         if let l = [mine, was].compactMap({ $0 }).max(by: { $0.t < $1.t }), l.line == g.t, g.at.timeIntervalSince(l.t) < 3600 {
-            if !g.a.isEmpty, l.c == nil, let i = songs.firstIndex(where: { $0.key == l.key }) { songs[i].c = g.a; songLast[s.id] = songs[i]; Store.set("songs", songs) }
+            let art = !g.a.isEmpty && l.c == nil, kind = g.g > 0 && l.g == nil
+            if art || kind, let i = songs.firstIndex(where: { $0.key == l.key }) {
+                if art { songs[i].c = g.a }
+                if kind { songs[i].g = g.g }
+                songLast[s.id] = songs[i]; Store.set("songs", songs)
+            }
             return
         }
-        let p = Songs.parts(g.t), x = Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: Date(timeIntervalSince1970: (g.at.timeIntervalSince1970 * 1000).rounded() / 1000), c: g.a.isEmpty ? nil : g.a) // whole milliseconds, as sync keeps them
+        let p = Songs.parts(g.t), x = Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: Date(timeIntervalSince1970: (g.at.timeIntervalSince1970 * 1000).rounded() / 1000), c: g.a.isEmpty ? nil : g.a, g: g.g > 0 ? g.g : nil) // whole milliseconds, as sync keeps them
         songLast[s.id] = x
         setSongs([x] + songs)
     }
-    func setSongs(_ l: [Song]) { songs = Songs.tidy(l); Store.set("songs", songs) }
+    func setSongs(_ l: [Song]) { songs = Songs.tidy(l); Store.set("songs", songs); browse.heardGone() }
 
     /* its cover. kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song. the last one stays until the next has loaded */
     func syncArt() {
@@ -408,12 +413,21 @@ extension Radio {
         guard Store.get("news", 0) < News.number, Store.get("toured", false) else { return }
         Task {
             try? await Task.sleep(for: .seconds(4.2))
-            while !settings.isEmpty || menu != nil || tour != nil || onb != nil || flight != nil || Date().timeIntervalSince(touchedAt) < 4 { try? await Task.sleep(for: .seconds(1)) } // when nothing else is open and nobody has touched anything for a while
-            openNews()
+            while !settings.isEmpty || menu != nil || tour != nil || onb != nil || flight != nil || newsOpen || ann != nil || toast != nil || browse.searching || sharing != nil || Date().timeIntervalSince(touchedAt) < 4 { try? await Task.sleep(for: .seconds(1)) } // when nothing else is open and nobody has touched anything for a while
+            if Store.get("news", 0) < News.number { Store.set("news", News.number); openAnn(Announcement.all[0]) }
         }
     }
+    func openAnn(_ a: Announcement) { hideKeyboard(); withAnimation(still ? .easeOut(duration: 0.2) : .welle(0.34)) { ann = a } }
+    func closeAnn() { guard ann != nil else { return }; tones.click(); withAnimation(.easeOut(duration: 0.28)) { ann = nil } }
+    /* open browse, from the card and from the clip: the page itself, with nothing over it */
+    func newsGo() {
+        closeNews(); closeAnn()
+        settings = []
+        if mode != .tags { setMode(.tags) } else if deckL > 0 { setLevel(0, quiet: true) }
+        browse.leaveSearch(); browse.go(.all, quiet: true); browse.scroll.top()
+    }
     func openNews() { Store.set("news", News.number); hideKeyboard(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.34)) { newsOpen = true } }
-    func closeNews() { tones.click(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)) { newsOpen = false } }
+    func closeNews() { guard newsOpen else { return }; tones.click(); withAnimation(still ? .easeOut(duration: 0.2) : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)) { newsOpen = false } }
 }
 
 /* near you: once you allow it. the place stays in memory: never stored, shared or sent */
