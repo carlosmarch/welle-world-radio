@@ -140,6 +140,7 @@ enum LockCover {
 
 /* icy StreamTitle and friends arrive as timed metadata: the phone can read what the web app has to ask a worker for */
 final class TitleReader: NSObject, AVPlayerItemMetadataOutputPushDelegate {
+    private struct Carried: @unchecked Sendable { let item: AVMetadataItem } // into the task: it's only read there
     var onTitle: (@MainActor (String) -> Void)?
     func attach(to item: AVPlayerItem) {
         let out = AVPlayerItemMetadataOutput(identifiers: nil)
@@ -149,9 +150,9 @@ final class TitleReader: NSObject, AVPlayerItemMetadataOutputPushDelegate {
     func metadataOutput(_ output: AVPlayerItemMetadataOutput, didOutputTimedMetadataGroups groups: [AVTimedMetadataGroup], from track: AVPlayerItemTrack?) {
         let all = groups.flatMap(\.items)
         guard let item = all.first(where: { ($0.identifier?.rawValue ?? "").contains("StreamTitle") }) ?? all.first(where: { $0.commonKey == .commonKeyTitle }) else { return }
-        let tell = onTitle
+        let tell = onTitle, c = Carried(item: item)
         Task { @MainActor in
-            let raw = (try? await item.load(.stringValue)) ?? nil
+            let raw = (try? await c.item.load(.stringValue)) ?? nil
             tell?(raw ?? "")
         }
     }

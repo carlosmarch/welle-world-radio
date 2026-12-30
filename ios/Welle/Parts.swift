@@ -91,7 +91,7 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
             withAnimation(.linear(duration: 0.7)) { burst = 1 }
         }
     }
-    @MainActor struct Burst: View, Animatable {
+    struct Burst: View, Animatable { // not @MainActor: swiftui reads animatableData from anywhere. its body is on the main actor by itself
         var p: CGFloat
         let specks: [Speck]
         var animatableData: CGFloat { get { p } set { p = newValue } }

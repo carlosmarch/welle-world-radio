@@ -52,11 +52,11 @@ import UIKit
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Rename station").font(.inter(13)).foregroundStyle(Tok.mute)
-            TextField("Station name", text: $name).font(.inter(16)).foregroundStyle(Tok.ink).focused($on).submitLabel(.done).onSubmit(save)
+            TextField("Station name", text: $name).font(.inter(16)).foregroundStyle(Tok.ink).focused($on).submitLabel(.done).onSubmit { save() }
                 .padding(.horizontal, 14).frame(height: 48).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 14)).overlay { if on { RoundedRectangle(cornerRadius: 15).stroke(Tok.or, lineWidth: 2).padding(-1) } }
             HStack(spacing: 8) {
                 Button { radio.closeMenu(); radio.rename(s, ""); radio.tell("Name reset to \(s.orig)") } label: { Text("Reset").font(.inter(16, .medium)).foregroundStyle(Tok.ink).frame(maxWidth: .infinity, minHeight: 52) }.buttonStyle(Sunk(radius: 14))
-                Button(action: save) { Text("Save").font(.inter(16, .medium)).foregroundStyle(Tok.bg).frame(maxWidth: .infinity, minHeight: 52).background(Tok.ink, in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(Fade())
+                Button { save() } label: { Text("Save").font(.inter(16, .medium)).foregroundStyle(Tok.bg).frame(maxWidth: .infinity, minHeight: 52).background(Tok.ink, in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(Fade())
             }
         }
         .padding(8)
