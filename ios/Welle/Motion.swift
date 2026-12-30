@@ -410,6 +410,14 @@ extension Radio {
         else if v > 0.3 { setLevel(s.lastIndex { $0 < deckH - 4 } ?? 0) }
         else { setLevel(s.indices.min { abs(s[$0] - deckH) < abs(s[$1] - deckH) } ?? 0) }
     }
+    /* the cover or the controls let go: d is how far down from where it started, v how fast. far enough or a flick goes one stop that way, otherwise back */
+    func deckSlid(_ d: CGFloat, _ v: CGFloat, from l: Int) {
+        let s = stops, was = min(l, s.count - 1), n = was + (d > 0 ? -1 : 1), far = abs(d), fast = d > 0 ? v : -v
+        guard s.indices.contains(n) else { setLevel(was); return }
+        let need = min(90, abs(s[n] - s[was]) / 2)
+        let go = (far > need && fast > -0.2) || (far > 30 && fast > 0.4)
+        if !go { setLevel(was) } else if n == 1, d > 0, deckH < deckC / 2 { setLevel(0) } else { setLevel(n) }
+    }
     /* at the top of the deck's list, pulling on down takes the deck with it, back to the controls */
     func listPulled(_ d: CGFloat, _ v: CGFloat, _ end: Bool) {
         if !end { if deckL > 1 { deckDrag(stops.last! - d) }; return }
