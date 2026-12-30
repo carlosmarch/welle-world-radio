@@ -141,6 +141,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
             var o = (G[SyncDoc.song(.obj(new))]?.map ?? [:]).merging(new) { _, z in z }
             if let c = x.c { o["c"] = .str(c) }
             if let g = x.g { o["g"] = .num(Double(g)) }
+            o["f"] = x.f.map { .num(Double($0)) }
             return .obj(o)
         }
         m.g = heard + (raw.g ?? []).filter { song($0) == nil }
@@ -163,7 +164,7 @@ struct Yours: Equatable { var saved: [Station], sels: [Pick], hidden: [HiddenSta
     }
     private func song(_ x: JSON) -> Song? {
         guard let a = x["a"]?.text, let b = x["b"]?.text, let s = x["s"]?.text, let t = x["t"]?.number else { return nil }
-        return Song(a: a, b: b, s: s, n: x["n"]?.text ?? "Station", t: Date(timeIntervalSince1970: t / 1000), c: x["c"]?.text, g: x["g"]?.number.flatMap { Int(exactly: $0) })
+        return Song(a: a, b: b, s: s, n: x["n"]?.text ?? "Station", t: Date(timeIntervalSince1970: t / 1000), c: x["c"]?.text, g: x["g"]?.number.flatMap { Int(exactly: $0) }, f: x["f"]?.number.flatMap { Int(exactly: $0) })
     }
     private func hid(_ x: JSON) -> HiddenStation? { let id = SyncDoc.id(x); return id.isEmpty ? nil : HiddenStation(id: id, name: x["name"]?.text ?? "", country: x["country"]?.text ?? "") }
     private func tag(_ x: JSON) -> HiddenTag? { if let f = x["f"]?.text.flatMap(Facet.init(rawValue:)), let v = x["v"]?.text { return HiddenTag(f: f, v: v) }; return nil }
