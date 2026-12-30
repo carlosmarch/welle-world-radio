@@ -7,6 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.9", date: "2026-12-30", title: "Pull the list down to close it",
+                better: ["At the top of the player’s list, keep pulling down to go back to the controls"]),
         Release(version: "2.8.8", date: "2026-12-30", title: "A cleaner sheet",
                 better: ["No line along the top of the search results as they slide away"]),
         Release(version: "2.8.7", date: "2026-12-30", title: "A smoother way out of a search",

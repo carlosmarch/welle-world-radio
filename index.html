@@ -1259,7 +1259,7 @@ function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT)
   showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
 artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
-function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
+function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc){if(!deckDrag)dlNear=null}else if(!scope&&!dlNear)markDeckList(true)}
 /* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
 function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.searching #bq')||document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
@@ -1277,6 +1277,16 @@ function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.m
     setLevel(l)};
   dgrip.addEventListener('pointerup',up);dgrip.addEventListener('pointercancel',up);
   dgrip.addEventListener('click',e=>{if(e.detail===0)tapGrip()})} // keyboard
+/* at the top of the deck's list, pulling on down takes the deck with it, back to the controls. a scroll that reaches the top carries on into it, but only a pull that began there closes with a flick. a wheel only scrolls */
+{let w=null;const end=e=>{const d=w;w=null;if(!d||!d.on)return;deckDrag=false;if(deckL<2)return;const S=deckStops();
+    if(e.type==='touchend'&&(d.d>90&&d.v>-.2||d.top&&d.d>30&&d.v>.4))setLevel(deckH>S[1]/2?1:0);else placeDeck(S[S.length-1],true)}; // not setLevel: that would scroll to what's playing
+  dlist.addEventListener('touchstart',e=>{if(w){end(e);return}if(col||deckL<2||e.touches.length>1)return;const t=e.touches[0];w={x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:dlist.scrollTop<=0};
+    for(const k of ['touchend','touchcancel'])e.target.addEventListener(k,end,{once:true})},{passive:true}); // on the row itself: the rows can change mid-pull
+  dlist.addEventListener('touchmove',e=>{if(!w)return;const t=e.touches[0],n=performance.now();
+    if(!w.on){if(dlist.scrollTop>0){w.y=t.clientY;w.x=t.clientX;return} // still scrolling: the pull starts where the list runs out
+      const dx=t.clientX-w.x,dy=t.clientY-w.y;if(Math.hypot(dx,dy)<8)return;if(dy<Math.abs(dx)*1.3){if(dy<0)w.y=t.clientY;else w=null;return}w.on=deckDrag=true;w.y+=8}
+    if(e.cancelable)e.preventDefault();else dlist.scrollTop=0;w.v=(t.clientY-w.ly)/Math.max(1,n-w.lt);w.ly=t.clientY;w.lt=n;w.d=Math.max(0,t.clientY-w.y);
+    if(deckL>1)placeDeck(deckStops().pop()-w.d,false)},{passive:false})}
 function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
 addEventListener('resize',()=>placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false));
 /* the deck lists what's on the scale, in its order: all of what's tuned, or with nothing tuned the stations around the needle. a tap tunes like next/previous do, and the deck and the filter stay put */
@@ -2727,6 +2737,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.9','2026-12-30','Pull the list down to close it',0,[],['At the top of the player’s list, keep pulling down to go back to the controls']],
   ['2.8.8','2026-12-30','A cleaner sheet',0,[],['No line along the top of the search results as they slide away']],
   ['2.8.7','2026-12-30','A smoother way out of a search',0,[],['Browse is already there behind the results as a search closes, and the search box widens in one movement']],
   ['2.8.6','2026-12-30','Pull down to leave a search',0,[],['At the top of the search results, keep pulling down to close the search, like a sheet'],['No white line or header over the search box as it moves to the top']],

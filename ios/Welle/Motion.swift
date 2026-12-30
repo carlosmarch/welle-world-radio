@@ -394,7 +394,7 @@ extension Radio {
         touchedAt = Date()
         let s = stops, l = max(0, min(s.count - 1, l))
         if !quiet, l != deckL { tones.click() }
-        deckL = l
+        deckL = l; deckHeld = false
         glide { self.deckH = s[l] }
         Store.set("deckSeen", true); Store.set("deck", l > 0)
         markRows()
@@ -408,6 +408,13 @@ extension Radio {
         if v < -0.3 { setLevel(s.firstIndex { $0 > deckH + 4 } ?? s.count - 1) }
         else if v > 0.3 { setLevel(s.lastIndex { $0 < deckH - 4 } ?? 0) }
         else { setLevel(s.indices.min { abs(s[$0] - deckH) < abs(s[$1] - deckH) } ?? 0) }
+    }
+    /* at the top of the deck's list, pulling on down takes the deck with it, back to the controls */
+    func listPulled(_ d: CGFloat, _ v: CGFloat, _ end: Bool) {
+        if !end { if deckL > 1 { deckDrag(stops.last! - d) }; return }
+        guard deckHeld else { return }
+        let shut = (d > 90 && v > -0.2) || (d > 30 && v > 0.4)
+        setLevel(!shut ? deckL : deckH > deckC / 2 ? 1 : 0)
     }
     func artRoom() { if !deckHeld { let s = stops; glide { self.deckH = self.deckL > 0 ? s[min(self.deckL, s.count - 1)] : 0 } } }
     /* the first time something plays, the deck peeks up once to show there's more under the handle */
