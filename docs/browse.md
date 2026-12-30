@@ -10,7 +10,7 @@ Browse finds stations by everything except place, which is the map's job. In the
 
 | Block | How it works | Code |
 | --- | --- | --- |
-| **Search** | Tags first (at most 5), then stations on this device (at most 100). After a 0.4 s pause it asks all of Radio Browser and lists what's new under *More stations*. Picking a station tunes the scale to everything the search shows. An empty box shows recent searches. It scrolls away with the page; while searching it sits at the top of the screen, in the header's place, until *Cancel* (*Done* once something is picked), and dragging the results puts the keyboard away | `enterSearch()`, `vSearch()`, `vFar()`, `farSearch()`, `htopY()` |
+| **Search** | Tags first (at most 5), then stations on this device (at most 100). After a 0.4 s pause it asks all of Radio Browser and lists what's new under *More stations*. Picking a station tunes the scale to everything the search shows. An empty box shows recent searches. It scrolls away with the page; while searching it sits at the top of the screen, in the header's place, until *Cancel* (*Done* once something is picked), and dragging the results puts the keyboard away, and pulling them down from the top closes the search | `enterSearch()`, `vSearch()`, `vFar()`, `farSearch()`, `htopY()` |
 | **Chips** | Picked tags first, each with a ×, then one ⊕ that saves the mix, then the kinds: All, My stations, Songs, Stations, Genres, Moods, Decades, Topics, Languages, Countries, Regions (only with a country picked). The chip you're on goes back to All | `HTABS`, `homeChips()`, `setTagTab()` |
 | **Bar** | What's playing, with save and play; the handle opens the deck. From 1100px wide the player is a column instead | `slimNow()`, `setCol()` |
 

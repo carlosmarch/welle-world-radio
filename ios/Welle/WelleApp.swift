@@ -50,8 +50,8 @@ import SwiftUI
                     .animation(radio.home ? .timingCurve(0.3, 0.2, 0.3, 1, duration: 1.2) : .welle(0.9), value: live || radio.home)
                     .accessibilityHidden(radio.mode == .tags)
                 Tok.or.opacity(0.3).frame(width: 2).opacity(radio.sliding && radio.mode == .map ? 1 : 0).animation(.easeOut(duration: radio.sliding ? 0.15 : 0.35), value: radio.sliding).allowsHitTesting(false)
-                if radio.mode == .tags { Tok.bg; BrowseView(w: geo.size.width).padding(.top, 56).animation(radio.still ? nil : .welle) { $0.offset(y: radio.browse.searching ? -50 : 0) }.modifier(Rise(on: live, from: -16, late: 0)) }
-                Header(w: geo.size.width).animation(.easeOut(duration: 0.2)) { $0.opacity(finding ? 0 : 1) } // while searching, the box takes its place
+                if radio.mode == .tags { Tok.bg; BrowseView(w: geo.size.width).padding(.top, 56).animation(radio.browse.glide) { $0.offset(y: radio.browse.lift) }.modifier(Rise(on: live, from: -16, late: 0)) }
+                Header(w: geo.size.width).animation(radio.browse.glide) { $0.offset(y: finding ? radio.browse.lift : 0).opacity(finding ? 1 + radio.browse.lift / 50 : 1) } // while searching, the box takes its place, and the two move as one
                     .allowsHitTesting(!finding).accessibilityHidden(finding).modifier(Rise(on: live, from: -16, late: 0))
                 SettingsSheet(size: geo.size)
             }
