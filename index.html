@@ -1403,7 +1403,9 @@ function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via=
   haltMotion();if(paused){paused=false;syncDeck()}powerUp();flyTo(st,Math.max(T.k,6),true); // a station you pick plays, even after a pause
   if(deckL>1)setLevel(1)} // the list you picked it from is on screen, so the deck's own stays shut
 /* my stations: the check unsaves in place. the row stays, unchecked, until you leave the list, and the toast stays with it, so a slip is one tap away from undone */
-function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=row(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();b.prepend(cover('x' in s?s:placed(s,0))); // one this device can't play has no place worked out yet
+/* in Browse a station's row leads with its cover. the deck's list does without */
+function crow(s,go,held){const b=row(s,go,held);b.prepend(cover('x' in s?s:placed(s,0)));return b} // one this device can't play has no place worked out yet
+function srow(s){const z=saved.some(x=>x.id===s.id),w=el('div','frow srow'+(z?'':' off')),b=crow(s,()=>playFrom(s,'saved','','My stations')),old=b.querySelector('.sv');if(old)old.remove();
   const c=el('button','sck');c.dataset.id=s.id;c.append(saveIco(z));c.setAttribute('aria-pressed',String(z));c.setAttribute('aria-label',z?`Remove ${s.name} from My stations`:`Add ${s.name} back to My stations`);
   c.onclick=()=>z?unsaveRow(s):resaveRow(s);w.append(b,c);return w}
 function savedNow(id){const kb=document.activeElement&&document.activeElement.classList.contains('sck');store.set('saved',saved);savedScope();setTuned(tuned);syncSave();draw();paintBand();renderResults();
@@ -1547,14 +1549,14 @@ function vSearch(term){ // one search box finds filter values and stations
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
   const h=sec(out.length?`Stations · ${out.length>=100?'100+':out.length}`:'No stations match'),shown=[...out],sl=`“${q.value.trim()}”`;
   const go=s=>{addStations(shown);likeFound(term,s);playFrom(s,'list','search:'+shown.map(z=>z.id).join(','),sl)}; // the scale tunes to everything the search shows
-  for(const s of out)results.append(row(s,()=>go(s)));
+  for(const s of out)results.append(crow(s,()=>go(s)));
   if(!sample&&term.length>1)vFar(term,out,shown,go,h)}
 /* the rest of Radio Browser: this device holds only the most played, so a search also asks the whole catalogue and adds what it finds below. a station found there joins the map once you pick it */
 const farHits=new Map();let farT=0,farC=null,farOn='',farFill=null; // what each search found, for this visit; farOn: the search under way
 function vFar(term,out,shown,go,h){const st=el('div','sec','Searching all of Radio Browser…'),box=el('div');st.setAttribute('role','status');results.append(st,box);if(!out.length)h.hidden=true;
   const fill=(hits,err)=>{if(!st.isConnected)return;const no=new Set([...out.map(s=>s.id),...hidden.map(x=>x.id)]),keys=new Set(out.flatMap(s=>[twin(s),namesake(s)])),more=(hits||[]).filter(s=>!no.has(s.id)&&!keys.has(twin(s))).slice(0,100);
     st.textContent=more.length?`More stations · ${more.length>=100?'100+':more.length}`:err?'Couldn’t search all of Radio Browser. Try again in a moment':out.length?'':'No stations match';st.hidden=!st.textContent;
-    for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(row(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}};
+    for(const s of more){s.name=names[s.id]||s.orig;shown.push(s);box.append(crow(s,()=>go(s),()=>{addStations([s]);const z=byId.get(s.id);track('list_station_hold',{...stP(z),tab:seg});openMenu(z)}))}};
   if(farHits.has(term)){fill(farHits.get(term));return}
   farFill=fill;if(farOn===term)return; // the list was redrawn while the search is out: the answer lands in the new one
   clearTimeout(farT);if(farC)farC.abort();farOn=term;
@@ -1636,7 +1638,7 @@ function vList(k,term){
   if(k==='me'&&!here)return; // nothing to list until we know where you are
   sec(out.length?(term?`${out.length>=100?'100+':out.length} results`:head):'No stations match');
   const lp=listPool(k),lk=k+':'+lp.map(s=>s.id).join(','),ok=k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
-  for(const s of out)results.append(row(s,()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
+  for(const s of out)results.append(crow(s,()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
 const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
@@ -2591,6 +2593,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.3','2026-12-30','Covers in Stations','Popular stations in Browse, each with a cover that marks where it is in orange',[],['In Stations and in search every station has its cover, with the orange bars on the one playing']],
   ['2.5.2','2026-12-30','News on a card','A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers',[],['What’s new is announced on one card, and every release stays in Settings']],
   ['2.5.1','2026-12-30','A touch of orange in Browse','Browse with Spanish and Peru picked, both chips orange like the one for All, above station covers with an orange dot where each station is',[],['The chip you’re on and the tags you’ve picked are orange','A station’s cover marks where it is in orange, as on the map']],
   ['2.5.0','2026-12-29','Paste a pairing link',0,['Settings → Sync takes a pairing link you copied, so Welle on your home screen can join your other devices too']],
