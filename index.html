@@ -477,6 +477,14 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .rise .hgo:hover{background:light-dark(#e9e7e1,#2c2c2c)}
 .rise .shelf .hcard{width:216px}.rise .cvr{aspect-ratio:16/9;background:light-dark(#e9e7e1,#2c2c2c)}
 .hcard .plays{position:relative;margin-top:2px}.plays s{margin-right:6px}.plays strong{font-size:15px;font-weight:600;color:var(--ink)}
+/* one rarely heard station at a time, and the song you heard over stations like its own */
+.rhd{margin:28px 0 0}.rhd h2{margin:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em}.rhd>p{margin:3px 0 10px;font-size:14px;line-height:20px;color:var(--mute)}
+.rare{position:relative;max-width:560px}.rare .hcard{width:100%}.rare .cvr{aspect-ratio:16/9;border-radius:16px}.rare .hcard>:is(b,small){margin-right:172px;min-height:18px}.rare .hcard>b{margin-top:12px;font-size:18px;line-height:23px;font-weight:600;letter-spacing:-.01em}
+.rare .fbar{position:absolute;right:0;bottom:8px;display:flex;align-items:center;gap:10px}.rnext{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--sunk);color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:transform .15s}.rnext:active{transform:scale(.96)}.rare.wait .fbar{visibility:hidden}
+.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:rareIn .34s cubic-bezier(.2,.8,.2,1) backwards}@keyframes rareIn{from{opacity:0;transform:translateX(12px)}}
+.msg{max-width:560px;margin-top:28px;padding:8px 4px 6px;border-radius:20px;background:var(--sunk);box-sizing:border-box}.msg .row:first-child{gap:14px;padding:8px 12px 12px}.msg .row .cvr,.msg .row .cov{background:light-dark(#e9e7e1,#2c2c2c)}.msg .row:first-child .cov{width:84px;height:84px;border-radius:10px}.msg .row:first-child b{font-size:18px;line-height:23px;font-weight:600;letter-spacing:-.01em}
+.msg .row+.row::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--line)}.msg .row{position:relative;min-height:60px}
+@media(hover:hover){.msg .row:hover,.rnext:hover{background:light-dark(#e9e7e1,#2c2c2c)}.msg .row:hover :is(.cvr,.cov){background:var(--sunk)}}
 .hbody :is(.tile,.hcard):focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
 @media(hover:hover){.tile:hover{background:light-dark(#e9e7e1,#2c2c2c)}
   :is(.tile,.hcard):hover .cst{opacity:1;transform:none}
@@ -484,7 +492,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 :is(.tile,.hcard):focus-visible .cst{opacity:1;transform:none}
 @media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.rise .shelf .hcard{width:256px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
-@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard,.rgo{transition:none}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard,.rgo,.rnext{transition:none}.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:onbIn .2s ease}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active,.rnext:active{transform:none}}
 /* desktop: the sheet becomes a panel on the right, sliding in from the side */
 @media(min-width:900px){
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
@@ -1030,7 +1038,7 @@ const artUrl=(a,n)=>`https://cdn-images.dzcdn.net/images/cover/${a}/${n}x${n}-00
 function artImg(a,n,bad){const i=new Image();i.referrerPolicy='no-referrer';i.decoding='async';i.draggable=false;i.alt='';i.onerror=bad;i.src=artUrl(a,n);return i}
 function songStop(){clearTimeout(songT);clearTimeout(keepT);songId=null;song=null}
 function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))return;songStop();songId=s.id;let miss=0,fail=0;
-  const age=()=>Date.now()-(songMem.get(s.id)||{at:0}).at;if(age()<SONGKEEP)setSong(s,songMem.get(s.id).t,songMem.get(s.id).a);
+  const age=()=>Date.now()-(songMem.get(s.id)||{at:0}).at;if(age()<SONGKEEP)setSong(s,songMem.get(s.id).t,songMem.get(s.id).a,songMem.get(s.id).g);
   const next=ms=>{songT=setTimeout(ask,ms)};
   async function ask(){
     if(audio.paused){next(5000);return} // paused from outside: a call, another app
@@ -1039,17 +1047,17 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
     if(!r){if(++fail<3)next(60000);else setSong(s,'');return} // the reader is down: leave it until the next station
     fail=0;if(r.miss){miss++;if(age()>SONGKEEP)setSong(s,'');next(miss===1&&!song?10000:miss>3?120000:30000);return} // it couldn't be read, which isn't the same as no song
     if(r.no){songT=setTimeout(()=>setSong(s,''),Math.max(0,SONGKEEP-age()));return}
-    const t=tidySong(r.t,s),m=songMem.get(s.id),a=t?/^[0-9a-f]{32}$/.test(r.a)?r.a:m&&m.t===t?m.a:'':'';if(t)songMem.set(s.id,{t,a,at:Date.now()});else songMem.delete(s.id);setSong(s,t,a);
+    const t=tidySong(r.t,s),m=songMem.get(s.id),a=t?/^[0-9a-f]{32}$/.test(r.a)?r.a:m&&m.t===t?m.a:'':'',g=t?r.g>0?+r.g:m&&m.t===t?m.g:0:0;if(t)songMem.set(s.id,{t,a,g,at:Date.now()});else songMem.delete(s.id);setSong(s,t,a,g);
     miss=t?0:miss+1;next(miss>3?120000:30000)}
   next(1500)} // a moment first, so skipping along the scale asks nothing
-function setSong(s,t,a=''){if((song?song.t:'')===t){if(!song||song.a===a)return;song.a=a;if(Date.now()-song.at>2e4)keepSong(s,song)} // same song, its cover came later
-  else{clearTimeout(keepT);song=t?{id:s.id,t,a,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();songsNow();try{nowPlaying(s)}catch(e){}}
-/* the songs you've heard, newest first, on this device and, with live sync, on your others: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
+function setSong(s,t,a='',g=0){if((song?song.t:'')===t){if(!song||song.a===a&&song.g===g)return;song.a=a;song.g=g;if(Date.now()-song.at>2e4)keepSong(s,song)} // same song, its cover came later
+  else{clearTimeout(keepT);song=t?{id:s.id,t,a,g,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();songsNow();try{nowPlaying(s)}catch(e){}}
+/* the songs you've heard, newest first, on this device and, with live sync, on your others: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, g: deezer's number for its genre, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
 let songs=store.get('songs',[]),keepT=0;const SONGMAX=500,songLast=new Map(); // songLast: the last one kept from each station, so leaving and coming back (or removing it) doesn't add it again
 const songParts=t=>{const i=t.indexOf(' – ');return {a:t.slice(0,i),b:t.slice(i+3)}},sameSong=(x,s,t)=>x.s===s&&x.a+' – '+x.b===t;
 const songKey=x=>x.s+'|'+x.t,songSet=l=>[...new Map(l.map(x=>[songKey(x),x])).values()].sort((a,b)=>(b.t||0)-(a.t||0)||(songKey(a)<songKey(b)?-1:1)).slice(0,SONGMAX); // one order for every device, so they settle on the same list
-function keepSong(s,g){const f=songs.find(x=>x.s===s.id),q=songLast.get(s.id),l=f&&(!q||f.t>=q.t)?f:q,k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k){if(g.a&&!l.c){l.c=g.a;store.set('songs',songs);songsNow()}return}
-  const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{})};songLast.set(s.id,x);songs=songSet([x,...songs]);store.set('songs',songs);songsNow()}
+function keepSong(s,g){const f=songs.find(x=>x.s===s.id),q=songLast.get(s.id),l=f&&(!q||f.t>=q.t)?f:q,k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k){if(g.a&&!l.c||g.g&&!l.g){if(g.a)l.c=g.a;if(g.g)l.g=g.g;store.set('songs',songs);songsNow()}return}
+  const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{}),...(g.g?{g:g.g}:{})};songLast.set(s.id,x);songs=songSet([x,...songs]);store.set('songs',songs);songsNow()}
 /* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
 const NOSONG=/^(unknown( artist)?|untitled|undefined|null|n\/?a|advert\w*|ads?|commercials?( break)?|werbung|publicidad|publicit[eé]|jingles?|station id|on air)$/i,ENT={amp:'&',quot:'"',apos:"'",lt:'<',gt:'>'};
 function tidySong(x,s){if(typeof x!=='string')return '';
@@ -1531,7 +1539,7 @@ let nav=[{v:'home'}];
 const view=()=>nav[nav.length-1];
 let searching=false; // search mode (enterSearch): the chips step aside
 let seg='all'; // what Browse lists: covers (all) or one list
-const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',you:'For you',mine:'My stations',songs:'Songs'};
+const LISTS={popular:'Popular',trending:'Trending',near:'Nearby',me:'Near you',you:'For you',rare:'Rarely heard',song:'Because you heard',mine:'My stations',songs:'Songs'};
 const SETV={settings:'Settings',hidden:'Hidden stations',htags:'Hidden tags',keys:'Keyboard shortcuts',sync:'Sync',copy:'Send to another device'}; // settings and the screens it opens: no search box
 const titleOf=v=>SETV[v.v]||'Settings';
 function push(v){view().st=results.scrollTop;nav.push(v);sfx.click();renderResults();results.scrollTop=0}
@@ -1634,7 +1642,7 @@ function songMenu(x){const t=x.a+' – '+x.b,p={station_id:x.s},st=byId.get(x.s)
     ['Copy song',()=>{closeMenu();copySongs([x],'Song copied')},'','copy'],
     ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const k=songKey(x);if(!songs.some(y=>songKey(y)===k))return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>songKey(y)!==k));
       toast('Removed from Songs',()=>setSongs([...songs,x]))},'warn','minus']]:[])])} // the toast doesn't name the song: undo goes to analytics with its words
-function setSongs(l){songs=songSet(l);store.set('songs',songs);renderSaved()}
+function setSongs(l){songs=songSet(l);store.set('songs',songs);renderSaved();heardGone()}
 async function tuneSong(x){track('song_tune',{station_id:x.s});let s=byId.get(x.s);if(!s){s=await fetchStation(x.s);if(s){addStations([s]);s=byId.get(x.s)||s}} // heard on a station this visit didn't load
   if(s)playFrom(s);else toast(`Couldn’t find ${songSt(x)}. Try again later`)}
 async function copySongs(l,msg){track('song_copy',{count:l.length});try{await navigator.clipboard.writeText(l.map(x=>x.a+' – '+x.b).join('\n'));toast(msg)}catch(e){toast('Couldn’t copy. Try again from the menu')}}
@@ -1756,7 +1764,7 @@ addEventListener('blur',()=>{for(const b of results.querySelectorAll('.kbd.down'
 function renderSaved(){syncScope();if(sheetOpen||browsing()&&inList())renderResults();for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in&&c._vs[0][0]==='saved')paintCover(c)} // the cover of My stations is a map of them
 const mine=()=>saved.map(z=>byId.get(z.id)||z);
 const trendPool=()=>stations.filter(s=>(s.trend||0)>0).sort((a,b)=>b.trend-a.trend);
-const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():k==='me'?(here?nearPool(here):[]):k==='you'?youPool:nearPool()).slice(0,100); // what the list shows is what tunes
+const listPool=k=>(k==='popular'?stations:k==='trending'?trendPool():k==='me'?(here?nearPool(here):[]):k==='you'?youPool:k==='rare'?rares().map(s=>byId.get(s.id)).filter(Boolean):k==='song'?songPool:nearPool()).slice(0,100); // what the list shows is what tunes
 /* near you: once you allow it. nearby stays near the station or the map centre. the location stays in memory: never stored, synced, shared or sent */
 let here=null,geoSt=navigator.geolocation&&window.isSecureContext?'ask':'off',geoOk=false; // ask · asking · on · denied · off
 try{navigator.permissions.query({name:'geolocation'}).then(r=>{geoOk=r.state==='granted';if(r.state==='denied')geoSt='denied'}).catch(()=>{})}catch(e){}
@@ -2040,6 +2048,39 @@ function riseBand(){const all=listPool('trending'),top=all.slice(0,14);if(top.le
   e.setAttribute('aria-label',t);go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';go.setAttribute('aria-label',`Show all: ${t}`);go.onclick=()=>{stSeg='trending';setTagTab('stations')};
   h.append(el('h2',null,'Trending'),go);p.append(el('b',null,'Played more than the day before'),all.length>top.length?`The first ${top.length} of ${all.length} stations on the rise.`:'Stations on the rise.');r.append(p,...shelfGo(s,t));s.dataset.shelf='trending';
   s.append(...top.map(z=>{const b=stCard(z,'trending');if(z.clicks>0){const l=el('small','plays'),was=Math.max(0,z.clicks-z.trend).toLocaleString(),now=z.clicks.toLocaleString(),o=el('s',null,was),n=el('strong',null,now+' plays');o.setAttribute('aria-hidden','true');l.append(o,n,el('span','sr',`, up from ${was}`));b.append(l)}return b}));e.append(h,r,s);hbody.append(e)}
+/* rarely heard: one at a time. the list this device loads is the most played, so these come from the rest of radio browser: a random few hundred, asked for once a visit when the card comes near, less the ones that failed their last check, were never played or were played in the last 6 hours. they join the map only once you play one */
+let rarePool=null,rareBusy=false,rareAt='';const rares=()=>(rarePool||[]).filter(s=>!hidden.some(h=>h.id===s.id));
+/* the rest of the catalogue has many church stations without a tag to tell. here a wider net than creed() costs nothing: there's always another station */
+const RCREED=/ (?:ipda|jesus|jehova|yahweh|adonai|emm?anuel|gott|dios|deus|god|lord|savior|saviour|faith|fe|grace|gracia|salvacion|salvation|heaven|cielo|spirit|espiritu|espirito|holy|santo|sacred|sagrad[ao]|bless\w*|church|chapel|ministr(?:y|ies)|ministerios?|mision|missao|kingdom|zion|sion|shalom|manantial|esperan[zc]a|vida|life|hope|cross|calvar[yi]\w*|redeem\w*|redencion|prayer|oracion|palabra|word|relevant|moody|rejoice|psalms?|salmos?|trinity|betel|bethel|ebenezer|el shaddai|elim|rhema|logos|horeb|sinai|apostol\w*|prophet\w*|profet\w*|glory|gloria|hosanna|all?eluia|aleluya|assembleia|asamblea|rccg|3abn|light|luz|joy|divina|bibel\w*|biblic\w*|parish|parroquia) /;
+async function fetchRare(){if(rareBusy)return;rareBusy=true;const https=location.protocol==='https:',now=Date.now();let l=null;
+  for(const h of [host,...API.filter(x=>x!==host)])try{l=await askApi(h,{order:'random',limit:300,has_geo_info:true,...(https?{is_https:true}:{})});break}catch(e){}
+  rarePool=(l||[]).map(r=>{const t=Date.parse(r.clicktimestamp_iso8601),s=r.lastcheckok&&r.clickcount<=3&&now-t>216e5&&fromApi(r,https);return s&&!s.approx&&s.name.length<=60&&!RCREED.test(flat(s.name))?{...placed(s,0),at:t}:null}).filter(s=>s&&!saved.some(z=>z.id===s.id)).sort(()=>Math.random()-.5);rareBusy=false;rareShow()}
+const agoOf=t=>{const h=Math.round((Date.now()-t)/36e5),d=Math.round(h/24);return h<36?`${h} hours ago`:d<60?`${d} days ago`:`${Math.round(d/30)} months ago`};
+function rareCard(){if(sample||rarePool&&!rares().length)return;const e=el('section','rhd'),c=el('div','rare wait'),b=el('button','hcard'),bar=el('div','fbar'),nx=el('button','rnext','Another'),pl=el('button','qplay');
+  b.append(el('span','cvr'),el('b'),el('small'),el('small'));pl.innerHTML=$('qplay').innerHTML;nx.setAttribute('aria-label','Another rarely heard station');bar.append(nx,pl);c.append(b,bar);e.append(el('h2',null,'Rarely heard'),el('p',null,'One at a time, from the stations few people play.'),c);hbody.append(e);
+  const now=()=>rares().find(s=>s.id===rareAt),play=()=>{const s=now();if(!s)return;if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playRare(s)};
+  b.onclick=()=>{if(b._held){b._held=false;return}play()};pl.onclick=play;hold(b,()=>{const s=now();if(!s)return;addStations([s]);track('list_station_hold',{...stP(s),tab:'rare'});openMenu(byId.get(s.id))});
+  nx.onclick=()=>{const l=rares(),i=l.findIndex(s=>s.id===rareAt),s=l[(i+1)%l.length],on1=tuned&&tuned.id===rareAt&&on&&!paused;if(!s)return;track('rare_next',{playing:!!on1});sfx.tick();rareAt=s.id;rareShow(true);if(on1)playRare(s)}; // while one plays, the next one plays too, like a turn of the dial
+  if(rarePool)rareShow();else{const io=new IntersectionObserver(x=>{if(x.some(z=>z.isIntersecting)){io.disconnect();fetchRare()}},{root:$('tags'),rootMargin:'600px'});io.observe(c)}}
+function playRare(s){const l=rares();addStations(l);playFrom(byId.get(s.id)||s,'list','rare:'+l.map(x=>x.id).join(','),LISTS.rare)}
+function rareShow(turn){const c=hbody.querySelector('.rare');if(!c)return;const l=rares(),s=l.find(x=>x.id===rareAt)||l[0];if(!s){c.parentNode.remove();return}rareAt=s.id;const b=c.firstChild,old=b.firstChild,[x,y]=b.querySelectorAll('small');coverIO.unobserve(old);old.replaceWith(cover(s));
+  b.querySelector('b').textContent=names[s.id]||s.orig;x.textContent=sub(s);y.textContent='Last heard '+agoOf(s.at);c.classList.remove('wait','turn');if(turn){void c.offsetWidth;c.classList.add('turn')}rareNow()}
+/* the card follows the scale along its list, so it always shows the one playing */
+function rareNow(){const c=hbody.querySelector('.rare');if(!c||!rarePool)return;if(tuned&&tuned.id!==rareAt&&scope&&scope.kind==='list'&&scope.key.startsWith('rare:')&&scope.ids.has(tuned.id)){rareAt=tuned.id;rareShow(true);return}
+  const n=!!tuned&&tuned.id===rareAt,p=n&&on&&!paused,q=c.querySelector('.qplay');lit(c.firstChild,n);q.classList.toggle('playing',p);q.setAttribute('aria-label',(p?'Pause ':'Play ')+c.querySelector('b').textContent)}
+/* because you heard: the last song you kept that leads somewhere, over stations like it. its genre comes from deezer (SGEN: its numbers, as tags here); without one, the genres of the station that played it stand in */
+const SGEN={132:['pop'],116:['hip hop','hip-hop','rap','hiphop'],122:['reggaeton'],152:['rock','classic rock'],113:['dance','edm'],165:['rnb','r&b','soul'],85:['alternative','alternative rock','indie','indie rock'],106:['electronic','electro','house','techno'],466:['folk','acoustic'],144:['reggae','dub'],129:['jazz','smooth jazz'],84:['country'],67:['salsa'],65:['ranchera','regional mexicana','regional mexican','banda'],98:['classical','classical music','classic music'],173:['soundtrack','film music'],464:['metal','heavy metal'],169:['soul','funk'],2:['african music','afrobeat','afrobeats'],16:['k-pop','kpop','j-pop','jpop'],153:['blues'],75:['mpb','samba','sertanejo'],71:['cumbia'],81:['bollywood'],197:['latin','latin music','latino']};
+let songPool=[],heardX=null;
+function likeSong(x){const src=byId.get(x.s),gs=s=>(s.tags||[]).filter(t=>kindOf(t)==='genre'&&!GENERIC.has(t)&&!htSet.has('genre|'+t)),want=new Set((SGEN[x.g]||[]).filter(t=>!htSet.has('genre|'+t))),own=new Set(src?gs(src):[]);if(!want.size&&!own.size)return[];
+  const n=new Map(),mine=new Set(saved.map(z=>z.id)),out=[];for(const s of stations)for(const t of s.tags||[])if(own.has(t))n.set(t,(n.get(t)||0)+1);
+  stations.forEach((s,i)=>{if(s.id===x.s||mine.has(s.id)||s.name.length>60)return;const g=gs(s),hit=g.some(t=>want.has(t));if(want.size?!hit:!g.some(t=>own.has(t)))return;
+    let p=hit?6:0;for(const t of g)if(own.has(t))p+=Math.log(stations.length/n.get(t));p/=Math.sqrt(Math.max(1,(s.tags||[]).length));if(src){if(s.country===src.country)p+=.3;if((s.langs||[]).some(l=>(src.langs||[]).includes(l)))p+=.3}
+    out.push({s,p:p*(1-.5*i/stations.length)})});
+  out.sort((a,b)=>b.p-a.p);const top=[],rest=[],c=new Set();for(const {s} of out.slice(0,100))if(top.length<3&&!c.has(s.country)){c.add(s.country);top.push(s)}else rest.push(s);return[...top,...rest]} // the three on the card come from three countries
+function songCard(){heardX=null;songPool=[];if(sample)return;for(const x of songs.slice(0,20)){const l=likeSong(x);if(l.length>2){heardX=x;songPool=l;break}}if(!heardX)return;
+  const x=heardX,e=el('section','msg'),h=songRow(x),t=h.querySelector('.t');h.querySelector('.n').remove();delete h.dataset.song;t.prepend(el('small',null,'Because you heard'));t.lastChild.textContent=x.a;e.setAttribute('aria-label',`Because you heard ${x.b}`);e.append(h);
+  const k='song:'+songPool.map(s=>s.id).join(',');for(const s of songPool.slice(0,3))e.append(crow(s,()=>{if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k,'Like '+x.b)}));hbody.append(e)}
+function heardGone(){if(heardX&&!songs.some(y=>songKey(y)===songKey(heardX))){homeSig='';if(browsing()&&!inList())renderResults()}} // its song was removed, here or on another device
 /* tags that turn up on the same stations, weighed so the ones that go with everything don't always win */
 function kin(t){const all=new Map(),w=new Map();for(const s of stations){const me=s.tags&&s.tags.includes(t);for(const x of s.tags||[]){if(x===t||GENERIC.has(x)||htSet.has(kindOf(x)+'|'+x))continue;all.set(x,(all.get(x)||0)+1);if(me)w.set(x,(w.get(x)||0)+1)}}
   return[...w].filter(([x,c])=>c>2&&kindOf(x)!=='topic').sort((a,b)=>b[1]/Math.sqrt(all.get(b[0]))-a[1]/Math.sqrt(all.get(a[0]))).map(([x])=>[x,all.get(x)])}
@@ -2068,10 +2109,11 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
     youPool=mine.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
+    songCard();
     const g0=arr(pick.genre)[0]||my.genre[Math.floor(Date.now()/864e5)%Math.min(3,my.genre.length)]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
-    shelfOf('Popular stations',listPool('popular').slice(0,14).map(s=>stCard(s,'popular')),'popular',()=>{stSeg='popular';setTagTab('stations')});riseBand();
+    shelfOf('Popular stations',listPool('popular').slice(0,14).map(s=>stCard(s,'popular')),'popular',()=>{stSeg='popular';setTagTab('stations')});riseBand();rareCard();
     if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
     const fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1;secs(['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)));addCounts()} // the kinds you picked in onboarding come first
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
@@ -2080,7 +2122,7 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
 /* the orange bars stand on the cover of what's tuned. one just tapped keeps them until the pointer leaves, so the tap shows what it did (jn) */
 const lit=(b,n)=>{if(n&&!b.classList.contains('now')&&b.matches(':hover')){b.classList.add('jn');b.addEventListener('pointerleave',()=>b.classList.remove('jn'),{once:true})}if(!n)b.classList.remove('jn');b.classList.toggle('now',n)};
 function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,id=tuned&&tuned.id,sig=k+'|'+pl+'|'+id+'|'+(scope?scope.key:'');if(sig===homeKey&&!force)return;homeKey=sig;
-  hbody.classList.toggle('live',pl);if(selKey(pick)!==secKey)mixNow();{const v=hchips.querySelector('.psv');if(v){const y=selIndex(pick)>=0;v.firstChild.classList.toggle('on',y);v.setAttribute('aria-pressed',y?'true':'false')}}
+  hbody.classList.toggle('live',pl);rareNow();if(selKey(pick)!==secKey)mixNow();{const v=hchips.querySelector('.psv');if(v){const y=selIndex(pick)>=0;v.firstChild.classList.toggle('on',y);v.setAttribute('aria-pressed',y?'true':'false')}}
   for(const b of hbody.querySelectorAll('.row,.shelf>.hcard'))if(b._sid)lit(b,b._sid===id);else if(b._fk)lit(b,b._fk===k);const hp=$('hplay');if(hp){const n=listOn()&&pl;hp.classList.toggle('playing',n);hp.setAttribute('aria-label',n?'Pause':`Play ${LISTS[seg]}`)}
   for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=b._fv?has(...b._fv):k!=null&&b._key===k;lit(b,n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
     const sv=b.querySelector('.sbtn'),q=b.querySelector('.qplay'),s=selIndex(b._sel)>=0,l=cardName(b._sel);sv.firstChild.classList.toggle('on',s);sv.setAttribute('aria-pressed',s?'true':'false');sv.setAttribute('aria-label',s?`Remove ${l} from My stations`:`Save ${l} to My stations`);
@@ -2278,7 +2320,7 @@ function applyDoc(m){sMute=1;try{saved=m.s;sels=m.f.map(z=>({pick:normPick(z.pic
   applyCustom();setTuned(tuned);syncSave();renderSaved();if(mode==='tags')rebuildBand();if(sheetOpen)renderResults();
   const miss=[...m.s,...m.h].map(z=>z.id).filter(id=>!byId.get(id));if(miss.length)fetchStations(miss)} /* saved somewhere else, outside this device's most-played list */
 /* songs come in every few minutes while another device plays, so they join the list without a word, and without drawing anything else again */
-function applySongs(g){const was=sMute;sMute=1;try{songs=g;store.set('songs',songs)}finally{sMute=was}songSig='';songsNow()}
+function applySongs(g){const was=sMute;sMute=1;try{songs=g;store.set('songs',songs)}finally{sMute=was}songSig='';songsNow();heardGone()}
 /* every other change that arrives gets a quiet line: one change is named, several are summed up */
 function said(b,m){const by=devOf(m,m.by),on=by?` on your ${by.n}`:' on another device',J=JSON.stringify,bn=b.n||{},mn=m.n||{};
   const df=(x,y,key)=>{const X=new Map(arr(x).map(z=>[key(z),z])),Y=new Map(arr(y).map(z=>[key(z),z]));return [[...Y].filter(([k])=>!X.has(k)).map(e=>e[1]),[...X].filter(([k])=>!Y.has(k)).map(e=>e[1])]};
@@ -2622,6 +2664,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.0','2026-12-30','Rarely heard, and because you heard','Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another',['Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening','Because you heard starts from a song you heard and leads to stations like it']],
   ['2.7.1','2026-12-30','Tap a chip again to leave it',0,[],['In Browse, tapping the chip you’re on goes back to All']],
   ['2.7.0','2026-12-30','See what’s on the rise','The Trending band in Browse, wide covers with the plays of the day before struck out beside the latest',['Trending stations have a band of their own in Browse, with each station’s plays next to the day before']],
   ['2.6.1','2026-12-30','Browse as it looks now',0,[],['The clip on the news card shows Browse as it is today: the search icon, orange chips and the new covers']],
