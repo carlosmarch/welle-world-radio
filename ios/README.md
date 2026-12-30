@@ -38,6 +38,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Synced stations that only play over `http`** play here but not in the web app, which lists them in My stations all the same.
 - **What's new** loads its pictures and clips from the website.
 - **Counting plays** (`plays/`) isn’t in the app yet; the worker already lets it in.
+- **Everyday country names** (web 2.8.1): the app uses them on tags and covers, but station lines still show Radio Browser's formal ones, and its list (`Words.lands`) is shorter.
 - **Rarely heard** and **Because you heard** (web 2.8.0) aren’t in the app yet, and it doesn’t keep a song’s genre.
 - **The Trending band** (web 2.7.0) isn’t in the app yet: there Trending is still a shelf like the others.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
