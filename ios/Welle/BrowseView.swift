@@ -4,30 +4,32 @@ import SwiftUI
 @MainActor struct BrowseView: View {
     @Environment(Radio.self) private var radio
     @FocusState private var typing: Bool
+    @State private var cw: CGFloat = 52 // how wide the word cancel is
     @State private var off: CGFloat = 0 // how far the page is scrolled: the box leaves with it, the chips stay
     let w: CGFloat
     private var g: CGFloat { w >= 900 ? 24 : 16 }
 
     var body: some View {
         @Bindable var b = radio.browse
-        let top: CGFloat = b.searching ? 64 : 112, list = b.isList, side = list ? g - 12 : g
+        let list = b.seg != nil, side = list ? g - 12 : g
         ZStack(alignment: .top) {
             ScrollView {
-                Group { if list { ListPage() } else { HomePage(w: w - 2 * g, g: g) } }
+                Group { if list { ListPage(under: true) } else { HomePage(w: w - 2 * g, g: g) } }
                     .frame(maxWidth: list ? 664 : .infinity, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, side).padding(.top, top).padding(.bottom, 40 + radio.deckH)
-                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }, pull: b.searching ? b.pulled : nil) }
+                    .padding(.horizontal, side).padding(.top, 112).padding(.bottom, 40 + radio.deckH)
+                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }) }
             }
-            .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+            .scrollIndicators(.hidden)
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
-            .animation(b.glide) { $0.offset(y: b.sink).opacity(1 - min(1, b.sink / 250)) }
+            .allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
             VStack(spacing: 0) {
                 box($b.query, b).padding(.horizontal, g).padding(.top, 4)
-                if b.searching { Color.clear.frame(height: 4) } else { Chips(g: g) }
+                Chips(g: g).allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
             }
             .background(Tok.bg)
             .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).offset(y: 10).allowsHitTesting(false) }
             .offset(y: b.searching ? 0 : -off)
+            if b.searching { results(b).transition(.identity) }
         }
         .clipped()
         .onChange(of: typing) { _, on in
@@ -37,11 +39,31 @@ import SwiftUI
         .onChange(of: radio.tuned) { b.landNow() }
     }
 
+    /* what the search shows, on a sheet that starts under the box and covers the page until it's pulled down */
+    private func results(_ b: Browse) -> some View {
+        ScrollView {
+            ListPage(under: false)
+                .frame(maxWidth: 664, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, g - 12).padding(.top, 4).padding(.bottom, 40 + radio.deckH)
+                .background(alignment: .top) { ScrollSpy(grip: b.sheet, moved: { _ in radio.touchedAt = Date() }, pull: { d, v, end in b.pulled(d, v, end) }) }
+        }
+        .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+        .background(Tok.bg)
+        .overlay(alignment: .top) { LinearGradient(colors: [Tok.bg, Tok.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10).allowsHitTesting(false) }
+        .overlay(alignment: .bottom) { LinearGradient(colors: [Tok.bg.opacity(0), Tok.bg], startPoint: .top, endPoint: .bottom).frame(height: 36).allowsHitTesting(false) }
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 20))
+        .shadow(color: .black.opacity(b.sink > 0 ? 0.06 : 0), radius: 12, y: -10)
+        .padding(.top, 60)
+        .animation(b.glide) { $0.offset(y: b.sink) }
+        .allowsHitTesting(!b.leaving)
+    }
+
     private func box(_ q: Binding<String>, _ b: Browse) -> some View {
-        HStack(spacing: 0) {
+        let c: CGFloat = b.searching ? -b.lift / 50 : 0 // how much of cancel shows: it gives its room back to the box as the search goes
+        return HStack(spacing: 0) {
             TextField("", text: q, prompt: Text(b.tab == .mine || b.tab == .songs ? "Search \(b.tab.name.lowercased())" : "What do you want to listen to?").foregroundStyle(Tok.mute))
                 .font(.inter(16)).foregroundStyle(Tok.ink).focused($typing).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
-                .onSubmit { if b.term.isEmpty { b.leaveSearch() } else { b.remember(); b.typing() } }
+                .onSubmit { if b.term.isEmpty { b.closeSearch() } else { b.remember(); b.typing() } }
                 .onChange(of: b.query) { b.typing() }
                 .padding(.leading, 44).padding(.trailing, b.query.isEmpty ? 12 : 48).frame(height: 48)
                 .overlay(alignment: .leading) { Icon(name: "search", size: 20, line: 2).foregroundStyle(Tok.mute).padding(.leading, 14).allowsHitTesting(false) }
@@ -55,15 +77,16 @@ import SwiftUI
                     }
                 }
                 .accessibilityLabel("Search stations and tags")
-            if b.searching {
-                Button { radio.tones.click(); b.leaveSearch() } label: {
-                    Text("Cancel").hidden().overlay(alignment: .trailing) { Text(b.picked ? "Done" : "Cancel") } // one width for both, so the box holds still
-                        .font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44)
-                }
-                    .buttonStyle(Fade()).accessibilityLabel(b.picked ? "Done" : "Cancel").padding(.leading, 12).transition(.move(edge: .trailing).combined(with: .opacity))
+            Button { radio.tones.click(); b.closeSearch() } label: {
+                Text("Cancel").hidden().overlay(alignment: .trailing) { Text(b.picked ? "Done" : "Cancel") } // one width for both, so the box holds still
+                    .font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cw = $0 }
             }
+            .buttonStyle(Fade()).accessibilityLabel(b.picked ? "Done" : "Cancel")
+            .frame(width: (cw + 12) * c, alignment: .trailing).clipped().opacity(c)
+            .allowsHitTesting(b.searching && !b.leaving).accessibilityHidden(!b.searching)
         }
-        .frame(maxWidth: 640).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48).animation(.welle, value: b.searching)
+        .frame(maxWidth: 640).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48).animation(b.glide, value: c)
     }
 }
 
@@ -72,7 +95,7 @@ import SwiftUI
     @Environment(Radio.self) private var radio
     let g: CGFloat
     var body: some View {
-        let b = radio.browse, picked = b.isList ? [] : radio.pick.tags
+        let b = radio.browse, picked = b.seg != nil ? [] : radio.pick.tags
         ScrollViewReader { at in
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -347,12 +370,14 @@ import SwiftUI
 /* ---------- the lists and the search: rows, under a heading that plays the whole list ---------- */
 @MainActor struct ListPage: View {
     @Environment(Radio.self) private var radio
+    let under: Bool // the page behind a search: the whole list, whatever is typed
+    private func term(_ b: Browse) -> String { under ? "" : b.term }
+    private func words(_ b: Browse) -> [String] { under ? [] : b.words }
     var body: some View {
         let b = radio.browse
         LazyVStack(alignment: .leading, spacing: 0) {
-            if !b.searching { heading(b) }
-            recents(b)
-            if b.searching, b.term.isEmpty {
+            if under { heading(b) } else { recents(b) }
+            if !under, b.term.isEmpty {
                 if b.seg == .songs { Hint("Search songs, artists and stations.") }
                 else if radio.recent.isEmpty { Hint(b.tab == .mine ? "Search my stations." : b.seg.map { "Search \($0.name.lowercased())." } ?? "Search stations, genres, moods, languages and countries.") }
             } else {
@@ -394,7 +419,7 @@ import SwiftUI
         }
     }
     @ViewBuilder private func mine(_ b: Browse) -> some View {
-        let ws = b.words, sf = radio.sels.filter { o in let l = Txt.norm(o.label); return ws.allSatisfy(l.contains) }, st = radio.mine.filter { Browse.hit($0.hay, ws) }
+        let ws = words(b), sf = radio.sels.filter { o in let l = Txt.norm(o.label); return ws.allSatisfy(l.contains) }, st = radio.mine.filter { Browse.hit($0.hay, ws) }
         if !sf.isEmpty {
             Sec("Saved filters · \(sf.count)")
             ForEach(sf, id: \.key) { o in
@@ -418,13 +443,13 @@ import SwiftUI
     }
     @ViewBuilder private func stations(_ b: Browse, _ l: Browse.Lists) -> some View {
         if l == .me, b.here == nil || b.geo != .on {
-            if b.term.isEmpty {
+            if term(b).isEmpty {
                 Button { radio.tones.click(); b.locate() } label: { HStack(spacing: 12) { Icon(name: "pin").foregroundStyle(Tok.mute); RowText(title: "Use my location", sub: b.geo == .asking ? "Finding you…" : b.geo == .denied ? "Location is off for Welle on this device" : "Your location stays on this device") }.rowBox() }
                     .buttonStyle(RowPress()).disabled(b.geo == .asking)
             }
         } else {
-            let st = b.rows(l)
-            Sec(st.isEmpty ? "No stations match" : b.term.isEmpty ? b.head(l) : (st.count >= 100 ? "100+" : "\(st.count)") + " results")
+            let st = b.rows(l, words(b))
+            Sec(st.isEmpty ? "No stations match" : term(b).isEmpty ? b.head(l) : (st.count >= 100 ? "100+" : "\(st.count)") + " results")
             ForEach(st) { s in StationRow(s: s, cover: true, go: { b.pickRow(s, l, st) }) }
         }
     }
@@ -452,7 +477,7 @@ import SwiftUI
     /* what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune */
     private struct Line: Identifiable { let song: Song?, day: String, now: Bool; var id: String { song.map { $0.s + String($0.t.timeIntervalSince1970) } ?? "day" + day } }
     private func lines(_ b: Browse) -> [Line] {
-        let ws = b.words, hit = { (x: Song) -> Bool in let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
+        let ws = words(b), hit = { (x: Song) -> Bool in let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
         var out: [Line] = [], day = "", cur: Song?
         if let s = radio.tuned, let g = radio.song, !radio.songOf(s).isEmpty {
             let p = Songs.parts(g.t)
@@ -470,6 +495,6 @@ import SwiftUI
                     .rowBox().tapHold({ radio.songMenu(x) }, hold: { radio.songMenu(x) })
             } else { Sec(z.day) }
         }
-        if l.isEmpty { Empty(b.term.isEmpty ? "No songs yet. Songs you hear are kept here, when the station says what’s playing." : "No matches.") }
+        if l.isEmpty { Empty(term(b).isEmpty ? "No songs yet. Songs you hear are kept here, when the station says what’s playing." : "No matches.") }
     }
 }

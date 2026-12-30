@@ -36,7 +36,9 @@ import CoreLocation
     var secs: [Facet: Section] = [:]
     var found = Found()
     var searching = false
-    var pull: CGFloat = 0, pulling = false // the results pulled down from their top, to put the search away like a sheet
+    var pulling = false            // a finger is on it
+    var leaving = false            // the sheet is on its way out
+    var pull: CGFloat = 0          // the results pulled down from their top, to put the search away like a sheet
     var picked = false             // something plays from this search: Cancel reads Done, as there's nothing left to cancel but the music
     var query = ""
     var typed = false              // since the box was tapped: until then every recent search shows
@@ -56,6 +58,9 @@ import CoreLocation
     @ObservationIgnored var lateTask: Task<Void, Never>?
     @ObservationIgnored var tapped: Facet?   // the shelf under the finger
     @ObservationIgnored var scroll = ScrollGrip()
+    @ObservationIgnored var sheet = ScrollGrip() // the results have a page of their own
+    @ObservationIgnored private var mixed = false // a tag was tuned from the search: the shelves behind it wait
+    @ObservationIgnored private var leaveN = 0
     static let shelfH: CGFloat = 26 + 36 + 10 + 4 + 148 + 8 + 20 + 18 + 4
 
     var term: String { Txt.norm(query.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -69,13 +74,17 @@ import CoreLocation
     func refresh() {
         guard radio.mode == .tags, !radio.stations.isEmpty else { return }
         if searching { find(); return }
-        if seg != nil { return } // lists are read straight from the radio
+        home()
+    }
+    @discardableResult private func home() -> Bool {
+        if seg != nil { return false } // lists are read straight from the radio
         let n = radio.stations.count
         if abs(Double(n - homeN)) > Double(homeN) * 0.3 { homeN = n }
         let s = "\(tab.rawValue)|\(homeN)|\(radio.hiddenTags.count)|\(radio.tuned != nil)"
-        if s == sig { return }
+        if s == sig { return false }
         sig = s
         draw()
+        return true
     }
     private func draw() {
         let r = radio!, S = r.stations
@@ -162,6 +171,7 @@ import CoreLocation
     func tuned() {
         guard radio.mode == .tags, !radio.stations.isEmpty else { return }
         defer { tapped = nil }
+        if searching { mixed = true; recount(); return } // the page waits behind the results (behind)
         if isList { recount(); return }
         if tab == .region, radio.pick[.country].isEmpty { go(.country, quiet: true); return }
         let fs = tab == .all ? page.order : tab.facet.map { [$0] } ?? [], keep = tapped, above = keep.flatMap(fs.firstIndex(of:)).map { Array(fs[..<$0]) } ?? []
@@ -321,8 +331,7 @@ import CoreLocation
         wake(was)
     }
     /* a list narrowed by what you typed. tapping one tunes the whole list, or just the matches when the search reaches past it */
-    func rows(_ l: Lists) -> [Station] {
-        let ws = words
+    func rows(_ l: Lists, _ ws: [String]) -> [Station] {
         if ws.isEmpty { return pool(l) }
         let all = l == .popular ? radio.stations : l == .trending ? trend : pool(l)
         return Array(all.lazy.filter { Browse.hit($0.hay, ws) }.prefix(100))
@@ -360,23 +369,47 @@ import CoreLocation
             return false
         } }
     }
-    func enterSearch() { typed = false; guard !searching else { return }; searching = true; picked = false; found = Found(); scroll.top() }
-    func leaveSearch() { guard searching else { return }; searching = false; query = ""; farTask?.cancel(); radio.hideKeyboard(); sig = ""; scroll.top(); refresh() }
-    /* the first 50 points bring the box and the header back to their places, then the list follows the finger alone */
+    func enterSearch() {
+        typed = false
+        if leaving { still(); return } // tapped again on its way out: it stays
+        guard !searching else { return }
+        searching = true; picked = false; mixed = false; found = Found(); scroll.top()
+    }
+    func leaveSearch() {
+        guard searching else { return }
+        behind(); still()
+        searching = false; query = ""; farTask?.cancel(); radio.hideKeyboard(); refresh()
+    }
+    private func still() { leaveN += 1; leaving = false; pulling = false; pull = 0 }
+    /* the results are a sheet over the page. the first 50 points bring the box and the header back to their places, then the sheet follows the finger alone */
     var lift: CGFloat { searching ? min(50, pull) - 50 : 0 }
     var sink: CGFloat { searching ? max(0, pull - 50) : 0 }
     var glide: Animation? { pulling || radio.still ? nil : .welle }
     func pulled(_ d: CGFloat, _ v: CGFloat, _ end: Bool) {
-        guard searching else { return }
-        if !end { pulling = true; pull = d; return }
-        pulling = false
-        if d > 90, v > -0.2 { radio.tones.click(); leaveSearch() }
-        pull = 0
+        guard searching, !leaving else { return }
+        if !end { if !pulling { behind(); pulling = true }; pull = d; return }
+        if (d > 90 && v > -0.2) || (d > 30 && v > 0.4) { radio.tones.click(); closeSearch() } else { pulling = false; pull = 0 }
+    }
+    /* the way out: the sheet slides off the page, and only then is the search over */
+    func closeSearch() {
+        guard searching, !leaving else { return }
+        guard radio.mode == .tags, !radio.still else { leaveSearch(); return }
+        radio.hideKeyboard(); behind()
+        leaveN += 1; let n = leaveN
+        leaving = true; pulling = false; pull = radio.roofH + 60
+        Task { try? await Task.sleep(for: .milliseconds(320)); if n == leaveN { leaveSearch() } }
+    }
+    /* what you tuned from the search changed the shelves: put them right before the page shows */
+    private func behind() {
+        guard radio.mode == .tags, !radio.stations.isEmpty else { return }
+        if tab == .region, radio.pick[.country].isEmpty { tab = .country; sig = "" }
+        if !home(), mixed, seg == nil { fill(tab == .all ? page.order : tab.facet.map { [$0] } ?? []); recount() }
+        mixed = false
     }
     func typing() {
         if !query.isEmpty { typed = true; if !searching { searching = true; picked = false } }
         findTask?.cancel()
-        findTask = Task { try? await Task.sleep(for: .milliseconds(80)); if !Task.isCancelled { find(); scroll.top() } }
+        findTask = Task { try? await Task.sleep(for: .milliseconds(80)); if !Task.isCancelled { find(); sheet.top() } }
     }
     func find() {
         let t = term

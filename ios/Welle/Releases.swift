@@ -7,6 +7,10 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.8", date: "2026-12-30", title: "A cleaner sheet",
+                better: ["No line along the top of the search results as they slide away"]),
+        Release(version: "2.8.7", date: "2026-12-30", title: "A smoother way out of a search",
+                better: ["Browse is already there behind the results as a search closes, and the search box widens in one movement"]),
         Release(version: "2.8.6", date: "2026-12-30", title: "Pull down to leave a search",
                 better: ["At the top of the search results, keep pulling down to close the search, like a sheet"], fixed: ["No white line or header over the search box as it moves to the top"]),
         Release(version: "2.8.5", date: "2026-12-30", title: "Done, once something plays",
