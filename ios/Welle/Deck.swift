@@ -74,7 +74,7 @@ import SwiftUI
                     .buttonStyle(Give(to: 0.97)).padding(.top, 6)
                     .frame(maxWidth: .infinity).frame(height: art * ds, alignment: .top).clipped()
                     .offset(x: still ? 0 : -(1 - ds) * min(w * 0.38, 400)).opacity(min(1, ds * 4)).allowsHitTesting(lp <= 0.5)
-                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(lp > 0.5)
+                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, star it, or see songs heard").accessibilityHidden(lp > 0.5)
                     .modifier(DeckSlide())
                     .transition(.opacity)
             }

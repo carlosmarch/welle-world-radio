@@ -499,8 +499,7 @@ struct Deeper: Shape {
         let hit = { (x: Song) -> Bool in if only, x.f != 1 { return false }; let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
         var out: [Line] = [], day = "", cur: Song?
         if let s = radio.tuned, let g = radio.song, !radio.songOf(s).isEmpty {
-            let p = Songs.parts(g.t)
-            cur = radio.songs.first { $0.s == s.id && $0.line == g.t && g.at.timeIntervalSince($0.t) < 3600 } ?? Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a, g: g.g > 0 ? g.g : nil)
+            cur = radio.songRec(s, g)
             if hit(cur!) { out += [Line(song: nil, day: "Now", now: false), Line(song: cur, day: "", now: true)] }
         }
         for x in radio.songs where x != cur && hit(x) { let d = Songs.day(x.t); if d != day { day = d; out.append(Line(song: nil, day: d, now: false)) }; out.append(Line(song: x, day: "", now: false)) }

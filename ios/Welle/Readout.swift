@@ -59,7 +59,7 @@ import SwiftUI
                 Image(uiImage: art).resizable().scaledToFill().frame(width: 44 * sp, height: 44 * sp).clipShape(RoundedRectangle(cornerRadius: 10))
                     .opacity(sp).padding(.trailing, 12 * sp)
                     .tapHold({ radio.artMenu() }, hold: { radio.artMenu() })
-                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5).modifier(DeckSlide())
+                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, star it, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5).modifier(DeckSlide())
                     .modifier(Held(on: held, late: 0.05, small: false))
             }
             Name(slim: slim, phone: phone).modifier(Held(on: held, late: 0.05, small: false))

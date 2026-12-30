@@ -7,6 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.13.0", date: "2026-12-30", title: "Star a song from its cover",
+                new: ["Tap the cover of the song playing and choose Star song to keep it in Songs, under Starred"]),
         Release(version: "2.12.0", date: "2026-12-30", title: "Swipe through Browse", picture: "*The Genres page swiped away for Moods, and back again",
                 new: ["Swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger"]),
         Release(version: "2.11.0", date: "2026-12-30", title: "Visit a station’s website", picture: "The station menu open on a phone, with Visit website under Share",

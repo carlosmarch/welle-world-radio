@@ -129,6 +129,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     var songs: [Song] = Store.get("songs", [Song]())
     var art: UIImage? // the cover in view, and its song
     var artT = ""
+    @ObservationIgnored var artSong: NowSong? // the cover's song as heard, for its star
     @ObservationIgnored private var lockArt: UIImage? // the station's cover, for the lock screen
     @ObservationIgnored private var lockKey = ""
     @ObservationIgnored private var lockTask: Task<Void, Never>?

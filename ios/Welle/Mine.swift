@@ -186,7 +186,13 @@ extension Radio {
     func artMenu() {
         guard let s = tuned, !artT.isEmpty else { return }
         let p = Songs.parts(artT)
-        open(MenuCard(title: p.b, sub: p.a + " · " + s.name, items: songLinks(artT) + [MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }]))
+        var it = songLinks(artT)
+        if let g = artSong, g.id == s.id, g.t == artT {
+            let x = songRec(s, g), starred = x.f == 1
+            it.append(MenuItem(label: starred ? "Remove star" : "Star song", mark: .star(starred)) { self.tell(starred ? "Star removed" : "Song starred"); self.star(x) }) // no star in view here, so a toast says it
+        }
+        it.append(MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() })
+        open(MenuCard(title: p.b, sub: p.a + " · " + s.name, items: it))
     }
     func cardMenu(_ o: Pick) {
         let y = isSaved(o), l = o.label, t = o.tags
@@ -220,6 +226,12 @@ extension Radio {
     }
     /* a star is on the song you heard then, not on every time it played. the one playing isn't kept until 20 s in: a star keeps it at once */
     private func songAt(_ x: Song) -> Song? { songs.first { $0.key == x.key } }
+    /* the one playing as the list has it, or as it would be kept */
+    func songRec(_ s: Station, _ g: NowSong) -> Song {
+        if let k = songs.first(where: { $0.s == s.id && $0.line == g.t && g.at.timeIntervalSince($0.t) < 3600 }) { return k }
+        let p = Songs.parts(g.t)
+        return Song(a: p.a, b: p.b, s: s.id, n: s.orig, t: g.at, c: g.a.isEmpty ? nil : g.a, g: g.g > 0 ? g.g : nil)
+    }
     func star(_ x: Song) {
         let was = songAt(x), on = was?.f != 1
         var y = was ?? x
@@ -353,6 +365,7 @@ extension Radio {
     /* its cover. kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song. the last one stays until the next has loaded */
     func syncArt() {
         let g = songOf(tuned), a = !g.isEmpty ? song?.a ?? "" : paused && tuned != nil && artFor == tuned?.id ? artA : ""
+        if !g.isEmpty { artSong = song }
         if a == artA { artFor = tuned?.id; if !g.isEmpty, !a.isEmpty { artT = g }; return }
         artA = a; artFor = tuned?.id
         artTask?.cancel()
