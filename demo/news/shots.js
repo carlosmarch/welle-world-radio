@@ -28,6 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '2.5.1':[52,async p=>{await browse(p);await chip(p,'Languages');await card(p,/^Spanish/);await chip(p,'Countries');await card(p,/^Peru/);await chip(p,/^All$/);await p.evaluate(()=>{const b=document.getElementById('hbody'),h=[...b.querySelectorAll('h2')].find(x=>/^Popular stations/.test(x.textContent));b.scrollTop+=h.getBoundingClientRect().top-122});await wait(p,1200)}],
   '2.2.9':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('folk');await wait(p,5000)}],
   '2.2.8':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('rap');await wait(p,5000)}],
   '2.2.7':[164,async p=>{await browse(p);await chip(p,/^Stations$/);for(const i of [6,3,1]){await p.locator('#hbody .row').nth(i).tap();await wait(p,1500);await p.keyboard.press('s')}await chip(p,'My stations');await wait(p,5500)},{store:{sels:[{pick:{genre:['jazz'],country:['France']}}]}}],

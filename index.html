@@ -422,7 +422,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
 .hchips .pill[hidden]{display:none}
 .hbody{overflow-anchor:none}.asec:empty{display:none}.asec .empty{padding:12px 0}
-.hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:var(--sunk)}.hchips .psv{margin:-4px 4px -4px -8px}
+.hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:light-dark(#fdf1ea,#2a201b);color:var(--or)}.hchips .pk .x{color:inherit}.hchips .psv{margin:-4px 4px -4px -8px}
 .hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
 .hbody.list .seg{margin:8px 12px 0}
@@ -1880,7 +1880,7 @@ function placeGrid(c,n,f,g0){const st=f==='saved'?listStations('saved'):f==='reg
   const lit=g0?st.filter(s=>vals(s,'genre').includes(g0)):st; // with a genre, only its stations are lit
   for(const s of lit){const i=Math.floor((s.x+nearOff(s.x,cx)-x0)/q),j=Math.floor((s.y-y0)/q);if(i>=0&&j>=0&&i<n&&j<n)g[j*n+i]++}
   return(i,j)=>{const k=g[j*n+i];if(k)return f==='saved'?1:.62+Math.min(.38,Math.log2(k)*.09);const x=Math.floor(wrapX(x0+(i+.5)*q)*MW/BW),y=Math.floor((y0+(j+.5)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?f==='saved'?-.3:-.42:0}} // below zero: land, in the grille's own grey. yours are few, so they stand out more
-/* a station's cover: where it is, the land around it with one big dot in the middle */
+/* a station's cover: where it is, the land around it with one big dot in the middle, orange as on the map */
 function spotGrid(s,n){const q=56/n,m=n>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-m);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-m)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
 const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
@@ -1890,7 +1890,7 @@ function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='co
   const ground=under&&patOf('genre',under,n,small),pad=w*.07,q=(w-pad*2)/n,base=fine?.15:.1;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
     if(ground&&(quiet||r<.3)){quiet=true;r=.15+(flip?.55:.8)*ground(i,j)}
-    x.fillStyle=quiet?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
+    x.fillStyle=quiet?(flip?C.mute:C.land):spot?C.or:flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;c.width=c.height=w;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
   const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
@@ -2570,6 +2570,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.1','2026-12-30','A touch of orange in Browse','Browse with Spanish and Peru picked, both chips orange, above station covers with an orange dot where each station is',[],['The tags you’ve picked are orange','A station’s cover marks where it is in orange, as on the map']],
   ['2.5.0','2026-12-29','Paste a pairing link',0,['Settings → Sync takes a pairing link you copied, so Welle on your home screen can join your other devices too']],
   ['2.4.1','2026-12-29','Play here, when you need it',0,[],[],['What plays on another device is offered here even if Welle was already open, and the offer waits until you’re there']],
   ['2.4.0','2026-12-29','Pick up on another device',0,['With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses'],['The Sync screen shows what each device is playing']],
