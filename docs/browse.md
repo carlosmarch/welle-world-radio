@@ -2,7 +2,7 @@
 
 What each part of the Browse page shows, where it comes from and what a tap does. The rules and the reasons behind them are in [`AGENTS.md`](../AGENTS.md) §4 (*Browse*, *Taste*, *Rarely heard*, *Because you heard*); this is the walk through the page. If the two disagree, the code wins, then `AGENTS.md`.
 
-Written from the code and a look at the running page at 2.8.1, December 2026. Function names are in `index.html`: search for them.
+Written from the code and a look at the running page at 2.8.2, December 2026. Function names are in `index.html`: search for them.
 
 Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`.
 
@@ -18,7 +18,7 @@ Browse finds stations by everything except place, which is the map's job. In the
 
 ## The All page, top to bottom
 
-Drawn by `renderHome()`, in this order.
+Drawn by `renderHome()`, in this order. From 900px wide, blocks 3, 4 and 7 show two side by side (`.two`): a second song by someone else, a second genre, a second rare station. Below that only the first shows.
 
 | # | Block | What fills it | Shown when | Code |
 | --- | --- | --- | --- | --- |
