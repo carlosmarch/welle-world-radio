@@ -124,6 +124,7 @@ It's a single static page with no build step.
 | `index.html` | The whole app: markup, styles and script |
 | `AGENTS.md` | Guide for agents and contributors: brand, copy, interaction, design system, rules |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
+| `docs/browse.md` | How the Browse page works, block by block |
 | `system.html` | Design-system page: brand, tokens and live components (Settings → About → Design system) |
 | `favicon.svg`, `favicon-32.png` | Browser tab icon |
 | `apple-touch-icon.png` | iPhone home-screen icon |

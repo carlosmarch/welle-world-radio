@@ -1,0 +1,64 @@
+# Browse, block by block
+
+What each part of the Browse page shows, where it comes from and what a tap does. The rules and the reasons behind them are in [`AGENTS.md`](../AGENTS.md) §4 (*Browse*, *Taste*, *Rarely heard*, *Because you heard*); this is the walk through the page. If the two disagree, the code wins, then `AGENTS.md`.
+
+Written from the code at 0bab9d5 and a look at the running page, December 2026. Function names are in `index.html`: search for them.
+
+Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`.
+
+## Around the page
+
+| Block | How it works | Code |
+| --- | --- | --- |
+| **Search** | Tags first (at most 5), then stations on this device (at most 100). After a 0.4 s pause it asks all of Radio Browser and lists what's new under *More stations*. Picking a station tunes the scale to everything the search shows. An empty box shows recent searches. It scrolls away with the page | `enterSearch()`, `vSearch()`, `vFar()`, `farSearch()`, `htopY()` |
+| **Chips** | Picked tags first, each with a ×, then one ⊕ that saves the mix, then the kinds: All, My stations, Songs, Stations, Genres, Moods, Decades, Topics, Languages, Countries, Regions (only with a country picked). The chip you're on goes back to All | `HTABS`, `homeChips()`, `setTagTab()` |
+| **Bar** | What's playing, with save and play; the handle opens the deck. From 1100px wide the player is a column instead | `slimNow()`, `setCol()` |
+
+*My stations*, *Songs* and *Stations* are lists of rows (`drawList()`). *Stations* has Popular, Trending, Nearby and Near you, a hundred each. The other chips show one kind of tag as a grid of up to 120 covers (`fillSec()`).
+
+## The All page, top to bottom
+
+Drawn by `renderHome()`, in this order.
+
+| # | Block | What fills it | Shown when | Code |
+| --- | --- | --- | --- | --- |
+| 1 | **Tiles** | Up to 6: My stations, the last 3 mixes, 2 saved filters, your top tags, then the biggest genres, countries and moods | Always | `renderHome()` |
+| 2 | **For you** | 14 of up to 100 stations that share tags you like. Leaves out saved ones and ones heard for 5 minutes or more | You have a liked tag and at least 5 stations fit | `forYou()` |
+| 3 | **Because you heard** | The latest of your last 20 songs that leads somewhere, over 3 stations like it, from three countries when it can | A song leads to at least 3 stations; not with sample stations | `songCard()`, `likeSong()` |
+| 4 | **More like …** | A big card and a shelf of tags found on the same stations as one genre: the one picked, else one of your top 3 by day, else the one playing, else the biggest | At least 3 related tags | `kin()`, `featCard()` |
+| 5 | **Popular stations** | The 14 most played | At least 2 | `stCard()` |
+| 6 | **Trending** | The 14 that gained most plays on the day before, with that day's count struck out | At least 2 are rising | `riseBand()`, `trendPool()` |
+| 7 | **Rarely heard** | One little-played station at a time, from 300 random ones, asked for when the card comes near. *Another* moves on | Radio Browser answers; not with sample stations | `rareCard()`, `fetchRare()` |
+| 8 | **[Country] on the air** | Up to 12 genres in the tuned station's country. A tap tunes genre and country together | A station is tuned and at least 2 genres are there | `renderHome()` |
+| 9 | **Shelves of tags** | Moods, Genres, Decades, Countries, Regions, Languages, Topics, 14 covers each. Kinds picked from in onboarding come first. In each: what's picked, up to 4 you like, then the biggest | Regions needs a country | `fillSec()`, `shelfOf()` |
+
+## What a tap does
+
+| On | Tap | Long-press |
+| --- | --- | --- |
+| **A tag** | Another kind narrows the mix, the same kind swaps, a lit one goes. A mix with no stations starts over with the tapped tag (`tapTag()`) | Tune, save, share, hide |
+| **My stations, or a mix** | Tunes as it is; lit, it clears (`tuneCard()`) | Tune, save or remove, share (nothing on My stations) |
+| **A station** | Plays, and the scale becomes that shelf's list; the one playing pauses (`playFrom()`) | The station menu |
+| **A song** | Opens its menu | The same |
+
+After a tag tap, the shelf under the finger stays as it is while the others are drawn again around it (`mixNow()`), and every count says what a tap would leave (`addCounts()`). The rest of the matches are fetched after 0.7 s (`pickMore()`), and the mix counts as recent after 4 s (`keepLately()`).
+
+## What it learns from
+
+Saving, listening, picking from a search, staying on a mix and onboarding all give points to tags. Points halve every 30 days, and a tag counts as yours from 3. They shape the tiles, *For you*, *More like …* and the front of each shelf of tags. They never leave the device. The points are listed in `AGENTS.md` §4 *Taste*.
+
+## Covers
+
+Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`): genres and topics are patterns, moods waves, decades numerals, languages letters, places maps. A station is the land around it with one orange dot. Only covers near the screen hold a picture (`coverIO`).
+
+## When it's drawn again
+
+The page is drawn when you come to Browse, change chip or leave a search, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Otherwise a tap only updates the tag shelves, the counts and the lit covers (`homeNow()`).
+
+## Worth a look
+
+Seen while writing this; none of it has been changed.
+
+1. **Some blocks lag behind the needle.** *[Country] on the air* and *More like …* are worked out only when the page is drawn. Tuning from a French station to an American one left *France on the air* in place until a trip to the map and back. It may be the price of nothing moving under the finger.
+2. **Country names differ.** Tags say *United States* (`landName()`), station cards *The United States Of America* (`sub()`), which fills most of the line.
+3. **The tags start far down.** Up to eight blocks come before the first shelf of tags, though the chips are a shortcut.

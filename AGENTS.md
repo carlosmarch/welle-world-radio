@@ -40,6 +40,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `README.md` | User-facing feature tour, keyboard shortcuts and the analytics event list |
 | `AGENTS.md` | This guide |
 | `CLAUDE.md` | Points Claude Code to this file |
+| `docs/browse.md` | Browse, block by block: what fills each part, when it shows and what a tap does. Update it when the page changes |
 | `system.html` | **Design-system page** (`/system.html`): brand, language, colour, type, form, icons, live components, interaction, motion and sound. Linked from Settings → About → Design system, where it opens in an iframe layer over the app; its back button and `Esc` post `welle:closeSys` to close it. It loads the app's real `<style>` from `index.html`, so its components are always current. |
 | `manifest.webmanifest` | Install name, colours and icons |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
