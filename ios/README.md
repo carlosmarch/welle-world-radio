@@ -4,7 +4,7 @@ A native SwiftUI version of Welle: the same map, the same tuning scale, the same
 
 ## Open and run
 
-You need a Mac with **Xcode 16 or later**. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
+You need a Mac with **Xcode 15.2 or later**. A free Apple ID is enough to run it in the Simulator and on your own iPhone.
 
 1. Open `ios/Welle.xcodeproj` in Xcode.
 2. Select the **Welle** target → **Signing & Capabilities**:
