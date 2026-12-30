@@ -80,7 +80,7 @@ import SwiftUI
             Button { radio.tones.click(); b.closeSearch() } label: {
                 Text("Cancel").hidden().overlay(alignment: .trailing) { Text(b.picked ? "Done" : "Cancel") } // one width for both, so the box holds still
                     .font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cw = $0 }
+                    .background { GeometryReader { g in Color.clear.onChange(of: g.size.width, initial: true) { _, w in cw = w } } } // not onGeometryChange: xcode 15 has none
             }
             .buttonStyle(Fade()).accessibilityLabel(b.picked ? "Done" : "Cancel")
             .frame(width: (cw + 12) * c, alignment: .trailing).clipped().opacity(c)

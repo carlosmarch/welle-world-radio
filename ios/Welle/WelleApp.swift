@@ -44,6 +44,7 @@ import SwiftUI
     @Environment(Radio.self) private var radio
     var body: some View {
         let live = radio.stage == .live, finding = radio.mode == .tags && radio.browse.searching
+        let slip: CGFloat = finding ? radio.browse.lift : 0, shown: Double = 1 + Double(slip) / 50 // the header, as the search box takes its place
         GeometryReader { geo in
             ZStack(alignment: .top) {
                 WorldMap().tourAnchor("map").opacity(live || radio.home ? 1 : 0).offset(y: live || radio.home || radio.still ? 0 : -16)
@@ -51,7 +52,7 @@ import SwiftUI
                     .accessibilityHidden(radio.mode == .tags)
                 Tok.or.opacity(0.3).frame(width: 2).opacity(radio.sliding && radio.mode == .map ? 1 : 0).animation(.easeOut(duration: radio.sliding ? 0.15 : 0.35), value: radio.sliding).allowsHitTesting(false)
                 if radio.mode == .tags { Tok.bg; BrowseView(w: geo.size.width).padding(.top, 56).animation(radio.browse.glide) { $0.offset(y: radio.browse.lift) }.modifier(Rise(on: live, from: -16, late: 0)) }
-                Header(w: geo.size.width).animation(radio.browse.glide) { $0.offset(y: finding ? radio.browse.lift : 0).opacity(finding ? 1 + radio.browse.lift / 50 : 1) } // while searching, the box takes its place, and the two move as one
+                Header(w: geo.size.width).animation(radio.browse.glide) { $0.offset(y: slip).opacity(shown) } // while searching, the box takes its place, and the two move as one
                     .allowsHitTesting(!finding).accessibilityHidden(finding).modifier(Rise(on: live, from: -16, late: 0))
                 SettingsSheet(size: geo.size)
             }
