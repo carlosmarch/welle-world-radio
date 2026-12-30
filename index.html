@@ -1278,14 +1278,14 @@ function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.m
   dgrip.addEventListener('pointerup',up);dgrip.addEventListener('pointercancel',up);
   dgrip.addEventListener('click',e=>{if(e.detail===0)tapGrip()})} // keyboard
 /* at the top of the deck's list, pulling on down takes the deck with it, back to the controls. a scroll that reaches the top carries on into it, but only a pull that began there closes with a flick. a wheel only scrolls */
-{let w=null;const end=e=>{const d=w;w=null;if(!d||!d.on)return;deckDrag=false;if(deckL<2)return;const S=deckStops();
-    if(e.type==='touchend'&&(d.d>90&&d.v>-.2||d.top&&d.d>30&&d.v>.4))setLevel(deckH>S[1]/2?1:0);else placeDeck(S[S.length-1],true)}; // not setLevel: that would scroll to what's playing
-  dlist.addEventListener('touchstart',e=>{if(w){end(e);return}if(col||deckL<2||e.touches.length>1)return;const t=e.touches[0];w={x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:dlist.scrollTop<=0};
+{let w=null;const end=e=>{const d=w;w=null;if(!d||!d.on)return;deckDrag=false;if(deckL<2)return;const S=deckStops(),v=(d.p[d.p.length-1][1]-d.p[0][1])/Math.max(1,performance.now()-d.p[0][0]); // over the last 80 ms: two moves alone can come bunched together and look like a flick
+    if(e.type==='touchend'&&(d.d>90&&v>-.2||d.top&&d.d>30&&v>.4))setLevel(deckH>S[1]/2?1:0);else placeDeck(S[S.length-1],true)}; // not setLevel: that would scroll to what's playing
+  dlist.addEventListener('touchstart',e=>{if(w){end(e);return}if(col||deckL<2||e.touches.length>1)return;const t=e.touches[0];w={x:t.clientX,y:t.clientY,p:[[performance.now(),t.clientY]],d:0,on:false,top:dlist.scrollTop<=0};
     for(const k of ['touchend','touchcancel'])e.target.addEventListener(k,end,{once:true})},{passive:true}); // on the row itself: the rows can change mid-pull
-  dlist.addEventListener('touchmove',e=>{if(!w)return;const t=e.touches[0],n=performance.now();
+  dlist.addEventListener('touchmove',e=>{if(!w)return;const t=e.touches[0],n=performance.now();w.p.push([n,t.clientY]);while(w.p.length>2&&n-w.p[1][0]>80)w.p.shift();
     if(!w.on){if(dlist.scrollTop>0){w.y=t.clientY;w.x=t.clientX;return} // still scrolling: the pull starts where the list runs out
       const dx=t.clientX-w.x,dy=t.clientY-w.y;if(Math.hypot(dx,dy)<8)return;if(dy<Math.abs(dx)*1.3){if(dy<0)w.y=t.clientY;else w=null;return}w.on=deckDrag=true;w.y+=8}
-    if(e.cancelable)e.preventDefault();else dlist.scrollTop=0;w.v=(t.clientY-w.ly)/Math.max(1,n-w.lt);w.ly=t.clientY;w.lt=n;w.d=Math.max(0,t.clientY-w.y);
+    if(e.cancelable)e.preventDefault();else dlist.scrollTop=0;w.d=Math.max(0,t.clientY-w.y);
     if(deckL>1)placeDeck(deckStops().pop()-w.d,false)},{passive:false})}
 function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
 addEventListener('resize',()=>placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false));
