@@ -2594,6 +2594,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.5','2026-12-30','Browse as it looks now',0,[],['The clip on the news card shows Browse as it is today: the search icon, orange chips and the new covers']],
   ['2.5.4','2026-12-30','Swipe the news away',0,[],['Swipe the news card down to close it','Bolder covers on its shelves, and a clearer edge in the dark']],
   ['2.5.3','2026-12-30','Covers in Stations','Popular stations in Browse, each with a cover that marks where it is in orange',[],['In Stations and in search every station has its cover, with the orange bars on the one playing']],
   ['2.5.2','2026-12-30','News on a card','A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers',[],['What’s new is announced on one card, and every release stays in Settings']],
