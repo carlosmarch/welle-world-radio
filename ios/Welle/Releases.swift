@@ -7,6 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.10", date: "2026-12-30", title: "The list opens in one movement",
+                fixed: ["The player’s list rises with the panel, its stations already in place", "Search results fade into the player as Browse does"]),
         Release(version: "2.8.9", date: "2026-12-30", title: "Covers in the player’s list", picture: "The player’s list open on a phone, each station with a cover that marks where it is in orange",
                 better: ["In the player’s list every station has its cover, with the orange bars on the one playing", "At the top of the player’s list, keep pulling down to go back to the controls"]),
         Release(version: "2.8.8", date: "2026-12-30", title: "A cleaner sheet",

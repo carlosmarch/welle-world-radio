@@ -1264,7 +1264,7 @@ function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.ma
 function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.searching #bq')||document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?l>1?'list':'controls':'closed'})}
-  deckL=l;deckOpen=open;$('listBtn').setAttribute('aria-expanded',l>1?'true':'false');placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
+  deckL=l;deckOpen=open;$('listBtn').setAttribute('aria-expanded',l>1?'true':'false');placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)markDeckList(true);
   dgrip.setAttribute('aria-expanded',open?'true':'false');dgrip.setAttribute('aria-label',!open?'Show player controls':l<S.length-1?'Show more':'Hide player controls');store.set('deck',open)}
 {let g=null;
   dgrip.addEventListener('pointerdown',e=>{dgrip.setPointerCapture(e.pointerId);deckDrag=true;g={y:e.clientY,h:deckH,ly:e.clientY,lt:performance.now(),v:0,moved:false}});
@@ -1309,7 +1309,7 @@ function nearList(){const t=tuned,g=[saved.length,Object.keys(names).length,stat
 function freshNear(){if(!col||scope||!dlNear||!tuned)return;const i=list.indexOf(tuned),n=dlNear.indexOf(tuned);if(i<0||n<0)return;for(let d=-6;d<=6;d++)if(list[i+d]!==dlNear[n+d]){dlSig='';markDeckList();return}}
 function markDeckList(reveal){if(!dlist||dlist.hidden)return;if(!scope){if(!col&&deckH<=deckC())return;if(nearList())reveal=true}const t=tuned;if(t===dlNow&&!reveal)return;const moved=t!==dlNow;dlNow=t;let cur=null;
   for(const b of dlist.children){const n=b._s===t;b.classList.toggle('now',n);if(n)cur=b}
-  if(cur&&(reveal||moved)&&(deckOpen||col)&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=dlist.clientHeight; // only the list scrolls: scrollIntoView would also shift the clipped deck
+  if(cur&&(reveal||moved)&&(deckOpen||col)&&!dlist.contains(document.activeElement)){const top=cur.offsetTop-dlist.offsetTop,h=col?dlist.clientHeight:deckStops().pop()-DC; // the height it's opening to, so the rows are in place before the deck moves and rise with it. only the list scrolls: scrollIntoView would also shift the clipped deck
     if(top<dlist.scrollTop||top+cur.offsetHeight>dlist.scrollTop+h)dlist.scrollTop=top-(h-cur.offsetHeight)/2}}
 function deckPick(s){const i=list.indexOf(s);track('deck_list_tap',stP(s));via='deck_list';sfx.click();powerUp();
   {const f=document.activeElement;if(col&&dlist.contains(f)&&!f.matches(':focus-visible'))f.blur()} // the column's list stays open: after a click the arrows and space go back to the radio
@@ -2010,7 +2010,7 @@ function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
 /* only covers near the screen hold a picture; the rest give theirs back */
 const seenCovers=es=>{for(const e of es){if(e.target._o){if(!e.isIntersecting)continue;fillCover(e.target,e.target._o);e.target._o=null}const c=e.target.firstChild;c._in=e.isIntersecting;if(!c._in)c.width=c.height=0;else if(!c._ok)paintCover(c);c._ok=false}};
-const coverIO=new IntersectionObserver(seenCovers,{root:$('tags'),rootMargin:'200px'}),dlIO=new IntersectionObserver(seenCovers,{root:dlist,rootMargin:'200px'}); // Browse's, and the deck list's
+const coverIO=new IntersectionObserver(seenCovers,{root:$('tags'),rootMargin:'200px'}),dlIO=new IntersectionObserver(seenCovers,{root:dlist,rootMargin:'200px 0px 900px'}); // Browse's, and the deck list's, which has its covers ready below the edge as it opens
 function paintCovers(){kept=null;paintPlace();for(const c of document.querySelectorAll('#acard canvas'))paintCover(c);for(const c of dlist.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c);if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
 if(document.fonts)document.fonts.ready.then(()=>paintCovers());
 const CST='<span class="cst"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><svg class="px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="eq"><i></i><i></i><i></i><i></i></span></span>';
@@ -2741,6 +2741,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.10','2026-12-30','The list opens in one movement',0,[],[],['The player’s list rises with the panel, its stations already in place']],
   ['2.8.9','2026-12-30','Covers in the player’s list','The player’s list open on a phone, each station with a cover that marks where it is in orange',[],['In the player’s list every station has its cover, with the orange bars on the one playing','At the top of the player’s list, keep pulling down to go back to the controls']],
   ['2.8.8','2026-12-30','A cleaner sheet',0,[],['No line along the top of the search results as they slide away']],
   ['2.8.7','2026-12-30','A smoother way out of a search',0,[],['Browse is already there behind the results as a search closes, and the search box widens in one movement']],
