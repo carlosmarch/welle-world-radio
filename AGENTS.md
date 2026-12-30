@@ -51,7 +51,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
-| `ios/` | **Native iOS app** in SwiftUI (iOS 17+), in step with web 2.8.8. It must build with Xcode 15.2 (Swift 5.9): no newer APIs, and split long expressions. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.8.8. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
 
 ### Map of `index.html`
 
@@ -399,6 +399,13 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 
 1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. The one exception is the optional workers in `sync/`, `now/` and `plays/`, each a single dependency-free file. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
    The iOS app in `ios/` is the other exception: it is native Swift with no third-party packages. Keep its tokens, copy and interaction in step with this guide, and when you change one app's behaviour, note in `ios/README.md` whether the other still needs the change.
+
+   **The iOS app must build on Xcode 15.2** (Swift 5.9, the iOS 17.2 SDK), the version it's installed on a phone with. Newer Xcodes accept code that this one refuses, so:
+   - Mark every `View`, `ViewModifier` and `App` struct `@MainActor`: only the newer SDKs do it for you.
+   - Use nothing that arrived with Xcode 15.3 or later, even if it runs on iOS 17: no `onGeometryChange` (put a `GeometryReader` in the background), `@Entry`, `@Previewable` or `nonisolated(unsafe)`. `#available` doesn't help, since the SDK doesn't know the names.
+   - In a `Task` inside a `[weak self]` callback, capture it again: `Task { @MainActor [weak self] in … }`.
+   - Keep expressions short. Split long `map`/`filter`/`sorted` chains of tuples, and sums that mix `CGFloat` and `Double`, into steps with their own `let`.
+   - Keep `compatibilityVersion = "Xcode 15.0"` and `objectVersion = 60` in `project.pbxproj`. Without the first, Xcode 15.2 crashes when the project's settings open.
 2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
 3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
 4. **Keep fallbacks working:** `#demo` mode, `LANDLITE`, missing storage and missing Web Audio must all still run.
