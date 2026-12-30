@@ -14,18 +14,20 @@ enum Store {
     }
 }
 
-/* the station list, so the scale is ready the moment the app opens, even offline. v2: without the stations welle leaves out */
+/* the station list, so the scale is ready the moment the app opens, even offline. v3: with their websites */
 struct Kept: Codable, Sendable {
     let t: Date, all: Bool, list: [Station] // all: with the stations that have no coordinates
     var age: TimeInterval { Date().timeIntervalSince(t) }
 
-    private static var url: URL? { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("stations-v2.json") }
+    private static func file(_ v: Int) -> URL? { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("stations-v\(v).json") }
+    private static var url: URL? { file(3) }
     static func read() -> Kept? {
         guard let u = url, let d = try? Data(contentsOf: u), let k = try? JSONDecoder().decode(Kept.self, from: d), !k.list.isEmpty else { return nil }
         return k
     }
     static func write(_ list: [Station], all: Bool) {
         guard let u = url, let d = try? JSONEncoder().encode(Kept(t: Date(), all: all, list: list)) else { return }
+        if let old = file(2) { try? FileManager.default.removeItem(at: old) }
         try? d.write(to: u, options: .atomic)
     }
 }

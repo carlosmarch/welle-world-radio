@@ -1,12 +1,14 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, 2.2.3 and 2.8.2, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.6 and 2.5.0 are left out too: they're for the web app on the home screen. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, 2.2.3 and 2.8.2, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.6 and 2.5.0 are left out too: they're for the web app on the home screen. so is 2.10.0, starring songs, until the app can. 2.11.0 leaves out the menu that scrolls, since this one always fits. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.11.0", date: "2026-12-30", title: "Visit a station’s website", picture: "The station menu open on a phone, with Visit website under Share",
+                new: ["Visit website in the station menu opens the station’s own page in your browser, while the radio keeps playing"]),
         Release(version: "2.9.0", date: "2026-12-30", title: "Slide the player by its cover",
                 new: ["Slide the song’s cover or the controls down to close the player, or up for the list"],
                 better: ["In Browse, tapping the station’s name pauses and plays, as on the map; the Map button leads back"]),

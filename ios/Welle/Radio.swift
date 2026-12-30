@@ -246,7 +246,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         stage = .pre
         all = await Task.detached(priority: .userInitiated) { l.filter { !Txt.creed($0.orig, $0.tags.joined(separator: ",")) } }.value // a list kept from before still holds the ones left out since
         let ids = Set(l.map(\.id))
-        for z in saved where !ids.contains(z.id) && z.lat.isFinite { z.thin = z.tags.isEmpty; all.append(z) } // my stations from outside the list stand in with what was saved, so they're on the scale at once
+        for z in saved where !ids.contains(z.id) && z.lat.isFinite { z.thin = z.bare; all.append(z) } // my stations from outside the list stand in with what was saved, so they're on the scale at once
         applyCustom()
         autoTune()
         if tuned == nil, mode == .tags, let f = list.first { setTuned(f) }
