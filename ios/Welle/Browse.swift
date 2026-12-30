@@ -44,6 +44,12 @@ import CoreLocation
     var query = ""
     var typed = false              // since the box was tapped: until then every recent search shows
     var geo: Place = .ask
+    /* a swipe from one chip to the next: a still of the page you leave, and beside it the next one, drawn for real. both follow the finger */
+    struct Turn { let was: Tab, dir: CGFloat, y: CGFloat, w: CGFloat, pic: UIView? }
+    var turn: Turn?
+    var turnX: CGFloat = 0
+    var turned = false             // let go far enough: it's on its way in
+    @ObservationIgnored private var turnN = 0
     var opened = 0                 // the page comes in afresh once for each
     private var rarePool: [Rare]?  // asked for once a visit, when the card comes near
     var rareAt = ""                // the one the card shows
@@ -69,7 +75,7 @@ import CoreLocation
     var isList: Bool { searching || seg != nil }
 
     /* ---------- when to draw ---------- */
-    func open() { sig = ""; refresh(); if radio.mode == .tags { scroll.top(); opened += 1 } } // always from the top
+    func open() { turnStop(); sig = ""; refresh(); if radio.mode == .tags { scroll.top(); opened += 1 } } // always from the top
     func stale() { sig = ""; refresh() }
     /* drawn again only when the tags themselves change, never for the few stations a tuned filter fetches */
     func refresh() {
@@ -186,6 +192,7 @@ import CoreLocation
     /* ---------- chips ---------- */
     var tabs: [Tab] { Tab.allCases.filter { $0 != .region || !radio.pick[.country].isEmpty } }
     func go(_ t: Tab, quiet: Bool = false) {
+        turnStop()
         guard t != tab else { return }
         if !quiet { radio.tones.click(); radio.touchedAt = Date() }
         radio.endGhosts()
@@ -194,6 +201,57 @@ import CoreLocation
         sig = ""; scroll.top()
         radio.halt(); refresh(); opened += 1
         if t == .stations, st == .me, geo == .ask, where_.allowed { locate(quiet: true) }
+    }
+    /* the chip that's lit: while a swipe is under way, still the one it began on */
+    var chip: Tab { if let t = turn, !turned { return t.was }; return tab }
+    var aside: CGFloat { turn.map { turnX + $0.dir * $0.w } ?? 0 } // where the page that comes in is
+    /* let go short of a third and it slides back, just as it was */
+    func swiped(_ s: Swipe, _ x: CGFloat, _ v: CGFloat, _ w: CGFloat) {
+        switch s {
+        case .began:
+            turnStop() // still sliding: it lands, and this one starts from there
+            let d = x < 0 ? 1 : -1, all = tabs
+            guard !searching, radio.mode == .tags, !radio.stations.isEmpty, let i = all.firstIndex(of: tab), all.indices.contains(i + d) else { return }
+            let y = scroll.y
+            turn = Turn(was: tab, dir: CGFloat(d), y: y, w: w, pic: scroll.still)
+            turnX = 0; turned = false; radio.touchedAt = Date()
+            tab = all[i + d]; sig = ""
+            scroll.place(min(52, y)) // the header holds still: a page that was scrolled gets one that starts under the chips
+            refresh()
+        case .moved:
+            guard let t = turn, !turned else { return }
+            turnX = t.dir > 0 ? max(-t.w, min(0, x)) : min(t.w, max(0, x))
+        case .ended, .cancelled:
+            guard let t = turn, !turned else { return }
+            let far = -turnX * t.dir, fast = -v * t.dir
+            turned = s == .ended && (fast > 0.4 || (fast > -0.4 && far > t.w * 0.35))
+            if turned {
+                scroll.free(); radio.tones.click(); radio.endGhosts(); starOnly = false
+                if tab != .region { Store.set("tagTab", tab) }
+                if tab == .stations, st == .me, geo == .ask, where_.allowed { locate(quiet: true) }
+            }
+            if radio.still { turnDone(); return }
+            withAnimation(.welle(0.26)) { turnX = turned ? -t.dir * t.w : 0 }
+            let n = turnN
+            Task { try? await Task.sleep(for: .milliseconds(280)); if n == turnN { turnDone() } }
+        }
+    }
+    private func turnDone() {
+        guard turn != nil else { return }
+        if turned { turnStop(); return }
+        turnBack()
+        turnN += 1; let n = turnN
+        Task { try? await Task.sleep(for: .milliseconds(100)); if n == turnN { turnStop() } } // the still covers the page while it's drawn again
+    }
+    private func turnBack() {
+        guard let t = turn, !turned, tab != t.was else { return }
+        tab = t.was; sig = ""; scroll.place(t.y); refresh()
+    }
+    /* at once, without the slide */
+    func turnStop() {
+        guard turn != nil else { return }
+        turnBack(); turnN += 1
+        turn = nil; turned = false; turnX = 0; scroll.free()
     }
     func show(_ l: Lists) {
         guard l != st || tab != .stations else { return }
@@ -379,6 +437,7 @@ import CoreLocation
         typed = false
         if leaving { still(); return } // tapped again on its way out: it stays
         guard !searching else { return }
+        turnStop()
         searching = true; picked = false; mixed = false; found = Found(); scroll.top()
     }
     func leaveSearch() {

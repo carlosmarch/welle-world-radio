@@ -23,9 +23,11 @@ struct Deeper: Shape {
                 Group { if list { ListPage(under: true) } else { HomePage(w: w - 2 * g, g: g) } }
                     .frame(maxWidth: list ? 664 : .infinity, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, side).padding(.top, 112).padding(.bottom, 40 + radio.deckH)
-                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }) }
+                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off, b.turn == nil { off = v } }, turn: { s, x, v in b.swiped(s, x, v, w) }) }
             }
             .scrollIndicators(.hidden)
+            .offset(x: b.aside)
+            .overlay { if let p = b.turn?.pic { Still(view: p).id(ObjectIdentifier(p)).offset(x: b.turnX).allowsHitTesting(false).accessibilityHidden(true) } } // the page a swipe slides away
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
             .allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
             Chips(g: g).allowsHitTesting(!b.searching).accessibilityHidden(b.searching)
@@ -43,6 +45,10 @@ struct Deeper: Shape {
         }
         .onChange(of: b.searching) { _, on in if !on { typing = false } }
         .onChange(of: radio.tuned) { b.landNow() }
+        .onChange(of: b.turn == nil) { _, done in
+            let v = min(52, max(0, b.scroll.y))
+            if done, v != off { withAnimation(radio.still ? nil : .welle) { off = v } } // too short to scroll: the search box comes back
+        }
     }
 
     /* what the search shows, on a sheet that starts under the box and covers the page until it's pulled down */
@@ -69,7 +75,7 @@ struct Deeper: Shape {
     private func box(_ q: Binding<String>, _ b: Browse) -> some View {
         let c: CGFloat = b.searching ? -b.lift / 50 : 0 // how much of cancel shows: it gives its room back to the box as the search goes
         return HStack(spacing: 0) {
-            TextField("", text: q, prompt: Text(b.tab == .mine || b.tab == .songs ? "Search \(b.tab.name.lowercased())" : "What do you want to listen to?").foregroundStyle(Tok.mute))
+            TextField("", text: q, prompt: Text(b.chip == .mine || b.chip == .songs ? "Search \(b.chip.name.lowercased())" : "What do you want to listen to?").foregroundStyle(Tok.mute))
                 .font(.inter(16)).foregroundStyle(Tok.ink).focused($typing).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onSubmit { if b.term.isEmpty { b.closeSearch() } else { b.remember(); b.typing() } }
                 .onChange(of: b.query) { b.typing() }
@@ -103,7 +109,7 @@ struct Deeper: Shape {
     @Environment(Radio.self) private var radio
     let g: CGFloat
     var body: some View {
-        let b = radio.browse, picked = b.seg != nil ? [] : radio.pick.tags
+        let b = radio.browse, listed = [.mine, .songs, .stations].contains(b.chip), picked = listed ? [] : radio.pick.tags
         ScrollViewReader { at in
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -117,7 +123,7 @@ struct Deeper: Shape {
                         SaveButton(on: on, label: on ? "Remove \(l) from My stations" : "Save \(l) to My stations") { radio.toggleSel(radio.pick) }.padding(EdgeInsets(top: -4, leading: -8, bottom: -4, trailing: 4))
                     }
                     ForEach(b.tabs, id: \.self) { t in
-                        let on = t == b.tab
+                        let on = t == b.chip
                         Button { b.go(on ? .all : t) } label: { Text(t.name).font(.inter(14, .medium)).foregroundStyle(on ? .white : Tok.ink).padding(.horizontal, 14).frame(height: 36).background(on ? Tok.or : Tok.bg, in: Capsule()).overlay { Capsule().strokeBorder(on ? Tok.or : Tok.rim, lineWidth: 1) }.padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                             .buttonStyle(Fade()).accessibilityAddTraits(on ? .isSelected : []).id(t.rawValue)
                     }
@@ -125,8 +131,8 @@ struct Deeper: Shape {
                 .padding(.horizontal, g).padding(.vertical, 8).fixedSize(horizontal: false, vertical: true)
             }
             .scrollIndicators(.hidden).frame(height: 52)
-            .onAppear { at.scrollTo(b.tab.rawValue) }
-            .onChange(of: b.tab) { _, t in withAnimation(.welle) { at.scrollTo(t.rawValue) } }
+            .onAppear { at.scrollTo(b.chip.rawValue) }
+            .onChange(of: b.chip) { _, t in withAnimation(radio.still ? nil : .welle) { at.scrollTo(t.rawValue) } }
             .onChange(of: radio.pick) { _, p in if let t = p.tags.first { withAnimation(.welle) { at.scrollTo("pick" + t.key, anchor: .leading) } } }
         }
         .accessibilityElement(children: .contain).accessibilityLabel("Show")
@@ -178,11 +184,13 @@ struct Deeper: Shape {
 /* the page comes in from a little below, one part after another */
 @MainActor struct Enter: ViewModifier {
     let i: Int, go: Int
+    @Environment(Radio.self) private var radio
     @State private var on = false
     @Environment(\.accessibilityReduceMotion) private var still
     func body(content: Content) -> some View {
-        content.opacity(on ? 1 : 0).offset(y: on || still ? 0 : 14)
-            .onChange(of: go, initial: true) { on = false; DispatchQueue.main.async { withAnimation(still ? .easeOut(duration: 0.2) : .welle(0.5).delay(min(Double(i) * 0.04, 0.32))) { on = true } } }
+        let beside = radio.browse.turn != nil // swiped in from the side: it's there already
+        return content.opacity(on || beside ? 1 : 0).offset(y: on || still || beside ? 0 : 14)
+            .onChange(of: go, initial: true) { if beside { on = true; return }; on = false; DispatchQueue.main.async { withAnimation(still ? .easeOut(duration: 0.2) : .welle(0.5).delay(min(Double(i) * 0.04, 0.32))) { on = true } } }
     }
 }
 @MainActor struct Head: View {
