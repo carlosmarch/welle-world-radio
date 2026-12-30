@@ -7,6 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.1", date: "2026-12-30", title: "Countries by their everyday names",
+                better: ["United States, not The United States Of America, wherever a country shows"], fixed: ["In Browse, the genres of a country follow the station you tune to the next country"]),
         Release(version: "2.8.0", date: "2026-12-30", title: "Rarely heard, and because you heard", picture: "Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another",
                 new: ["Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening", "Because you heard starts from a song you heard and leads to stations like it"]),
         Release(version: "2.7.1", date: "2026-12-30", title: "Tap a chip again to leave it",

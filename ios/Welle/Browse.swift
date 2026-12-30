@@ -106,11 +106,8 @@ import CoreLocation
             let l = Tags.like(x, src: r.byId[x.s], S, saved: r.savedIDs, hidden: r.htSet)
             if l.count > 2 { p.heard = x; p.alike = l; break }
         }
-        if let c = r.tuned?.country, !c.isEmpty {
-            p.land = Pick.land(c)
-            p.air = Tags.counts(S, Pick(.country, c), hidden: r.htSet)[.genre]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) }.prefix(12)
-                .map { Card(pick: Pick([.genre: [$0.v], .country: [c]]), count: $0.c, name: Txt.title($0.v), pic: Pick(.genre, $0.v)) }
-        }
+        p.land = r.tuned?.country ?? ""
+        p.air = onAir(p.land)
         let fav = Set(r.taste.o), kindsInOrder: [Facet] = [.mood, .genre, .era, .country, .region, .lang, .topic]
         func liked(_ f: Facet) -> Bool { fav.contains(f == .region ? .country : f) }
         p.order = kindsInOrder.filter(liked) + kindsInOrder.filter { !liked($0) } // the kinds you picked in onboarding come first
@@ -118,10 +115,20 @@ import CoreLocation
         fill(p.order)
         recount()
     }
+    /* the genres of the tuned station's country. it follows the needle to another country */
+    private func onAir(_ c: String) -> [Card] {
+        guard !c.isEmpty else { return [] }
+        return Tags.counts(radio.stations, Pick(.country, c), hidden: radio.htSet)[.genre]!.ranked.filter { $0.c > 1 && !Words.generic.contains($0.v) }.prefix(12)
+            .map { Card(pick: Pick([.genre: [$0.v], .country: [c]]), count: $0.c, name: Txt.title($0.v), pic: Pick(.genre, $0.v)) }
+    }
+    func landNow() {
+        guard radio.mode == .tags, !sig.isEmpty, tab == .all, let c = radio.tuned?.country, c != page.land else { return }
+        page.land = c; page.air = onAir(c)
+    }
     private func lands(_ o: Pick) -> String {
         var m = Tally()
         for s in radio.stations where !s.country.isEmpty && o.fits(s) { m.add(s.country) }
-        return m.ranked.prefix(3).map { Pick.land($0.v) }.joined(separator: ", ")
+        return m.ranked.prefix(3).map { Facet.land($0.v) }.joined(separator: ", ")
     }
 
     /* a kind of tag, in the tuned mix: the picked one first, then the ones you like, then what would leave something. a shelf on the all page, a grid on its own */
@@ -365,7 +372,10 @@ import CoreLocation
         for k in Facet.allCases {
             for (v, c) in all[k]!.ranked where c > 0 {
                 let l = Txt.norm(k.label(v))
-                if Browse.has(l, t) { let n = m[k]![v] ?? 0; hits.append((Tag(f: k, v: v), n > 0 ? n : c, l.hasPrefix(t) ? 0 : 1)) } // the count is what a tap leaves
+                if Browse.has(l, t) || (k == .country && Browse.has(Txt.norm(v), t)) { // a country is found by its formal name too
+                    let n = m[k]![v] ?? 0
+                    hits.append((Tag(f: k, v: v), n > 0 ? n : c, l.hasPrefix(t) ? 0 : 1)) // the count is what a tap leaves
+                }
             }
         }
         f.tags = hits.enumerated().sorted { let a = $0.element, b = $1.element; return a.2 != b.2 ? a.2 < b.2 : a.1 != b.1 ? a.1 > b.1 : $0.offset < $1.offset }.prefix(5).map { ($0.element.0, $0.element.1) }

@@ -418,7 +418,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     func describe() {
         guard let s = tuned else { player.describe(title: nil); return }
         let g = songOf(s), tag = s.tags.indices.first { !htSet.contains(Tag(f: s.kinds[$0], v: s.tags[$0])) }.map { Txt.title(s.tags[$0]) }
-        let land = Pick.land(s.country), full = [s.place, land].filter { !$0.isEmpty }.joined(separator: " · "), place = full.count > 32 && !land.isEmpty ? land : full // a long region would push the country off the line
+        let land = Facet.land(s.country), full = [s.place, land].filter { !$0.isEmpty }.joined(separator: " · "), place = full.count > 32 && !land.isEmpty ? land : full // a long region would push the country off the line
         let own = !g.isEmpty && artT == g ? art : nil
         if own == nil { lockDraw(s) }
         player.describe(title: g.isEmpty ? s.name : g, artist: g.isEmpty ? (place.isEmpty ? "Welle" : place) : s.name, album: tag ?? "Welle — world radio", art: own ?? lockArt)
@@ -450,14 +450,14 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
             if player.state == .lost { return Line(rest: "Signal lost. This stream is offline or blocked.") }
         }
         let g = songOf(s)
-        if !g.isEmpty { return Line(strong: g, rest: s.country.isEmpty ? "" : " · " + s.country) }
+        if !g.isEmpty { return Line(strong: g, rest: s.country.isEmpty ? "" : " · " + s.land) }
         if mode == .tags { return Line(rest: sub(s)) }
-        return Line(rest: [s.place, s.country, s.codec.isEmpty ? "" : s.codec + (s.bitrate > 0 ? " \(s.bitrate) kbps" : ""), paused ? "paused" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+        return Line(rest: [s.place, s.land, s.codec.isEmpty ? "" : s.codec + (s.bitrate > 0 ? " \(s.bitrate) kbps" : ""), paused ? "paused" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
     }
     /* place · country · first tag, as in every list */
     func sub(_ s: Station) -> String {
         let t = s.tags.indices.first { !htSet.contains(Tag(f: s.kinds[$0], v: s.tags[$0])) }.map { Txt.title(s.tags[$0]) } ?? ""
-        return [s.place, s.country, t].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [s.place, s.land, t].filter { !$0.isEmpty }.joined(separator: " · ")
     }
     var playing: Bool { on && !paused && tuned != nil }
 

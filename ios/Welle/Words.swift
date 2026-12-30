@@ -24,7 +24,17 @@ enum Words {
     static let lands = [
         "The United States Of America": "United States",
         "The United Kingdom Of Great Britain And Northern Ireland": "United Kingdom",
-        "The Russian Federation": "Russia"]
+        "The Russian Federation": "Russia",
+        "Bolivarian Republic Of Venezuela": "Venezuela",
+        "The Republic Of Moldova": "Moldova",
+        "The Republic Of Korea": "South Korea",
+        "The Democratic Peoples Republic Of Korea": "North Korea",
+        "United Republic Of Tanzania": "Tanzania",
+        "Republic Of North Macedonia": "North Macedonia",
+        "Islamic Republic Of Iran": "Iran",
+        "Syrian Arab Republic": "Syria",
+        "The Democratic Republic Of The Congo": "DR Congo",
+        "The Lao Peoples Democratic Republic": "Laos"]
 
     /* christian stations are left out of welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel. one you saved yourself stays in my stations */
     static let creed = Rx(#" (?:christ|christian(?!sand|sund|shavn)\w*|christlich\w*|chretien\w*|kristiligt?|kristen|cristian[ao]s?|cristao?|cristaos|crestin\w*|catholi\w+|catoli\w+|cattolic\w+|katholi\w+|katoli\w+|worship|evangeli\w+|iglesia|igreja|eglise|chiesa|kirkkoradio|jesus (?:is|christ|alive|radio)|(?:de|con) jesus|jesucristo\w*|yeshua|cristo rey|bible|ebible|biblias?|biblica|adventist\w*|baptist\w*|pentecost\w*|maranatha|radio mar(?:ia|yja)|maria radio|sancta maria|vatican\w*|ewtn|bbn|k ?love|air ?1|ortodox\w*|orthodox church|ancient faith|adoracion|alabanza|louvor|praise|православ\w*|христиан\S*|bendicion|true life in god|god s blessing|sermonaudio|hour of prayer|voice of zion|adora a dios|radio (?:mater|kolbe|trinitas|fe angola|notre dame)|villa immacolata|hope fm kenya|cielos abiertos|good news today|良友\S*) "#)

@@ -33,6 +33,7 @@ import SwiftUI
             if on { b.enterSearch() } else { Task { try? await Task.sleep(for: .milliseconds(150)); if b.searching, !typing, b.query.trimmingCharacters(in: .whitespaces).isEmpty { b.leaveSearch() } } } // tapped away from an empty box
         }
         .onChange(of: b.searching) { _, on in if !on { typing = false } }
+        .onChange(of: radio.tuned) { b.landNow() }
     }
 
     private func box(_ q: Binding<String>, _ b: Browse) -> some View {
@@ -72,7 +73,7 @@ import SwiftUI
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(picked, id: \.self) { t in
-                        let n = Pick(t.f, t.v).card
+                        let n = Pick(t.f, t.v).label
                         Button { b.tap(t) } label: { HStack(spacing: 6) { Text(n).font(.inter(14, .medium)); Text("×").font(.inter(17)) }.foregroundStyle(Tok.or).padding(.leading, 14).padding(.trailing, 11).frame(height: 36).background(Tok.chosen, in: Capsule()) }
                             .buttonStyle(Fade()).accessibilityLabel("Remove \(n)").id("pick" + t.key)
                     }
@@ -117,7 +118,7 @@ import SwiftUI
                 if p.popular.count > 1 { stations("Popular stations", p.popular, .popular) { b.show(.popular) }.modifier(Enter(i: 5, go: b.opened)) }
                 if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
                 if b.rares?.isEmpty != true { RareCard().modifier(Enter(i: 7, go: b.opened)) }
-                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(p.land + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
+                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(Facet.land(p.land) + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
                 ForEach(p.order, id: \.self) { f in
                     if let s = b.secs[f], !s.cards.isEmpty {
                         let t = Browse.Tab(rawValue: f.rawValue)!
@@ -175,7 +176,7 @@ import SwiftUI
     @Environment(Radio.self) private var radio
     let of: CoverOf
     var body: some View {
-        let b = radio.browse, now = b.isNow(of), name: String = { if case .pick(let o) = of { return o.card }; return "My stations" }()
+        let b = radio.browse, now = b.isNow(of), name: String = { if case .pick(let o) = of { return o.label }; return "My stations" }()
         HStack(spacing: 12) {
             CoverView(of: of, size: 56, radius: 0, ground: Tok.sunk2, now: now)
             Text(name).font(.inter(14, .medium)).foregroundStyle(now ? Tok.or : Tok.ink).lineLimit(2).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
@@ -201,7 +202,7 @@ import SwiftUI
     let card: Browse.Card, shelf: Facet?, size: CGFloat?
     var body: some View {
         let b = radio.browse, of = CoverOf.pick(card.pick)
-        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.card, sub: count(card.count), now: b.isNow(of), size: size)
+        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.label, sub: count(card.count), now: b.isNow(of), size: size)
             .tapHold(shrink: true, { b.tapCard(of, shelf: shelf) }, hold: { b.holdCard(of) })
     }
 }
@@ -320,7 +321,7 @@ import SwiftUI
     @Environment(Radio.self) private var radio
     let card: Browse.Card, lands: String
     var body: some View {
-        let b = radio.browse, o = card.pick, of = CoverOf.pick(o), now = b.isNow(of), saved = radio.isSaved(o), l = o.card, on = now && radio.playing
+        let b = radio.browse, o = card.pick, of = CoverOf.pick(o), now = b.isNow(of), saved = radio.isSaved(o), l = o.label, on = now && radio.playing
         VStack(spacing: 14) {
             HStack(spacing: 16) {
                 CoverView(of: of, size: 112, ground: Tok.sunk2, now: now)
@@ -430,7 +431,7 @@ import SwiftUI
             Sec("Tags")
             ForEach(f.tags, id: \.tag) { t, n in
                 let of = CoverOf.pick(Pick(t.f, t.v)), now = b.isNow(of)
-                HStack(spacing: 12) { CoverView(of: of, size: 44, radius: 8, now: now); RowText(title: Pick(t.f, t.v).card, sub: t.f.name, on: now); Text(n.formatted()).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+                HStack(spacing: 12) { CoverView(of: of, size: 44, radius: 8, now: now); RowText(title: Pick(t.f, t.v).label, sub: t.f.name, on: now); Text(n.formatted()).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
                     .rowBox().tapHold({ b.remember(); b.tapCard(of) }, hold: { b.holdCard(of) }).accessibilityAddTraits(now ? .isSelected : [])
             }
         }

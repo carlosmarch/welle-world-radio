@@ -423,7 +423,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .hbody{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:var(--top) var(--hg) calc(40px + var(--dk,0px));scroll-padding-top:var(--top);scrollbar-width:none;
   -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
 .hchips .pill[hidden]{display:none}
-.hbody{overflow-anchor:none}.asec:empty{display:none}.asec .empty{padding:12px 0}
+.hbody{overflow-anchor:none}:is(.asec,.lsec):empty{display:none}.asec .empty{padding:12px 0}
 .hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:light-dark(#fdf1ea,#2a201b);color:var(--or)}.hchips .pk .x{color:inherit}.hchips .psv{margin:-4px 4px -4px -8px}
 .hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
@@ -930,6 +930,9 @@ function paint(){
 }
 
 /* ---------- tuning & playback ---------- */
+/* radio browser gives countries their formal names. people see the everyday one; stations, filters and links keep the original */
+const LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia','Bolivarian Republic Of Venezuela':'Venezuela','The Republic Of Moldova':'Moldova','The Republic Of Korea':'South Korea','The Democratic Peoples Republic Of Korea':'North Korea','United Republic Of Tanzania':'Tanzania','Republic Of North Macedonia':'North Macedonia','Islamic Republic Of Iran':'Iran','Syrian Arab Republic':'Syria','The Democratic Republic Of The Congo':'DR Congo','The Lao Peoples Democratic Republic':'Laos'},
+  landName=c=>LANDS[c]||(c||'').replace(/^The /,'');
 let tq=false;function requestTune(){if(tq)return;tq=true;requestAnimationFrame(()=>{tq=false;if(!flying)autoTune()})} // a tune queued before a flight mustn't land after it: it would retune to where the map was
 const findQt=()=>scope&&scope.qt||qt; // with a filter tuned the map only tunes what's in it: the faded dots are scenery
 const sameSpot=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
@@ -971,15 +974,15 @@ function syncPeek(){const p=peeking(),b=$('lockBtn');if(!b||b.classList.contains
   b.setAttribute('aria-label',p?'Unlock and tune to the station under the needle':locked?'Unlock the station':'Lock the station: browse the scale without changing what plays');b.title=p?'Tune (L or Enter)':'Lock the station (L)'}
 function refreshMeta(){syncPeek();syncArt();const s=tuned;if(!s)return;
   if(peeking()){const m=$('meta');m.textContent='Needle on ';m.append(el('b',null,peek.name));return}
-  const sg=songOf(s);if(sg){const m=$('meta');m.textContent='';m.append(el('b',null,sg),s.country?' · '+s.country:'');return}
-  $('meta').textContent=mode==='tags'?sub(s):[s.state&&s.state!==s.country?s.state:'',s.country,s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
+  const sg=songOf(s);if(sg){const m=$('meta');m.textContent='';m.append(el('b',null,sg),s.country?' · '+landName(s.country):'');return}
+  $('meta').textContent=mode==='tags'?sub(s):[s.state&&s.state!==s.country?s.state:'',landName(s.country),s.codec&&(s.codec+(s.br?' '+s.br+' kbps':'')),paused?'paused':''].filter(Boolean).join(' · ')}
 /* lock screen, Control Center, headphones: show the station and let next/previous move along the scale */
 const MS='mediaSession' in navigator?navigator.mediaSession:null;
 const msState=v=>{if(MS)try{MS.playbackState=v}catch(e){}};
 function nowPlaying(s){if(!MS)return;msState(!s||paused||!on?'paused':'playing');
   if(!s||typeof MediaMetadata==='undefined'){if(!s)MS.metadata=null;return}
   const art=[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}];
-  const where=[s.city||(s.state&&s.state!==s.country?s.state:''),s.country].filter(Boolean).join(', ');
+  const where=[s.city||(s.state&&s.state!==s.country?s.state:''),landName(s.country)].filter(Boolean).join(', ');
   const tag=(s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t));
   const sg=songOf(s); // with a song the station takes the second line: iOS shows only two
   MS.metadata=new MediaMetadata({title:sg||s.name,artist:sg?s.name:where||'Welle',album:tag?title(tag):'Welle — world radio',artwork:sg&&song.a?[{src:artUrl(song.a,500),sizes:'500x500',type:'image/jpeg'}]:art})}
@@ -1414,14 +1417,14 @@ function openFind(){if(mode!=='tags')setMode('tags');q.focus()} // search lives 
 function flipTheme(src){const d=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const k=d?'light':'dark';track('theme_change',{theme:k,source:src});store.set('theme',k);applyTheme(k);sfx.click();if(sheetOpen)renderResults()}
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const title=t=>t.replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
-const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
+const hay=s=>s._h||(s._h=norm(s.name+' '+(s.city||'')+' '+s.state+' '+s.country+' '+(LANDS[s.country]||'')+' '+(s.langs||[]).join(' ')+' '+(s.tags||[]).join(' ')));
 function saveIco(on){const sp=document.createElement('span');sp.className='sv'+(on?' on':'');sp.setAttribute('aria-hidden','true');
   sp.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="pl" d="M12 7.5v9M7.5 12h9"/><path class="ck" d="M7.6 12.4l3 3 5.8-6.2"/></svg>';return sp}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 /* a row's trailing arrow, drawn like every other icon (a text arrow turns into an emoji on some phones): go deeper, open outside, or fill the search */
 function chev(k){const e=el('span','chev');e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+({out:'M7 17L17 7M8 7h9v9',fill:'M17 17L7 7M7 16V7h9'}[k]||'M9 6l6 6-6 6')+'"/></svg>';return e}
 /* a station row: tap plays it, long-press (or right-click) opens its menu */
-function sub(s){return [s.state&&s.state!==s.country?s.state:'',s.country,(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')} // place · country · first tag, as in every list
+function sub(s){return [s.state&&s.state!==s.country?s.state:'',landName(s.country),(t=>t?title(t):'')((s.tags||[]).find(t=>!htSet.has(kindOf(t)+'|'+t)))].filter(Boolean).join(' · ')} // place · country · first tag, as in every list
 function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now':''));
   const t=el('span','t');b._sid=s.id;t.append(el('b',null,s.name),el('small',null,sub(s)));b.append(t);
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
@@ -1483,7 +1486,7 @@ const kindOf=t=>MOOD.has(t)?'mood':TOPIC.has(t)?'topic':isEra(t)?'era':'genre';
 const FACETS=[['genre','Genre'],['mood','Mood'],['era','Era'],['topic','Topic'],['lang','Language'],['country','Country'],['region','Region']];
 const FPLURAL={genre:'genres',mood:'moods',era:'eras',topic:'topics',lang:'languages',country:'countries',region:'regions'};
 const FNAME=Object.fromEntries(FACETS);
-const PLAIN=new Set(['country','region']); // shown as written; the rest are title-cased tags
+const PLAIN=new Set(['country','region']); // never title-cased: a region is shown as written, a country by its everyday name
 let pick={}; // the tags in what's tuned (setScope keeps it); empty with a list, or nothing, tuned
 const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
 function normPick(o){const r={};for(const [f] of FACETS){const a=[...new Set(arr(o&&o[f]))];if(a.length)r[f]=a}return r} // older saved filters held one value per facet
@@ -1492,7 +1495,8 @@ function vals(s,f){if(f==='lang')return s.langs||[];if(f==='country')return s.co
 function matchSel(s,obj,except){for(const f in obj){if(f===except)continue;const want=arr(obj[f]);if(!want.length)continue;const got=vals(s,f);if(!want.some(v=>got.includes(v)))return false}return true}
 function facetCounts(f,o=pick){const m=new Map();for(const s of stations){if(!matchSel(s,o,f))continue;for(const v of vals(s,f))if(!htSet.has(f+'|'+v))m.set(v,(m.get(v)||0)+1)}
   for(const v of arr(o[f]))if(!m.has(v))m.set(v,0);return[...m].sort((a,b)=>b[1]-a[1])}
-const valLabel=(f,v)=>PLAIN.has(f)?v:title(v);
+const valLabel=(f,v)=>f==='country'?landName(v):PLAIN.has(f)?v:title(v);
+const valFind=(f,v,t)=>{const i=norm(valLabel(f,v)).indexOf(t);return i<0&&f==='country'&&norm(v).includes(t)?1:i}; // a country is found by its formal name too
 const facetLabel=(f,a)=>arr(a).map(v=>valLabel(f,v)).join(', ');
 const selLabel=obj=>FACETS.filter(([f])=>arr(obj[f]).length).map(([f])=>facetLabel(f,obj[f])).join(' · ');
 function pruneRegions(o){if(!o.region)return;const cs=arr(o.country);if(!cs.length){delete o.region;return} // a region belongs to its country
@@ -1572,7 +1576,7 @@ const FICO={genre:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><cir
   near:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',me:'<path d="M3 11l18-8-8 18-2-8z"/>'};
 function vSearch(term){ // one search box finds filter values and stations
   const fm=[];
-  for(const [f] of FACETS){let m=null;for(const [v,c] of facetCounts(f,{})){const i=norm(valLabel(f,v)).indexOf(term);if(c&&i>=0){m=m||new Map(facetCounts(f));fm.push({f,v,c:m.get(v)||c,p:i===0?0:1})}}} // the count is what a tap leaves
+  for(const [f] of FACETS){let m=null;for(const [v,c] of facetCounts(f,{})){const i=valFind(f,v,term);if(c&&i>=0){m=m||new Map(facetCounts(f));fm.push({f,v,c:m.get(v)||c,p:i===0?0:1})}}} // the count is what a tap leaves
   fm.sort((a,b)=>a.p-b.p||b.c-a.c);
   if(fm.length){sec('Tags');for(const m of fm.slice(0,5))results.append(tagRow(m.f,m.v,m.c))}
   const words=term.split(/\s+/),out=[];for(const s of stations){if(words.every(w=>hay(s).includes(w))){out.push(s);if(out.length>=100)break}}
@@ -1611,9 +1615,9 @@ async function pickMore(o,quiet){const k=selKey(o),here=()=>scope&&scope.kind===
   track('filter_more',{filter:selLabel(o),results:add,failed:!ok});if(add>0&&!quiet&&mode!=='tags')toast(`${add.toLocaleString()} more station${add===1?'':'s'} on the scale`)}
 /* names, tags and places that hold the words. a country among them narrows the rest (“jazz brazil”), and words in another order still match a name */
 async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),term=nw.join(' '),https=location.protocol==='https:';
-  let c='';for(const n of new Set(allStations.map(s=>s.country)))if(n&&n.length>c.length&&(' '+term+' ').includes(' '+norm(n)+' '))c=n;
+  let c='',cn='';for(const n of new Set(allStations.map(s=>s.country)))for(const w of [n,landName(n)])if(w&&w.length>cn.length&&(' '+term+' ').includes(' '+norm(w)+' ')){c=n;cn=w} // by its formal or its everyday name
   const qs=[{name:raw},{tag:raw},{state:raw}];
-  if(c){const cw=norm(c).split(/\s+/),i=nw.findIndex((w,k)=>cw.every((x,j)=>nw[k+j]===x)),rest=ws.filter((w,k)=>k<i||k>=i+cw.length).join(' '),cc={country:c,countryExact:true};
+  if(c){const cw=norm(cn).split(/\s+/),i=nw.findIndex((w,k)=>cw.every((x,j)=>nw[k+j]===x)),rest=ws.filter((w,k)=>k<i||k>=i+cw.length).join(' '),cc={country:c,countryExact:true};
     if(rest)qs.push({...cc,name:rest},{...cc,tag:rest});else qs.push(cc)}
   else if(ws.length>1)qs.push({name:ws.filter(w=>!/^(radio|r[aá]dio|fm|am|the)$/i.test(w)).sort((a,b)=>b.length-a.length)[0]||raw,limit:300,all:true});
   const ask=async(h,{all,...p})=>(await askApi(h,p,signal)).map(s=>fromApi(s,https)).filter(o=>o&&(!all||nw.every(w=>hay(o).includes(w))));
@@ -1956,8 +1960,7 @@ function paintCovers(){paintPlace();for(const c of document.querySelectorAll('#a
 if(document.fonts)document.fonts.ready.then(()=>paintCovers());
 const CST='<span class="cst"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><svg class="px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="eq"><i></i><i></i><i></i><i></i></span></span>';
 const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);e.insertAdjacentHTML('beforeend',CST);coverIO.observe(e);return e};
-const cardKey=o=>o==='saved'?'saved':selKey(o),LANDS={'The United States Of America':'United States','The United Kingdom Of Great Britain And Northern Ireland':'United Kingdom','The Russian Federation':'Russia'},landName=c=>LANDS[c]||c.replace(/^The /,''),
-  cardName=o=>o==='saved'?'My stations':FACETS.filter(([f])=>arr(o[f]).length).map(([f])=>f==='country'?o[f].map(landName).join(', '):facetLabel(f,o[f])).join(' · '),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
+const cardKey=o=>o==='saved'?'saved':selKey(o),cardName=o=>o==='saved'?'My stations':selLabel(o),nowKey=()=>scope?scope.kind==='saved'?'saved':tunedKey():null;
 function keepLately(o){const k=selKey(o);lately=[clonePick(o),...lately.filter(z=>selKey(z)!==k)].slice(0,8);store.set('lately',lately);likePick(o,4)}
 /* what you like, learned here and kept here: minutes listened, stations and filters saved, tags you stay with, what you pick from a search. each tag holds [points, when]; points halve every 30 days, so it follows you.
    until something is learned it starts from what's already saved. it never leaves the device: not in sync, links or analytics */
@@ -2099,6 +2102,10 @@ function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&
   hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});if(ps.length&&tagTab==='all'){hchips.scrollLeft=0;return} // your picks in full, from the first
   
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
+/* the genres of the tuned station's country. it follows the needle to another country, and what's below it doesn't move */
+function fillLand(e){const land=tuned&&tuned.country||'';e._land=land;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(!land)return;
+  const gs=facetCounts('genre',{country:[land]}).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);if(gs.length>1)shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land','',e)}
+function landNow(){const e=hbody.querySelector('.lsec');if(!e||!tuned||e._land===(tuned.country||''))return;const n=e.nextElementSibling,above=e.getBoundingClientRect().top<hbody.getBoundingClientRect().top,y=n&&n.getBoundingClientRect().top;fillLand(e);if(n&&above)hbody.scrollTop+=n.getBoundingClientRect().top-y}
 function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?'; // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
   const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
   homeSig=sig;secKey=selKey(pick);coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
@@ -2111,10 +2118,10 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
     youPool=mine.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
     songCard();
     const g0=arr(pick.genre)[0]||my.genre[Math.floor(Date.now()/864e5)%Math.min(3,my.genre.length)]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
-    const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
+    const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]});
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
     shelfOf('Popular stations',listPool('popular').slice(0,14).map(s=>stCard(s,'popular')),'popular',()=>{stSeg='popular';setTagTab('stations')});riseBand();rareCard();
-    if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
+    {const e=el('div','lsec');hbody.append(e);fillLand(e)}
     const fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1;secs(['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)));addCounts()} // the kinds you picked in onboarding come first
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
   hbody.classList.remove('in');if(!again){void hbody.offsetWidth;hbody.classList.add('in')}
@@ -2122,7 +2129,7 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
 /* the orange bars stand on the cover of what's tuned. one just tapped keeps them until the pointer leaves, so the tap shows what it did (jn) */
 const lit=(b,n)=>{if(n&&!b.classList.contains('now')&&b.matches(':hover')){b.classList.add('jn');b.addEventListener('pointerleave',()=>b.classList.remove('jn'),{once:true})}if(!n)b.classList.remove('jn');b.classList.toggle('now',n)};
 function homeNow(force){if(mode!=='tags')return;const k=nowKey(),pl=on&&!paused,id=tuned&&tuned.id,sig=k+'|'+pl+'|'+id+'|'+(scope?scope.key:'');if(sig===homeKey&&!force)return;homeKey=sig;
-  hbody.classList.toggle('live',pl);rareNow();if(selKey(pick)!==secKey)mixNow();{const v=hchips.querySelector('.psv');if(v){const y=selIndex(pick)>=0;v.firstChild.classList.toggle('on',y);v.setAttribute('aria-pressed',y?'true':'false')}}
+  hbody.classList.toggle('live',pl);rareNow();landNow();if(selKey(pick)!==secKey)mixNow();{const v=hchips.querySelector('.psv');if(v){const y=selIndex(pick)>=0;v.firstChild.classList.toggle('on',y);v.setAttribute('aria-pressed',y?'true':'false')}}
   for(const b of hbody.querySelectorAll('.row,.shelf>.hcard'))if(b._sid)lit(b,b._sid===id);else if(b._fk)lit(b,b._fk===k);const hp=$('hplay');if(hp){const n=listOn()&&pl;hp.classList.toggle('playing',n);hp.setAttribute('aria-label',n?'Pause':`Play ${LISTS[seg]}`)}
   for(const b of hbody.querySelectorAll('[data-card],.feat')){const n=b._fv?has(...b._fv):k!=null&&b._key===k;lit(b,n);if(!b._sel){b.setAttribute('aria-pressed',n?'true':'false');continue}
     const sv=b.querySelector('.sbtn'),q=b.querySelector('.qplay'),s=selIndex(b._sel)>=0,l=cardName(b._sel);sv.firstChild.classList.toggle('on',s);sv.setAttribute('aria-pressed',s?'true':'false');sv.setAttribute('aria-label',s?`Remove ${l} from My stations`:`Save ${l} to My stations`);
@@ -2175,7 +2182,7 @@ function showMenu(title,sub,items){sfx.click();try{navigator.vibrate&&navigator.
 /* real links, so a phone hands them to the Spotify or Deezer app */
 const songLinks=(t,p)=>Object.keys(FIND).map(k=>{const a=el('a','mitem','Find song on '+FIND[k][0]);a.href=songUrl(t,k);a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor(k));a.append(chev('out'));a.onclick=()=>{track('song_find',{...p,service:k});closeMenu()};return a});
 function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP(s)});try{getSelection().removeAllRanges()}catch(e){}const mine=saved.some(z=>z.id===s.id);
-  const sg=songOf(s);showMenu(s.name,sg||[s.state&&s.state!==s.country?s.state:'',s.country,s.approx?'approximate place':''].filter(Boolean).join(' · '));
+  const sg=songOf(s);showMenu(s.name,sg||[s.state&&s.state!==s.country?s.state:'',landName(s.country),s.approx?'approximate place':''].filter(Boolean).join(' · '));
   const item=(label,fn,cls,sv)=>{const b=el('button','mitem'+(cls?' '+cls:''),label);if(sv!=null)b.prepend(icoFor(sv));b.onclick=fn;menu.append(b)};
   item(mine?'Remove from My stations':'Add to My stations',()=>{closeMenu();toggleSave(s)},'',mine);
   if(sg)menu.append(...songLinks(sg,stP(s)));
@@ -2481,7 +2488,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.cont
 
 /* hidden stations, listed at the end of the sheet so they can come back */
 function hiddenSection(){if(!hidden.length)return;
-  for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,h.country||''));
+  for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,landName(h.country)));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`);renderResults()};r.append(t,b);results.append(r)}}
 function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});return true}
 function useStations(arr,label){
@@ -2579,7 +2586,7 @@ function oRender(dir){const st=OSTEPS[oI],n=selCount(oPick),last=oI===OSTEPS.len
   const d=$('odots');d.textContent='';OSTEPS.forEach((_,k)=>d.append(el('i',k===oI?'on':null)));
   if(oMore){const f=oMore,h=el('h2',null,FNAME[f]);h.id='otitle';obody.append(h);
     const qi=el('input');qi.id='oq';qi.type='search';qi.placeholder='Search '+FPLURAL[f];qi.autocomplete='off';qi.setAttribute('aria-label','Search '+FPLURAL[f]);
-    const box=el('div','olist'),fill=()=>{const t=norm(qi.value.trim()),vs=facetCounts(f,oPick).filter(([v])=>!t||norm(valLabel(f,v)).includes(t));box.textContent='';
+    const box=el('div','olist'),fill=()=>{const t=norm(qi.value.trim()),vs=facetCounts(f,oPick).filter(([v])=>!t||valFind(f,v,t)>=0);box.textContent='';
       for(const [v,c] of vs.slice(0,300)){const on=arr(oPick[f]).includes(v),b=el('button','row'+(on?' on':'')),tt=el('span','t');tt.append(el('b',null,valLabel(f,v)));
         const ck=el('span','ck',on?'✓':'');ck.setAttribute('aria-hidden','true');b.append(tt,el('span','n',c.toLocaleString()),ck);b.setAttribute('aria-pressed',on?'true':'false');
         b.onclick=()=>{const a=arr(oPick[f]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);if(a.length)oPick[f]=a;else delete oPick[f];track('onboarding_pick',{facet:f,value:String(v),on:i<0});sfx.click();const y=obody.scrollTop;fill();obody.scrollTop=y;oFoot()};box.append(b)}
@@ -2664,6 +2671,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.1','2026-12-30','Countries by their everyday names',0,[],['United States, not The United States Of America, wherever a country shows'],['In Browse, the genres of a country follow the station you tune to the next country']],
   ['2.8.0','2026-12-30','Rarely heard, and because you heard','Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another',['Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening','Because you heard starts from a song you heard and leads to stations like it']],
   ['2.7.1','2026-12-30','Tap a chip again to leave it',0,[],['In Browse, tapping the chip you’re on goes back to All']],
   ['2.7.0','2026-12-30','See what’s on the rise','The Trending band in Browse, wide covers with the plays of the day before struck out beside the latest',['Trending stations have a band of their own in Browse, with each station’s plays next to the day before']],

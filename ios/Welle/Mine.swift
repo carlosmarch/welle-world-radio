@@ -179,7 +179,7 @@ extension Radio {
         it.append(MenuItem(label: "Share", mark: .icon("share")) { self.share(s, s == self.tuned && self.scope?.kind == .pick ? self.pick : nil) })
         it.append(MenuItem(label: "Rename", mark: .icon("edit"), keep: true) { self.menu?.rename = s })
         it.append(MenuItem(label: "Hide this station", mark: .icon("hide"), warn: true) { self.hide(s) })
-        open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.country, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
+        open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.land, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
     }
     /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song */
     func artMenu() {
@@ -188,7 +188,7 @@ extension Radio {
         open(MenuCard(title: p.b, sub: p.a + " · " + s.name, items: songLinks(artT) + [MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }]))
     }
     func cardMenu(_ o: Pick) {
-        let y = isSaved(o), l = o.card, t = o.tags
+        let y = isSaved(o), l = o.label, t = o.tags
         var it = [MenuItem(label: "Tune \(l)", mark: .icon("tune")) { if self.scope?.kind != .pick || self.pick.key != o.key { self.browse.tuneCard(.pick(o)) } },
                   MenuItem(label: y ? "Remove from My stations" : "Save to My stations", mark: .save(y)) { self.toggleSel(o) },
                   MenuItem(label: "Share", mark: .icon("share")) { self.share(nil, o) }]
