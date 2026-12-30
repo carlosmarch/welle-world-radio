@@ -39,6 +39,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
+- **Orange in Browse** (web 2.5.1): the chip you're on, the picked tags and the dot on station covers are orange on the web, still grey and graphite in the app.
 - The design system opens in Safari.
 - **Pick up on another device:** the offer stays 10 seconds; the web app's waits until someone moves or taps. A station that only plays over `http` can be picked up in the app but isn't offered in the web app.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.
