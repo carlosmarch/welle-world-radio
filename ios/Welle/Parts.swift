@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import UIKit.UIGestureRecognizerSubclass
 
 /* the pieces every screen is built from: rows, covers, the save ring, round buttons */
 extension Color {
@@ -133,28 +134,28 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 /* ---------- covers ---------- */
 @MainActor struct CoverView: View {
     let of: CoverOf
-    var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false
+    var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false, wide = false // wide: a station's place on a 16:9 cover
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var art: CoverArt?
-    private struct Key: Hashable { let of: CoverOf, small: Bool, v: Int, mine: [String] }
+    private struct Key: Hashable { let of: CoverOf, small: Bool, wide: Bool, v: Int, mine: [String] }
     @MainActor private static var kept: [Key: CoverArt] = [:]
 
     var body: some View {
-        let small = (size ?? 148) < 80, key = Key(of: of, small: small, v: radio.worldV, mine: of == .mine ? radio.saved.map(\.id) : []) // the cover of my stations is a map of them
+        let small = (size ?? 148) < 80, key = Key(of: of, small: small, wide: wide, v: radio.worldV, mine: of == .mine ? radio.saved.map(\.id) : []) // the cover of my stations is a map of them
         Canvas { c, s in
             guard let a = art ?? Self.kept[key] else { return }
             let w = Double(s.width)
             for q in a.squares {
                 if q.flip { c.fill(Path(CGRect(x: q.x * w, y: q.y * w, width: q.w * w, height: q.w * w)), with: .color(Tok.ink)) }
-                for (dots, col) in [(q.quiet, q.flip ? Tok.mute : Tok.land), (q.on, q.flip ? Tok.bg : Tok.dot)] {
+                for (dots, col) in [(q.quiet, q.flip ? Tok.mute : Tok.land), (q.on, q.flip ? Tok.bg : q.spot ? Tok.or : Tok.dot)] {
                     var p = Path()
                     for d in dots { let r = max(0.25, d.r * w); p.addEllipse(in: CGRect(x: d.x * w - r, y: d.y * w - r, width: 2 * r, height: 2 * r)) }
                     c.fill(p, with: .color(col))
                 }
             }
         }
-        .aspectRatio(1, contentMode: .fit).frame(width: size, height: size)
+        .aspectRatio(wide ? 16 / 9 : 1, contentMode: .fit).frame(width: size, height: size.map { wide ? $0 * 9 / 16 : $0 })
         .background(ground)
         .overlay(alignment: small ? .center : .bottomTrailing) { // the tuned one gets the orange disc: in the corner, or in the middle of a small one
             NowDisc(size: !small ? 40 : (size ?? 56) < 50 ? 28 : 32, small: small, live: now && radio.playing)
@@ -165,8 +166,8 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
             if let k = Self.kept[key] { art = k; return }
             var w = radio.world
             if of == .mine { w.mine = radio.listing(.saved, "") }
-            let o = of, world = w
-            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, world) }.value
+            let o = of, world = w, wide = wide
+            let a = await Task.detached(priority: .userInitiated) { () -> CoverArt in if wide, case .spot(let s) = o { return Covers.wide(s, 0.5625, world) }; return Covers.draw(o, small: small, world) }.value
             guard !Task.isCancelled else { return }
             if Self.kept.count > 400 { Self.kept.removeAll() }
             Self.kept[key] = a; art = a
@@ -197,14 +198,14 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 /* a record's cover, from the song service's id for it */
 @MainActor struct SongCover: View {
     let id: String?
-    var size: CGFloat = 44
+    var size: CGFloat = 44, radius: CGFloat = 8, ground = Tok.sunk
     var body: some View {
         ZStack {
-            Tok.sunk
+            ground
             Icon(name: "genre", size: 20, line: 2).foregroundStyle(Tok.mute)
             if let id, let u = Songs.art(id, 250) { AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
         }
-        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 8)).accessibilityHidden(true)
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: radius)).accessibilityHidden(true)
     }
 }
 
@@ -225,14 +226,14 @@ extension View {
 }
 @MainActor struct StationRow: View {
     let s: Station
-    var mark = true, dim = false, cover = false
+    var mark = true, dim = false, cover = false, ground = Tok.sunk
     let go: () -> Void
     var hold: (() -> Void)? = nil
     @Environment(Radio.self) private var radio
     var body: some View {
         let saved = radio.savedIDs.contains(s.id), now = radio.tuned == s
         HStack(spacing: 12) {
-            if cover { CoverView(of: .spot(s), size: 44, radius: 8, now: now).opacity(dim && !now ? 0.5 : 1) }
+            if cover { CoverView(of: .spot(s), size: 44, radius: 8, ground: ground, now: now).opacity(dim && !now ? 0.5 : 1) }
             RowText(title: s.name, sub: radio.sub(s), on: now, dim: dim)
             if mark, saved { SaveRing(on: true, size: 20).accessibilityLabel("saved") }
         }
@@ -363,5 +364,21 @@ struct Clip: UIViewRepresentable {
             player = p; p.play()
         }
         func end() { player?.pause(); loop?.disableLooping(); loop = nil; player = nil }
+    }
+}
+
+/* hears that a finger came down anywhere, and takes nothing from whoever it was meant for */
+struct TouchSpy: UIViewRepresentable {
+    let heard: () -> Void
+    func makeUIView(context: Context) -> Ear { let v = Ear(); v.isUserInteractionEnabled = false; v.spy.heard = heard; return v }
+    func updateUIView(_ v: Ear, context: Context) { v.spy.heard = heard }
+    final class Ear: UIView {
+        let spy = Spy(target: nil, action: nil)
+        override func didMoveToWindow() { super.didMoveToWindow(); spy.view?.removeGestureRecognizer(spy); window?.addGestureRecognizer(spy) }
+    }
+    final class Spy: UIGestureRecognizer {
+        var heard: (() -> Void)?
+        override init(target: Any?, action: Selector?) { super.init(target: target, action: action); cancelsTouchesInView = false; delaysTouchesEnded = false }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { heard?(); state = .failed }
     }
 }

@@ -27,7 +27,7 @@ import UIKit
             }
             .overlay { if radio.mode == .map { MapTouch(radio: radio) } }
             .onAppear { radio.setSize(geo.size) }
-            .onChange(of: geo.size) { _, s in radio.setSize(s) }
+            .onChange(of: geo.size) { _, s in if radio.settings.isEmpty || s.width >= 900 || s.width != radio.size.width { radio.setSize(s) } } // on a phone settings covers the map while the panel shrinks: it stays as it was, and is there again when settings closes
         }
         .accessibilityElement()
         .accessibilityLabel("World map of radio stations. Drag to tune, pinch to zoom.")

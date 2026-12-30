@@ -213,6 +213,15 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
+/* a station few people play, and when it was last heard */
+struct Rare {
+    let s: Station, at: Date
+    func ago(_ now: Date = Date()) -> String {
+        let h = Int((now.timeIntervalSince(at) / 3600).rounded()), d = Int((Double(h) / 24).rounded())
+        return h < 36 ? "\(h) hours ago" : d < 60 ? "\(d) days ago" : "\(Int((Double(d) / 30).rounded())) months ago"
+    }
+}
+
 /* ---------- radio browser ---------- */
 enum RadioBrowser {
     static let mirrors = ["https://de1.api.radio-browser.info", "https://fi1.api.radio-browser.info", "https://de2.api.radio-browser.info"]
@@ -222,7 +231,8 @@ enum RadioBrowser {
         let stationuuid: String
         let name, url, url_resolved, country, state, codec, tags, language: String?
         let geo_lat, geo_long: Double?
-        let bitrate, hls, clickcount, clicktrend: Int?
+        let bitrate, hls, clickcount, clicktrend, lastcheckok: Int?
+        let clicktimestamp_iso8601: String?
     }
 
     /* one station as welle keeps it, or nil when it won't play here. without coordinates it's marked approx: settle() finds it a place */
@@ -320,6 +330,22 @@ enum RadioBrowser {
         if l == nil { l = await self.list(geo: true, limit: 8000, wait: 60) }
         guard let l, let r = await self.list(geo: false, limit: 6000, wait: 60) else { return nil }
         return uniq(l + settle(r, l))
+    }
+    /* the list this phone loads is the most played, so the rarely heard come from the rest: three hundred at random, less the ones that failed their last check, were never played, or were played in the last 6 hours */
+    static func rare() async -> [Rare] {
+        for h in hosts {
+            guard let raw = try? await get(h, "/json/stations/search", [("hidebroken", "true"), ("order", "random"), ("limit", "300"), ("has_geo_info", "true")]) else { continue }
+            return rare(raw)
+        }
+        return []
+    }
+    static func rare(_ raw: [Raw], now: Date = Date()) -> [Rare] {
+        let iso = ISO8601DateFormatter()
+        return raw.compactMap { r in
+            guard r.lastcheckok == 1, (r.clickcount ?? 0) <= 3, let t = r.clicktimestamp_iso8601.flatMap(iso.date(from:)), now.timeIntervalSince(t) > 6 * 3600 else { return nil }
+            guard let s = station(r), !s.approx, s.name.utf16.count <= 60, !Words.rareCreed.hit(Txt.flat(s.name)) else { return nil }
+            return Rare(s: s, at: t)
+        }
     }
     /* by id, a hundred per request */
     static func byID(_ ids: [String]) async -> [Station] {

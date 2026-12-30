@@ -29,7 +29,7 @@ import SwiftUI
 @MainActor struct DeckView: View {
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
-    let w: CGFloat, wide: Bool
+    let w: CGFloat, wide: Bool, slim: Bool
     var body: some View {
         let most: CGFloat = wide ? .infinity : 960
         let lp = radio.listPart, ds = 1 - lp, art = radio.artH, pad = wide ? 24 : max(w * 0.04, 16)
@@ -44,7 +44,7 @@ import SwiftUI
                     .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(lp > 0.5)
                     .transition(.opacity)
             }
-            Controls().frame(maxWidth: most).frame(height: 60)
+            Controls(slim: slim).frame(maxWidth: most).frame(height: 60)
         }
         .padding(.top, 24).padding(.horizontal, pad).padding(.bottom, 22)
         .frame(maxWidth: .infinity).frame(height: max(radio.deckH, radio.deckC), alignment: .top)
@@ -56,6 +56,7 @@ import SwiftUI
 
 @MainActor struct Controls: View {
     @Environment(Radio.self) private var radio
+    let slim: Bool
     var body: some View {
         ZStack {
             HStack(spacing: 22) {
@@ -64,7 +65,7 @@ import SwiftUI
                 side("next", "Next station") { radio.stepTune(1) }
             }
             HStack {
-                if radio.mode == .map { lock } else { side("random", "Random station", cap: "Random") { radio.surprise() } } // one spot: there's no scale to lock in browse
+                if !slim { lock } else { side("random", "Random station", cap: "Random") { radio.surprise() } } // one spot: there's no scale to lock in the slim bar
                 Spacer()
                 let open = radio.deckL > 1
                 side("list", "Stations on the scale", cap: "List", ground: open ? Tok.land : Tok.sunk, capTint: open ? Tok.ink : Tok.mute) { radio.setLevel(open ? 1 : 2) }.accessibilityAddTraits(open ? .isSelected : [])

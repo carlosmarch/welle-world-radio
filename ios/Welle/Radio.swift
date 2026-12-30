@@ -46,7 +46,7 @@ struct Scope {
 /* what drawing and tuning read of a station, packed close together because they go through all of them on every frame */
 struct Pt { let x, y: Double, v: SIMD3<Double>; init(_ s: Station) { x = s.x; y = s.y; v = s.v } }
 
-struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Date }
+struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let at: Date } // a: its cover, g: deezer's number for its genre
 
 /* the radio: stations, the map's camera, the scale and what plays. one control: moving the scale or the map always changes the station */
 @MainActor @Observable final class Radio {
@@ -120,6 +120,8 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     @ObservationIgnored var heardT: Date?
     @ObservationIgnored var heardMs = 0.0
     @ObservationIgnored var heardS: Station?
+    @ObservationIgnored var countTask: Task<Void, Never>?
+    @ObservationIgnored var countS: String?
     var pops = 0                   // the play buttons spring once for each
 
     /* ---------- the song ---------- */
@@ -137,7 +139,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     @ObservationIgnored var keepTask: Task<Void, Never>?
     @ObservationIgnored var songID: String?
     @ObservationIgnored var fromStream = false
-    @ObservationIgnored var songMem: [String: (t: String, a: String, at: Date)] = [:]
+    @ObservationIgnored var songMem: [String: (t: String, a: String, g: Int, at: Date)] = [:]
     @ObservationIgnored var songLast: [String: Song] = [:]
 
     /* ---------- yours ---------- */
@@ -170,6 +172,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
     var newsOpen = false
+    var ann: Announcement?         // the card that tells of something new
     var onb: Int?                  // which step of onboarding, if it's open
     var tour: Int?
     var sharing: ShareItem?
@@ -342,6 +345,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
             if heardT == nil { heardT = Date() }
             songStart(s)
             sync.pickup.on(s)
+            countPlay(s)
         case .loading: listenHold()
         case .failed, .lost: live = nil; sync.pickup.off(0); songStop(); listenStop()
         case .idle: listenHold()
@@ -350,6 +354,17 @@ struct NowSong: Equatable { let id: String, t: String; var a: String; let at: Da
     /* listening counts only while sound comes out; it feeds the suggestions, here on the phone */
     private func listenHold() { if let t = heardT { heardMs += Date().timeIntervalSince(t); heardT = nil } }
     func listenStop() { listenHold(); if let s = heardS { learn { $0.heard(s, self.heardMs) } }; heardS = nil; heardMs = 0 }
+    /* twenty seconds on a station is a play. one you've left by then isn't */
+    private func countPlay(_ s: Station) {
+        guard countS != s.id else { return }
+        countTask?.cancel(); countS = s.id
+        countTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard !Task.isCancelled, let r = self else { return }
+            r.countS = nil
+            if r.live == s.id, !r.paused, r.player.state == .playing { await Plays.count(s.id) }
+        }
+    }
     func listenFlush() { guard let s = heardS else { return }; listenHold(); if heardMs >= 20 { let m = heardMs; heardMs = 0; learn { $0.heard(s, m) } }; if player.state == .playing { heardT = Date() } }
 
     func powerUp() {

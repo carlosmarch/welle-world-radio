@@ -2,6 +2,15 @@ import Foundation
 
 /* the word lists behind the tags, the same as the web app's. change them there first, then here */
 enum Words {
+    /* deezer's genres, by their numbers, as tags here */
+    static let deezer: [Int: [String]] = [
+        132: ["pop"], 116: ["hip hop", "hip-hop", "rap", "hiphop"], 122: ["reggaeton"], 152: ["rock", "classic rock"], 113: ["dance", "edm"],
+        165: ["rnb", "r&b", "soul"], 85: ["alternative", "alternative rock", "indie", "indie rock"], 106: ["electronic", "electro", "house", "techno"],
+        466: ["folk", "acoustic"], 144: ["reggae", "dub"], 129: ["jazz", "smooth jazz"], 84: ["country"], 67: ["salsa"],
+        65: ["ranchera", "regional mexicana", "regional mexican", "banda"], 98: ["classical", "classical music", "classic music"],
+        173: ["soundtrack", "film music"], 464: ["metal", "heavy metal"], 169: ["soul", "funk"], 2: ["african music", "afrobeat", "afrobeats"],
+        16: ["k-pop", "kpop", "j-pop", "jpop"], 153: ["blues"], 75: ["mpb", "samba", "sertanejo"], 71: ["cumbia"], 81: ["bollywood"],
+        197: ["latin", "latin music", "latino"]]
     static let mood: Set<String> = [
         "chill", "chillout", "chill out", "relax", "relaxing", "calm", "easy listening", "romantic", "party", "love", 
         "meditation", "sleep", "smooth", "happy", "energy", "workout", "study", "focus", "feel good", "mellow"]
@@ -19,6 +28,8 @@ enum Words {
 
     /* christian stations are left out of welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel. one you saved yourself stays in my stations */
     static let creed = Rx(#" (?:christ|christian(?!sand|sund|shavn)\w*|christlich\w*|chretien\w*|kristiligt?|kristen|cristian[ao]s?|cristao?|cristaos|crestin\w*|catholi\w+|catoli\w+|cattolic\w+|katholi\w+|katoli\w+|worship|evangeli\w+|iglesia|igreja|eglise|chiesa|kirkkoradio|jesus (?:is|christ|alive|radio)|(?:de|con) jesus|jesucristo\w*|yeshua|cristo rey|bible|ebible|biblias?|biblica|adventist\w*|baptist\w*|pentecost\w*|maranatha|radio mar(?:ia|yja)|maria radio|sancta maria|vatican\w*|ewtn|bbn|k ?love|air ?1|ortodox\w*|orthodox church|ancient faith|adoracion|alabanza|louvor|praise|православ\w*|христиан\S*|bendicion|true life in god|god s blessing|sermonaudio|hour of prayer|voice of zion|adora a dios|radio (?:mater|kolbe|trinitas|fe angola|notre dame)|villa immacolata|hope fm kenya|cielos abiertos|good news today|良友\S*) "#)
+    /* the rest of the catalogue has many church stations without a tag to tell. here a wider net costs nothing: there's always another station */
+    static let rareCreed = Rx(#" (?:ipda|jesus|jehova|yahweh|adonai|emm?anuel|gott|dios|deus|god|lord|savior|saviour|faith|fe|grace|gracia|salvacion|salvation|heaven|cielo|spirit|espiritu|espirito|holy|santo|sacred|sagrad[ao]|bless\w*|church|chapel|ministr(?:y|ies)|ministerios?|mision|missao|kingdom|zion|sion|shalom|manantial|esperan[zc]a|vida|life|hope|cross|calvar[yi]\w*|redeem\w*|redencion|prayer|oracion|palabra|word|relevant|moody|rejoice|psalms?|salmos?|trinity|betel|bethel|ebenezer|el shaddai|elim|rhema|logos|horeb|sinai|apostol\w*|prophet\w*|profet\w*|glory|gloria|hosanna|all?eluia|aleluya|assembleia|asamblea|rccg|3abn|light|luz|joy|divina|bibel\w*|biblic\w*|parish|parroquia) "#)
     static let secular = Rx(#" (?:blues|rock|country|bluegrass|swing|folk|jazz|pop|rnb|r b|soul|funk|reggae|hits|oldies|dance|hip hop|afrobeats?|news|sertanejo|classical) "#)
 
     /* what a station plays, read from its name when it comes without tags. the most telling come first, and four are enough */

@@ -52,6 +52,32 @@ enum Tags {
         return out.sorted { a, b in a.p != b.p ? a.p > b.p : a.i < b.i }.map { (v: $0.v, c: $0.c) }
     }
 
+    /* stations like a song you heard. its genre comes from deezer; without one, the genres of the station that played it (src) stand in. the first three come from three countries when they can */
+    static func like(_ x: Song, src: Station?, _ stations: [Station], saved: Set<String>, hidden: Set<Tag>) -> [Station] {
+        func genres(_ s: Station) -> [String] { s.tags.indices.filter { s.kinds[$0] == .genre && !Words.generic.contains(s.tags[$0]) && !hidden.contains(Tag(f: .genre, v: s.tags[$0])) }.map { s.tags[$0] } }
+        let want = Set((x.g.flatMap { Words.deezer[$0] } ?? []).filter { !hidden.contains(Tag(f: .genre, v: $0)) }), own = Set(src.map(genres) ?? [])
+        if want.isEmpty, own.isEmpty { return [] }
+        let all = Double(stations.count)
+        var n: [String: Int] = [:], out: [(s: Station, p: Double, i: Int)] = []
+        for s in stations { for t in s.tags where own.contains(t) { n[t, default: 0] += 1 } }
+        for (i, s) in stations.enumerated() where s.id != x.s && !saved.contains(s.id) && s.name.utf16.count <= 60 {
+            let g = genres(s), hit = g.contains(where: want.contains)
+            guard want.isEmpty ? g.contains(where: own.contains) : hit else { continue }
+            var p: Double = hit ? 6 : 0
+            for t in g where own.contains(t) { p += log(all / Double(n[t] ?? 1)) }
+            p /= Double(Swift.max(1, s.tags.count)).squareRoot()
+            if let src {
+                if s.country == src.country { p += 0.3 }
+                if s.langs.contains(where: src.langs.contains) { p += 0.3 }
+            }
+            out.append((s: s, p: p * (1 - 0.5 * Double(i) / all), i: i))
+        }
+        out.sort { a, b in a.p != b.p ? a.p > b.p : a.i < b.i }
+        var top: [Station] = [], rest: [Station] = [], lands = Set<String>()
+        for o in out.prefix(100) { if top.count < 3, lands.insert(o.s.country).inserted { top.append(o.s) } else { rest.append(o.s) } }
+        return top + rest
+    }
+
     /* the same stations grouped by tag instead of place: each sits under its most common genre, or tag. the scale runs through the groups biggest first */
     static func groups(_ pool: [Station], shared: Set<String>, hidden: Set<Tag>) -> [(t: String, list: [Station])] {
         func ok(_ s: Station, _ i: Int) -> Bool { !Words.generic.contains(s.tags[i]) && !shared.contains(s.tags[i]) && (hidden.isEmpty || !hidden.contains(Tag(f: s.kinds[i], v: s.tags[i]))) }

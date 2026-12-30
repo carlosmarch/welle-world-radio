@@ -1,12 +1,12 @@
 import SwiftUI
 
-/* the bottom panel: what's playing, save and play, the scale, and the handle of the deck above it. in browse it's one slim bar: the scale stays with the map */
+/* the bottom panel: what's playing, save and play, the scale, and the handle of the deck above it. in browse, and under settings on a phone, it's one slim bar: the scale stays with the map */
 @MainActor struct DeviceView: View {
     @Environment(Radio.self) private var radio
     let w: CGFloat, safe: CGFloat, screen: CGFloat
 
     var body: some View {
-        let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = radio.mode == .tags && !boot, live = radio.stage == .live, wide = slim && w >= 900 // on a wide screen browse's bar runs edge to edge
+        let phone = w <= 640, boot = radio.stage == .booting || radio.stage == .out, slim = !boot && (radio.mode == .tags || (!radio.settings.isEmpty && w < 900)), live = radio.stage == .live, wide = slim && w >= 900 // on a wide screen browse's bar runs edge to edge
         let foot: CGFloat = (phone ? 44 : 16) + safe, bottom = slim ? phone ? max(28, 8 + safe) : 16 + safe : phone && !boot && radio.scope != nil ? foot - 34 : foot // the pill sits in the foot: it already keeps the scale clear of the home gesture
         VStack(spacing: 14) {
             Playing(slim: slim, phone: phone).modifier(Rise(on: live, from: 16, late: 0.08))
@@ -23,7 +23,7 @@ import SwiftUI
         .padding(.top, slim ? 20 : 22).padding(.horizontal, wide ? 24 : max(w * 0.04, 16)).padding(.bottom, bottom)
         .frame(maxWidth: .infinity)
         .background(Tok.bg)
-        .background(alignment: .top) { DeckView(w: w, wide: wide).offset(y: -radio.deckH).opacity(live && radio.deckH > 0 ? 1 : 0) }
+        .background(alignment: .top) { DeckView(w: w, wide: wide, slim: slim).offset(y: -radio.deckH).opacity(live && radio.deckH > 0 ? 1 : 0) }
         .overlay(alignment: .top) { Grip().offset(y: -radio.deckH).opacity(live ? 1 : 0).animation(.easeOut(duration: 0.7).delay(0.16), value: live) }
         .overlay(alignment: .top) { ToastView().offset(y: -(radio.deckL > 0 ? radio.deckH : 0) - 52) }
     }
@@ -92,12 +92,12 @@ import SwiftUI
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
-        .tapHold({ if slim { if radio.settings.isEmpty { radio.tones.click() } else { radio.closeSettings() }; radio.setMode(.map) } else { radio.togglePause() } }, hold: { radio.openMenu() })
+        .tapHold({ if radio.mode == .tags { if radio.settings.isEmpty { radio.tones.click() } else { radio.closeSettings() }; radio.setMode(.map) } else { radio.togglePause() } }, hold: { radio.openMenu() })
         .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
             let y = g.translation.height
             if abs(y) > 36, abs(y) > abs(g.translation.width) { radio.setLevel(radio.deckL + (y < 0 ? 1 : -1)) }
         })
-        .accessibilityHint(slim ? "Shows it on the map" : "Pauses or resumes")
+        .accessibilityHint(radio.mode == .tags ? "Shows it on the map" : "Pauses or resumes")
     }
 }
 

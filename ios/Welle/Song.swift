@@ -63,7 +63,7 @@ enum Songs {
     }
 
     /* what the worker says about a station: a song, nothing right now, missed this time, or never */
-    struct Answer: Decodable { let t: String?, a: String?, miss: String?, no: Bool? }
+    struct Answer: Decodable { let t: String?, a: String?, g: Int?, miss: String?, no: Bool? }
     static let api = "https://welle-now.carlosmarchinfo.workers.dev/v1/"
     static func ask(_ id: String) async -> Answer? {
         guard let u = URL(string: api + id) else { return nil }
@@ -74,4 +74,22 @@ enum Songs {
     }
     static func isID(_ s: String) -> Bool { s.count == 36 && s.allSatisfy { $0 == "-" || ("0"..."9").contains($0) || ("a"..."f").contains($0) } }
     static func isArt(_ s: String) -> Bool { s.count == 32 && s.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) } }
+}
+
+/* welle's own count of plays (plays/ in the repo): 20 s on a station is one, at most one a day for each station here. it's told the station and nothing else, and what was counted today is remembered only on this phone */
+enum Plays {
+    struct Counted: Codable { let d: String, s: [String] }
+    static let api = "https://welle-plays.carlosmarchinfo.workers.dev/v1/"
+    static func day(_ t: Date = Date()) -> String { String(ISO8601DateFormatter().string(from: t).prefix(10)) } // utc, as the counter's days
+    static func had(_ d: String) -> [String] { let c = Store.get("counted", nil as Counted?); return c?.d == d ? c!.s : [] }
+    static func isID(_ s: String) -> Bool { Songs.isID(s) && UUID(uuidString: s) != nil }
+    static func count(_ id: String) async {
+        let d = day()
+        guard isID(id), !had(d).contains(id), let u = URL(string: api + id) else { return }
+        var r = URLRequest(url: u, timeoutInterval: 12)
+        r.httpMethod = "POST"
+        r.setValue("app://radio.welle.app", forHTTPHeaderField: "Origin")
+        guard let (_, resp) = try? await URLSession.shared.data(for: r), let c = (resp as? HTTPURLResponse)?.statusCode, (200..<300).contains(c) else { return }
+        await MainActor.run { Store.set("counted", Counted(d: d, s: had(d) + [id])) }
+    }
 }
