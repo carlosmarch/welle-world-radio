@@ -48,7 +48,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). Keep it as small and as blind as it is |
 | `now/worker.js`, `now/wrangler.toml` | The song service (§4 *The song*) |
 | `plays/worker.js`, `plays/wrangler.toml` | The play counter (§4 *Plays*). The three workers are the only code outside `index.html` |
-| `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
+| `media/` | README images: the brand sheet, the rebuilt feature shots, screenshots from the case study and the technical diagram (`how-it-works-light.webp` and `-dark.webp`; redo both when a service or a data flow changes) |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
 | `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.13.1. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |

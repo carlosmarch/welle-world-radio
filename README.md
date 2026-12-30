@@ -99,6 +99,15 @@ Keyboard: `←` `→` tune · `space` pause · `L` lock the station · `Enter` t
 
 **Settings** (the cog) opens with who Welle is (*VEL-uh*, German for *wave*), then **Appearance** (Auto, Light or Dark; it follows your device by default), **Hidden** stations and tags (each opens its own screen with Show and Show all), **For you** (start the suggestions over), **Share** (this station, or Welle itself), **Sync** (keep your devices in sync, or send a one-time copy by QR code or link), **Help** (What's new, Take the tour, and Keyboard shortcuts on desktop, where each key on screen does what it says and presses down as you type it) and **About**: the [design system](system.html), the code on GitHub and the station data from Radio Browser.
 
+## Under the hood
+
+The whole app is one static page that runs in the browser, and sound comes straight from each station. Three small workers, in grey, do only what a browser can't: keep devices in sync, count plays and read song titles.
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="media/how-it-works-dark.webp">
+<img src="media/how-it-works-light.webp" alt="Diagram of how Welle works. Netlify, Radio Browser, the station streams and Deezer feed the app in the browser: interface, station list, player, song line, live sync, storage and play counter. The app talks to the workers welle-sync, welle-plays and welle-now, and to Google Analytics. Other browsers and the iOS app use the same three workers.">
+</picture>
+
 ## Data
 
 Stations come from the free, open [Radio Browser](https://www.radio-browser.info/) directory (the ~8,000 most played stations with a location, plus up to 6,000 popular ones without). Stations without coordinates are placed near other stations in their state or country, their menu says *approximate place*, and Nearby and Near you leave them out. They load in the background, so they appear from your second visit. Christian stations are left out; one you had already added to My stations stays there. When a station has no tags, Welle reads them from its name where the name says what it plays (*Naxi Dance Radio*, *Baladas del Recuerdo*), so the filters and Tags find it too. Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
@@ -133,7 +142,7 @@ It's a single static page with no build step.
 | `sync/worker.js`, `sync/wrangler.toml` | The optional sync service: a Cloudflare Worker that keeps one encrypted blob per sync group |
 | `now/worker.js`, `now/wrangler.toml` | The optional song service: a Cloudflare Worker that reads the title inside a station's stream |
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
-| `media/` | Images for this README: the brand sheet, rebuilt feature shots and screenshots |
+| `media/` | Images for this README: the brand sheet, the diagram, rebuilt feature shots and screenshots |
 | `demo/` | The page that builds the feature shots (`demo.html`, `stage.css`) and what it lifts from the app (`lift.json`, `lifted/`); `welle-demo.html` is a self-contained copy |
 | `ios/` | A native iPhone version in SwiftUI, in progress. See `ios/README.md` to run it. |
 
