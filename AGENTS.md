@@ -196,20 +196,20 @@ On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`):
 
 | Kind | Drawn as | Where |
 | --- | --- | --- |
-| Genre | The pattern of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in pace and direction. The first line that fits wins. A name no line knows gets a pattern by its hash | `GFAM`, `famOf()`, `FIELD` |
-| Mood | One to three waves: calm is slow, a party is fast and runs alone | `MSPEED`, `FIELD.wave` |
-| Decade | Its two numerals; *Oldies* is a record | `glyphGrid()`, `FIELD.disc` |
-| Topic | A pattern in the shape of the thing, never a picture of it: news runs from headline to small print, talk is two voices taking turns, sports the lanes of a track | `TFIELD`, `FIELD` |
+| Genre | The shapes of its family, found by the words in its name, so *Classic Rock* and *Hard Rock* both lean like rock and only differ in width, direction and tone. The first line that fits wins. A name no line knows gets a family by its hash | `GFAM`, `famOf()`, `ART` |
+| Mood | A wave: calm is slow, two in step; a party is fast and runs alone | `MSPEED`, `ART.wave` |
+| Decade | Its two numerals; *Oldies* is a record | `glyphGrid()`, `ART.disc` |
+| Topic | Shapes that suggest the thing, never a picture of it: news is a headline, a picture and small print, talk two voices taking turns, sports the lanes of a track | `TFIELD`, `ART` |
 | Language | A letter of its own, found by word too, so *Español - Latinoamerica* gets its ñ | `GLYPH`, `GWORD`, `glyphOf()` |
 | Country, region | Its map with its stations lit | `placeGrid()` |
 | Station | The land around it, with one big orange dot | `spotGrid()` |
 | My stations | A map with your stations lit, on ink | `placeGrid()` |
-| A genre and one other tag but a topic | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
+| A genre and one other tag but a topic | One picture: the other tag, with the genre's shapes in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
 | Any other mix | Up to four covers in a square | `paintCover()` |
 
 The rows in Browse carry them too: a station its own, in My stations, Stations and search (`crow()`, `srow()`), a saved filter its mix (`selRow()`). Unchecked in My stations, a cover fades by half. The deck’s list has them too (`dlRow()`, `dlFill()`), each made only when its row comes near (`dlIO`), because a tuned filter can list thousands. The rows are put in place for the height the list opens to, before the deck moves, so they rise with it.
 
-They're graphite only, but for the orange dot that marks a station's place. On top sits one disc (`.cst`, `CST`), in the corner of a cover and in the middle of a small one. On the tuned one it's orange with four bars of the scale (`.eq`), which move while it plays (`.live` on `#hbody`) and stand still while paused. Under a mouse pointer the others show play, a tuned tag × (a tap lets go of it) and the station playing pause; one just tapped keeps its bars until the pointer leaves (`lit()`, `.jn`). The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. No bars of different heights either: they belong to the scale and to the sign on the tuned cover. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
+They're graphite only, but for the orange dot that marks a station's place. On top sits one disc (`.cst`, `CST`), in the corner of a cover and in the middle of a small one. On the tuned one it's orange with four bars of the scale (`.eq`), which move while it plays (`.live` on `#hbody`) and stand still while paused. Under a mouse pointer the others show play, a tuned tag × (a tap lets go of it) and the station playing pause; one just tapped keeps its bars until the pointer leaves (`lit()`, `.jn`). The grille has 19 dots a side for shapes and 21–23 for figures (13 and 15 on small covers). `ART` holds the shapes, a few big ones laid over each other like paper cut for a poster: each piece is a distance and a tone (1 the main one, 2 grey, `--half`; 0 a hole), from the bottom up, and `patOf()` turns them into dots that are full, a size smaller or not there. Two pieces of one tone keep a dot apart where they overlap. Give a family a few numbers of its own (`h()`), so its genres differ, and keep pieces and gaps about two dots wide or more, or they turn to noise. `TURN` says which may also be flipped top to bottom. Suggest, don't illustrate: no icons, faces or objects (the *i* of *Information* is the one letter). No bars of different heights either: they belong to the scale and to the sign on the tuned cover. A new genre word goes in `GFAM`, a new topic in `TFIELD`. After a change, look at every family large and small, in both themes. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 
 ### Share
 
@@ -293,6 +293,7 @@ All tokens are CSS custom properties on `:root` and use `light-dark()`. The them
 | `--mute` | `#7c7a74` | `#8d8b85` | Secondary text, captions, inactive icons |
 | `--land` | `#cfcdc7` | `#3d3d3b` | Grille dots, idle LED, inactive tour dots |
 | `--dot` | `#262624` | `#d8d6d0` | Station dots, the dots of tag covers |
+| `--half` | `#a3a19a` | `#72716c` | The grey tone of tag covers (on ink it's `--mute`) |
 | `--sunk` | `#f2f1ed` | `#242424` | Recessed surfaces: inputs, secondary buttons, segmented controls |
 | `--line` | `#cfccc4` | `#2e2e2c` | Hairline dividers |
 | `--key` / `--keyhi` | `#2a2a28` / `#4a4a47` | `#3a3a38` / `#565653` | Physical "key" buttons (radial gradient) |

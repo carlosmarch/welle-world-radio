@@ -49,7 +49,7 @@ Saving, listening, picking from a search, staying on a mix and onboarding all gi
 
 ## Covers
 
-Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`): genres and topics are patterns, moods waves, decades numerals, languages letters, places maps. A station is the land around it with one orange dot. Only covers near the screen hold a picture (`coverIO`).
+Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`): genres and topics are a few big shapes in two tones (`ART`), moods waves, decades numerals, languages letters, places maps. A station is the land around it with one orange dot. Only covers near the screen hold a picture (`coverIO`).
 
 ## When it's drawn again
 
