@@ -2,7 +2,7 @@
 
 What each part of the Browse page shows, where it comes from and what a tap does. The rules and the reasons behind them are in [`AGENTS.md`](../AGENTS.md) §4 (*Browse*, *Taste*, *Rarely heard*, *Because you heard*); this is the walk through the page. If the two disagree, the code wins, then `AGENTS.md`.
 
-Written from the code at 0bab9d5 and a look at the running page, December 2026. Function names are in `index.html`: search for them.
+Written from the code and a look at the running page at 2.8.1, December 2026. Function names are in `index.html`: search for them.
 
 Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`.
 
@@ -29,7 +29,7 @@ Drawn by `renderHome()`, in this order.
 | 5 | **Popular stations** | The 14 most played | At least 2 | `stCard()` |
 | 6 | **Trending** | The 14 that gained most plays on the day before, with that day's count struck out | At least 2 are rising | `riseBand()`, `trendPool()` |
 | 7 | **Rarely heard** | One little-played station at a time, from 300 random ones, asked for when the card comes near. *Another* moves on | Radio Browser answers; not with sample stations | `rareCard()`, `fetchRare()` |
-| 8 | **[Country] on the air** | Up to 12 genres in the tuned station's country. A tap tunes genre and country together | A station is tuned and at least 2 genres are there | `renderHome()` |
+| 8 | **[Country] on the air** | Up to 12 genres in the tuned station's country. A tap tunes genre and country together | A station is tuned and at least 2 genres are there. Follows the needle to another country | `fillLand()`, `landNow()` |
 | 9 | **Shelves of tags** | Moods, Genres, Decades, Countries, Regions, Languages, Topics, 14 covers each. Kinds picked from in onboarding come first. In each: what's picked, up to 4 you like, then the biggest | Regions needs a country | `fillSec()`, `shelfOf()` |
 
 ## What a tap does
@@ -53,12 +53,9 @@ Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`
 
 ## When it's drawn again
 
-The page is drawn when you come to Browse, change chip or leave a search, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Otherwise a tap only updates the tag shelves, the counts and the lit covers (`homeNow()`).
+The page is drawn when you come to Browse, change chip or leave a search, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Otherwise a tap only updates the tag shelves, the counts and the lit covers, and *[Country] on the air* when the country changes (`homeNow()`).
 
 ## Worth a look
 
-Seen while writing this; none of it has been changed.
-
-1. **Some blocks lag behind the needle.** *[Country] on the air* and *More like …* are worked out only when the page is drawn. Tuning from a French station to an American one left *France on the air* in place until a trip to the map and back. It may be the price of nothing moving under the finger.
-2. **Country names differ.** Tags say *United States* (`landName()`), station cards *The United States Of America* (`sub()`), which fills most of the line.
-3. **The tags start far down.** Up to eight blocks come before the first shelf of tags, though the chips are a shortcut.
+1. ***More like …* holds still.** It's worked out only when the page is drawn, so it doesn't follow the needle until you come back to Browse. That keeps the page from moving under the finger.
+2. **The tags start far down.** Up to eight blocks come before the first shelf of tags, though the chips are a shortcut.
