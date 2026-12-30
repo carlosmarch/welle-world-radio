@@ -59,7 +59,7 @@ import SwiftUI
                 Image(uiImage: art).resizable().scaledToFill().frame(width: 44 * sp, height: 44 * sp).clipShape(RoundedRectangle(cornerRadius: 10))
                     .opacity(sp).padding(.trailing, 12 * sp)
                     .tapHold({ radio.artMenu() }, hold: { radio.artMenu() })
-                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5)
+                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5).modifier(DeckSlide())
                     .modifier(Held(on: held, late: 0.05, small: false))
             }
             Name(slim: slim, phone: phone).modifier(Held(on: held, late: 0.05, small: false))
@@ -76,7 +76,7 @@ import SwiftUI
     }
 }
 
-/* the station's name and what's on. a tap pauses (in browse it leads back to the map), a long press opens its menu, a swipe moves the deck */
+/* the station's name and what's on. a tap pauses, a long press opens its menu, a swipe moves the deck */
 @MainActor struct Name: View {
     @Environment(Radio.self) private var radio
     let slim: Bool, phone: Bool
@@ -92,12 +92,12 @@ import SwiftUI
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
-        .tapHold({ if radio.mode == .tags { if radio.settings.isEmpty { radio.tones.click() } else { radio.closeSettings() }; radio.setMode(.map) } else { radio.togglePause() } }, hold: { radio.openMenu() })
+        .tapHold({ radio.togglePause() }, hold: { radio.openMenu() })
         .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
             let y = g.translation.height
             if abs(y) > 36, abs(y) > abs(g.translation.width) { radio.setLevel(radio.deckL + (y < 0 ? 1 : -1)) }
         })
-        .accessibilityHint(radio.mode == .tags ? "Shows it on the map" : "Pauses or resumes")
+        .accessibilityHint("Pauses or resumes")
     }
 }
 

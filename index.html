@@ -131,6 +131,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @media(prefers-reduced-motion:reduce){.dart{transform:none}.device.anim .dart{transition:opacity .2s}.device.anim .sart{transition:opacity .2s}}
 @keyframes artIn{from{opacity:0;transform:scale(.94)}}
 @media(prefers-reduced-motion:reduce){.dart img{animation:none}.dart button{transition:none}.dart button:active{transform:none}}
+.sart,.dart,.dbtns{touch-action:none} /* they slide the deck */
 .dbtns{position:relative;flex:none;width:100%;max-width:960px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:center;gap:22px}
 .pbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--sunk);color:var(--ink)}
 .pbtn:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -1087,7 +1088,7 @@ ro.addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTi
 for(const ev of ['pointerup','pointerleave','pointercancel'])ro.addEventListener(ev,()=>clearTimeout(lpT));
 ro.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
-ro.onclick=()=>{if(lpFired){lpFired=false;return}if(mode==='tags'){if(sheetOpen)closeSheet('player');else sfx.click();setMode('map')}else togglePause()}; // in Browse the bar leads back to the radio
+ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
 let flyTok=0,fly=null; // fly: where a flight is headed, so a resize mid-flight (the sheet closing) can start it again rather than cut it short
 function flyTo(s,k,rebuild,again){
   if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
@@ -1253,7 +1254,7 @@ function syncDeck(){paintPlace();homeNow();markDeckList();songsNow();const playi
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
 function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
   const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;box.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
-  const i=artImg(a,800,()=>{if(artA===a)none()});i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
+  const i=artImg(a,800,()=>{if(artA===a)none()});i.draggable=false;i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
 function artHold(b){b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu)}
 function artName(){for(const b of [$('dart').firstChild,$('sart')])if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
 /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
@@ -1289,6 +1290,19 @@ function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.m
       const dx=t.clientX-w.x,dy=t.clientY-w.y;if(Math.hypot(dx,dy)<8)return;if(dy<Math.abs(dx)*1.3){if(dy<0)w.y=t.clientY;else w=null;return}w.on=deckDrag=true;w.y+=8}
     if(e.cancelable)e.preventDefault();else dlist.scrollTop=0;w.d=Math.max(0,t.clientY-w.y);
     if(deckL>1)placeDeck(deckStops().pop()-w.d,false)},{passive:false})}
+/* the cover, big or small, and the controls slide the deck as the handle does, a stop at a time. a tap still does what's under it */
+{let g=null,ate=false;const at=(d,l)=>l+(d>0?-1:1);
+  device.addEventListener('pointerdown',e=>{ate=false;if(g||col||!e.isPrimary||e.button||!e.target.closest('.sart,.deck')||e.target.closest('.dlist'))return;
+    g={id:e.pointerId,x:e.clientX,y:e.clientY,h:deckH,l:deckL,p:[[performance.now(),e.clientY]],on:false,b:e.target.closest('button')}});
+  device.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const n=performance.now(),dx=e.clientX-g.x,dy=e.clientY-g.y;g.p.push([n,e.clientY]);while(g.p.length>2&&n-g.p[1][0]>80)g.p.shift();
+    if(!g.on){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dy)<Math.abs(dx)*1.3||g.b&&g.b._held){g=null;return}g.on=deckDrag=true;g.y+=dy>0?8:-8;device.setPointerCapture(g.id)}
+    placeDeck(Math.min(deckStops().pop(),g.h-(e.clientY-g.y)),false)});
+  const up=e=>{const w=g;if(!w||e.pointerId!==w.id)return;g=null;if(!w.on)return;deckDrag=false;ate=true;setTimeout(()=>ate=false,50);
+    const S=deckStops(),d=e.clientY-w.y,s=d>0?1:-1,n=at(d,w.l),z=Math.abs(d),v=s*(w.p[w.p.length-1][1]-w.p[0][1])/Math.max(1,performance.now()-w.p[0][0]);
+    const go=e.type==='pointerup'&&n>=0&&n<S.length&&(z>Math.min(90,Math.abs(S[n]-S[w.l])/2)&&v>-.2||z>30&&v>.4);
+    if(go)setLevel(n===1&&d>0&&deckH<S[1]/2?0:n);else placeDeck(S[Math.min(w.l,S.length-1)],true)};
+  device.addEventListener('pointerup',up);device.addEventListener('pointercancel',up);
+  device.addEventListener('click',e=>{if(ate){ate=false;e.preventDefault();e.stopPropagation()}},true)}
 function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
 addEventListener('resize',()=>placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false));
 /* the deck lists what's on the scale, in its order: all of what's tuned, or with nothing tuned the stations around the needle. a tap tunes like next/previous do, and the deck and the filter stay put */
@@ -1914,7 +1928,7 @@ function buildGroups(){
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
 function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
-  if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());ro.setAttribute('aria-label',tg?'Show it on the map, long-press for station options':'Tap to pause or resume, long-press for station options');
+  if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());
   if(c){resize();centreOn(c)} // the panel's height changed: the map keeps its centre
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
@@ -2757,7 +2771,8 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.9.0','2026-12-30','Star a song','Songs in Browse, one of them starred in orange, and a switch between All and Starred',['Tap the star beside a song in Songs to keep it, and see the ones you’ve starred under Starred','Starred songs stay however many you hear after them, and follow you with Keep devices in sync'],['Clearing Songs keeps the starred ones']],
+  ['2.10.0','2026-12-30','Star a song','Songs in Browse, one of them starred in orange, and a switch between All and Starred',['Tap the star beside a song in Songs to keep it, and see the ones you’ve starred under Starred','Starred songs stay however many you hear after them, and follow you with Keep devices in sync'],['Clearing Songs keeps the starred ones']],
+  ['2.9.0','2026-12-30','Slide the player by its cover',0,['Slide the song’s cover or the controls down to close the player, or up for the list'],['In Browse, tapping the station’s name pauses and plays, as on the map; the Map button leads back']],
   ['2.8.10','2026-12-30','The list opens in one movement',0,[],[],['The player’s list rises with the panel, its stations already in place']],
   ['2.8.9','2026-12-30','Covers in the player’s list','The player’s list open on a phone, each station with a cover that marks where it is in orange',[],['In the player’s list every station has its cover, with the orange bars on the one playing','At the top of the player’s list, keep pulling down to go back to the controls']],
   ['2.8.8','2026-12-30','A cleaner sheet',0,[],['No line along the top of the search results as they slide away']],
