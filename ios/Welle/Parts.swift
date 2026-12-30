@@ -221,6 +221,22 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+/* a star is only for songs: an outline that fills with orange */
+@MainActor struct StarMark: View {
+    let on: Bool
+    var tint = Tok.mute
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var pop = false
+    var body: some View {
+        Icon(name: on ? "starred" : "star").foregroundStyle(on ? Tok.or : tint)
+            .scaleEffect(pop ? 1.2 : 1).animation(.timingCurve(0.2, 0.8, 0.2, 1.4, duration: 0.18), value: pop)
+            .onChange(of: on) { _, now in
+                guard now, !still else { return }
+                pop = true
+                Task { @MainActor in try? await Task.sleep(for: .milliseconds(150)); pop = false }
+            }
+    }
+}
 extension View {
     func rowBox() -> some View { padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading) }
 }

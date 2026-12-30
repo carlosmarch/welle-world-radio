@@ -8,7 +8,7 @@ struct Toast: Identifiable { let id = UUID(); let text: String; var undo: (() ->
 /* the bottom menu, for stations, tags, filters, songs and covers */
 struct MenuCard: Identifiable { let id = UUID(); let title: String, sub: String; var items: [MenuItem]; var rename: Station? }
 struct MenuItem: Identifiable {
-    enum Mark { case none, icon(String), save(Bool) }
+    enum Mark { case none, icon(String), save(Bool), star(Bool) }
     let id = UUID(); let label: String
     var mark: Mark = .none, warn = false, url: URL?, keep = false // keep: the menu stays up (rename)
     let act: () -> Void
@@ -207,6 +207,8 @@ extension Radio {
         let here = tuned?.id == x.s && on && !paused, name = names[x.s] ?? x.n
         var it = songLinks(x.line)
         if !here, !hidden.contains(where: { $0.id == x.s }) { it.append(MenuItem(label: "Tune \(name)", mark: .icon("tune")) { self.tuneSong(x) }) }
+        let starred = songAt(x)?.f == 1
+        it.append(MenuItem(label: starred ? "Remove star" : "Star song", mark: .star(starred)) { self.star(x) })
         it.append(MenuItem(label: "Copy song", mark: .icon("copy")) { UIPasteboard.general.string = x.line; self.tell("Song copied") })
         if songs.contains(x) {
             it.append(MenuItem(label: "Remove from Songs", mark: .icon("minus"), warn: true) {
@@ -216,15 +218,32 @@ extension Radio {
         }
         open(MenuCard(title: x.b, sub: [x.a, name, x.t.formatted(date: .omitted, time: .shortened)].joined(separator: " · "), items: it))
     }
+    /* a star is on the song you heard then, not on every time it played. the one playing isn't kept until 20 s in: a star keeps it at once */
+    private func songAt(_ x: Song) -> Song? { songs.first { $0.key == x.key } }
+    func star(_ x: Song) {
+        let was = songAt(x), on = was?.f != 1
+        var y = was ?? x
+        if was == nil { y.t = Date(timeIntervalSince1970: y.ms / 1000) } // whole milliseconds, as sync keeps them
+        y.f = on ? 1 : nil
+        if was == nil { songLast[y.s] = y }
+        if on { tones.save() } else { tones.unsave() }
+        thud.impactOccurred()
+        setSongs(songs.filter { $0.key != y.key } + [y])
+        guard !on, browse.tab == .songs, browse.starOnly, !browse.searching else { return }
+        tell("Star removed") { [weak self] in guard let r = self, r.songAt(y)?.f != 1 else { return }; r.star(y) } // among the starred its row goes, so it needs a way back
+    }
     func songsMenu() {
-        let shared = sync.me != nil
-        open(MenuCard(title: "Songs", sub: count(songs.count, "song") + (shared ? " · the same on all your devices" : " · only on this device"), items: [
-            MenuItem(label: "Copy all songs", mark: .icon("copy")) { UIPasteboard.general.string = self.songs.map(\.line).joined(separator: "\n"); self.tell(count(self.songs.count, "song") + " copied") },
-            MenuItem(label: shared ? "Clear songs on all your devices" : "Clear songs", mark: .icon("minus"), warn: true) {
-                let was = self.songs
-                self.tones.unsave(); self.setSongs([])
-                self.tell(count(was.count, "song") + " cleared") { [weak self] in guard let r = self else { return }; r.setSongs(r.songs + was) }
-            }]))
+        let shared = sync.me != nil, starred = songs.filter { $0.f == 1 }
+        let some = !starred.isEmpty && starred.count < songs.count // then clearing leaves them
+        let copy = { (l: [Song]) in UIPasteboard.general.string = l.map(\.line).joined(separator: "\n"); self.tell(count(l.count, "song") + " copied") }
+        var it = [MenuItem(label: "Copy all songs", mark: .icon("copy")) { copy(self.songs) }]
+        if some { it.append(MenuItem(label: "Copy starred songs", mark: .star(false)) { copy(starred) }) }
+        it.append(MenuItem(label: (some ? "Clear all but starred" : "Clear songs") + (shared ? " on all your devices" : ""), mark: .icon("minus"), warn: true) {
+            let gone = some ? self.songs.filter { $0.f != 1 } : self.songs
+            self.tones.unsave(); self.setSongs(some ? self.songs.filter { $0.f == 1 } : [])
+            self.tell(count(gone.count, "song") + " cleared") { [weak self] in guard let r = self else { return }; r.setSongs(r.songs + gone) }
+        })
+        open(MenuCard(title: "Songs", sub: count(songs.count, "song") + (shared ? " · the same on all your devices" : " · only on this device"), items: it))
     }
     func openSongs() { settings = []; setMode(.tags); browse.leaveSearch(); browse.go(.songs) }
     private func tuneSong(_ x: Song) {
@@ -329,7 +348,7 @@ extension Radio {
         songLast[s.id] = x
         setSongs([x] + songs)
     }
-    func setSongs(_ l: [Song]) { songs = Songs.tidy(l); Store.set("songs", songs); browse.heardGone() }
+    func setSongs(_ l: [Song]) { songs = Songs.tidy(l); if songs.isEmpty, browse.starOnly { browse.starOnly = false }; Store.set("songs", songs); browse.heardGone() }
 
     /* its cover. kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song. the last one stays until the next has loaded */
     func syncArt() {

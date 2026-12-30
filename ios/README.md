@@ -1,6 +1,6 @@
 # Welle for iOS
 
-A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.11.0**, but for starring songs. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It builds with Xcode 15.2 and runs on a phone, but changes are still made without either, so expect a small fix now and then.
+A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.11.0**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It builds with Xcode 15.2 and runs on a phone, but changes are still made without either, so expect a small fix now and then.
 
 ## Open and run
 
@@ -26,7 +26,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Counting plays:** 20 seconds on a station counts as one play, at most once a day for each station on this phone. The counter is told the station and nothing else.
 - **Settings:** appearance, hidden stations and tags, sync, share, What's new with every release, the tour, and About. On a phone the player is one slim bar while it's open. Something new is announced once, on a card.
 - **First run:** the scale searching for a signal, onboarding, then the tour. Later visits start from the globe and land where you left off.
-- **Songs heard**, with links to find them on Spotify or Deezer.
+- **Songs heard**, with links to find them on Spotify or Deezer, and a star to keep the ones you like.
 - **Visit website** in the station menu, when Radio Browser lists one. The radio plays on behind the browser.
 - Playback in the background, with the station and the song on the lock screen and in Control Center, under the song's cover or, without one, a map of where the station is. Next and previous move along the scale.
 - Plain `http` streams play too (the web app on HTTPS can only use `https` ones), so more stations work.
@@ -39,7 +39,6 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
 - **Joining a sync group** happens inside the app, with its own scanner or a pasted link, both always in Settings → Sync. One that already syncs moves to the group it scans and leaves the old one. The phone's Camera app opens the pairing link in Safari, which pairs the web app there instead; opening links in the app needs a paid developer account. The device list calls the app *Welle app*.
 - **Synced stations that only play over `http`** play here but not in the web app, which lists them in My stations all the same.
-- **Starring songs** (web 2.10.0) still needs doing here: no star in Songs, no *Starred* list, and *Clear songs* clears the starred ones too. The app does carry stars through sync and keeps starred songs past the limit of 500.
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
