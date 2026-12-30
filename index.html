@@ -485,7 +485,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .rare .fbar{position:absolute;right:0;bottom:8px;display:flex;align-items:center;gap:10px}.rnext{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--sunk);color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:transform .15s}.rnext:active{transform:scale(.96)}.rare.wait .fbar{visibility:hidden}
 .rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:rareIn .34s cubic-bezier(.2,.8,.2,1) backwards}@keyframes rareIn{from{opacity:0;transform:translateX(12px)}}
 .msg{max-width:560px;margin-top:28px;padding:8px 4px 6px;border-radius:20px;background:var(--sunk);box-sizing:border-box}.msg .row:first-child{gap:14px;padding:8px 12px 12px}.msg .row .cvr,.msg .row .cov{background:light-dark(#e9e7e1,#2c2c2c)}.msg .row:first-child .cov{width:84px;height:84px;border-radius:10px}.msg .row:first-child b{font-size:18px;line-height:23px;font-weight:600;letter-spacing:-.01em}
-.msg .row+.row::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--line)}.msg .row{position:relative;min-height:60px}
+.msg .row{min-height:60px}
 @media(hover:hover){.msg .row:hover,.rnext:hover{background:light-dark(#e9e7e1,#2c2c2c)}.msg .row:hover :is(.cvr,.cov){background:var(--sunk)}}
 .hbody :is(.tile,.hcard):focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
 @media(hover:hover){.tile:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -2686,6 +2686,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.3','2026-12-30','Because you heard, without the lines',0,[],['In Browse, no lines between the song you heard and the stations under it']],
   ['2.8.2','2026-12-30','Two by two on wide screens',0,[],['On a computer, Because you heard, More like and Rarely heard in Browse show two at a time, side by side']],
   ['2.8.1','2026-12-30','Countries by their everyday names',0,[],['United States, not The United States Of America, wherever a country shows'],['In Browse, the genres of a country follow the station you tune to the next country']],
   ['2.8.0','2026-12-30','Rarely heard, and because you heard','Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another',['Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening','Because you heard starts from a song you heard and leads to stations like it']],
