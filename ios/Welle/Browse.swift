@@ -68,7 +68,7 @@ import CoreLocation
     var isList: Bool { searching || seg != nil }
 
     /* ---------- when to draw ---------- */
-    func open() { sig = ""; refresh(); if radio.mode == .tags { opened += 1 } }
+    func open() { sig = ""; refresh(); if radio.mode == .tags { scroll.top(); opened += 1 } } // always from the top
     func stale() { sig = ""; refresh() }
     /* drawn again only when the tags themselves change, never for the few stations a tuned filter fetches */
     func refresh() {

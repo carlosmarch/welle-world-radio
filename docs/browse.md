@@ -4,7 +4,7 @@ What each part of the Browse page shows, where it comes from and what a tap does
 
 Written from the code and a look at the running page at 2.8.2, December 2026. Function names are in `index.html`: search for them.
 
-Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`.
+Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`. It always opens at the top; Welle starts here when you left it here.
 
 ## Around the page
 
