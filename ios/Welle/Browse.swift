@@ -36,6 +36,7 @@ import CoreLocation
     var secs: [Facet: Section] = [:]
     var found = Found()
     var searching = false
+    var picked = false             // something plays from this search: Cancel reads Done, as there's nothing left to cancel but the music
     var query = ""
     var typed = false              // since the box was tapped: until then every recent search shows
     var geo: Place = .ask
@@ -200,6 +201,7 @@ import CoreLocation
             o[.region] = c.isEmpty ? [] : o[.region].filter(ok.contains)
         }
         if !lit, !r.stations.contains(where: { o.fits($0) }) { o = Pick(t.f, t.v) }
+        if !lit { picked = true }
         r.tones.click(); r.touchedAt = Date()
         tapped = shelf
         if o.isEmpty { r.setScope(nil) } else { r.setScope(.pick, key: o.key, label: o.label, pick: o) }
@@ -357,10 +359,10 @@ import CoreLocation
             return false
         } }
     }
-    func enterSearch() { typed = false; guard !searching else { return }; searching = true; found = Found(); scroll.top() }
+    func enterSearch() { typed = false; guard !searching else { return }; searching = true; picked = false; found = Found(); scroll.top() }
     func leaveSearch() { guard searching else { return }; searching = false; query = ""; farTask?.cancel(); radio.hideKeyboard(); sig = ""; scroll.top(); refresh() }
     func typing() {
-        if !query.isEmpty { typed = true; if !searching { searching = true } }
+        if !query.isEmpty { typed = true; if !searching { searching = true; picked = false } }
         findTask?.cancel()
         findTask = Task { try? await Task.sleep(for: .milliseconds(80)); if !Task.isCancelled { find(); scroll.top() } }
     }

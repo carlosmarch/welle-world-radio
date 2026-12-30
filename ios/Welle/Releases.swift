@@ -7,6 +7,10 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.8.5", date: "2026-12-30", title: "Done, once something plays",
+                better: ["In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing"]),
+        Release(version: "2.8.4", date: "2026-12-30", title: "More room to search",
+                better: ["In Browse, the search box moves to the top of the screen while you search, and Cancel puts it back", "Scrolling the results puts the keyboard away"]),
         Release(version: "2.8.3", date: "2026-12-30", title: "Because you heard, without the lines",
                 better: ["In Browse, no lines between the song you heard and the stations under it"]),
         Release(version: "2.8.1", date: "2026-12-30", title: "Countries by their everyday names",

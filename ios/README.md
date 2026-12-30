@@ -1,6 +1,6 @@
 # Welle for iOS
 
-A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.3**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It hasn't been built in Xcode or run on a phone yet, so expect a round of small fixes the first time.
+A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.5**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It hasn't been built in Xcode or run on a phone yet, so expect a round of small fixes the first time.
 
 ## Open and run
 
@@ -41,7 +41,6 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - **Two by two** in Browse (web 2.8.2) is for wide windows; the app shows one song, one genre and one rare station at a time, on an iPad too.
-- **The search box at the top of the screen** while searching (web 2.8.4) isn't in the app yet: there it stays under the header. Scrolling already puts the keyboard away, but with nothing typed that also leaves the search.
 - The design system opens in Safari.
 - **Pick up on another device:** a station that only plays over `http` can be picked up in the app but isn't offered in the web app.
 - **The lock screen** shows the station's own cover when there's no song cover, and only the country when the region is long. The web app shows the Welle icon and the full place there.

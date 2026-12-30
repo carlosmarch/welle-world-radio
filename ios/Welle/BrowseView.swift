@@ -18,7 +18,7 @@ import SwiftUI
                     .padding(.horizontal, side).padding(.top, top).padding(.bottom, 40 + radio.deckH)
                     .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }) }
             }
-            .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+            .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
             VStack(spacing: 0) {
                 box($b.query, b).padding(.horizontal, g).padding(.top, 4)
@@ -30,7 +30,7 @@ import SwiftUI
         }
         .clipped()
         .onChange(of: typing) { _, on in
-            if on { b.enterSearch() } else { Task { try? await Task.sleep(for: .milliseconds(150)); if b.searching, !typing, b.query.trimmingCharacters(in: .whitespaces).isEmpty { b.leaveSearch() } } } // tapped away from an empty box
+            if on { b.enterSearch() } // scrolling puts the keyboard away, but the search stays until cancel or done
         }
         .onChange(of: b.searching) { _, on in if !on { typing = false } }
         .onChange(of: radio.tuned) { b.landNow() }
@@ -40,7 +40,7 @@ import SwiftUI
         HStack(spacing: 0) {
             TextField("", text: q, prompt: Text(b.tab == .mine || b.tab == .songs ? "Search \(b.tab.name.lowercased())" : "What do you want to listen to?").foregroundStyle(Tok.mute))
                 .font(.inter(16)).foregroundStyle(Tok.ink).focused($typing).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
-                .onSubmit { b.remember(); b.typing() }
+                .onSubmit { if b.term.isEmpty { b.leaveSearch() } else { b.remember(); b.typing() } }
                 .onChange(of: b.query) { b.typing() }
                 .padding(.leading, 44).padding(.trailing, b.query.isEmpty ? 12 : 48).frame(height: 48)
                 .overlay(alignment: .leading) { Icon(name: "search", size: 20, line: 2).foregroundStyle(Tok.mute).padding(.leading, 14).allowsHitTesting(false) }
@@ -55,8 +55,11 @@ import SwiftUI
                 }
                 .accessibilityLabel("Search stations and tags")
             if b.searching {
-                Button { radio.tones.click(); b.leaveSearch() } label: { Text("Cancel").font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44) }
-                    .buttonStyle(Fade()).padding(.leading, 12).transition(.move(edge: .trailing).combined(with: .opacity))
+                Button { radio.tones.click(); b.leaveSearch() } label: {
+                    Text("Cancel").hidden().overlay(alignment: .trailing) { Text(b.picked ? "Done" : "Cancel") } // one width for both, so the box holds still
+                        .font(.inter(16, .medium)).foregroundStyle(Tok.ink).fixedSize().frame(height: 44)
+                }
+                    .buttonStyle(Fade()).accessibilityLabel(b.picked ? "Done" : "Cancel").padding(.leading, 12).transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .frame(maxWidth: 640).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48).animation(.welle, value: b.searching)
