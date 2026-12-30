@@ -132,7 +132,7 @@ enum Words {
         ("turns", #"talk|podcasts?|hablada"#),
         ("stairs", #"college|campus|universi\w*"#),
         ("braid", #"balad\w*|ballads?|romantic\w*|love songs?"#),
-        ("pads", #"drum and bass|drum n bass|dnb|jungle|dubstep|breakbeat|breaks|hip hop|hiphop|rap|trap|urban\w*|grime"#),
+        ("cuts", #"drum and bass|drum n bass|dnb|jungle|dubstep|breakbeat|breaks|hip hop|hiphop|rap|trap|urban\w*|grime"#),
         ("zig", #"\w*metal|punk|hardcore|grunge|hardstyle|emo"#),
         ("notes", #"jazz\w*|swing|bossa|bossanova|big band|bebop"#),
         ("bend", #"blues"#),
