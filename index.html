@@ -173,7 +173,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
 :is(#name,.plays) .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
-#meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta{display:block;font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* too long for its place, the line slides to its end and back once (slip()), fading out in the gaps either side */
+.mclip{overflow:hidden;margin:0 -12px;padding:0 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+#meta.slip{width:max-content;overflow:visible}
 /* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other, the two buttons with a small pop */
 .inner.held .rrow>button{opacity:0;transform:translateY(12px);transition:opacity .15s,transform .15s}
 .inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:scale(.5)}
@@ -712,7 +715,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
     <button class="sart" id="sart" inert aria-haspopup="menu"></button>
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
-      <span id="meta">Drag the scale to tune</span>
+      <span class="mclip" id="mclip"><span id="meta">Drag the scale to tune</span></span>
     </button>
     <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
     <button class="qplay" id="qplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
@@ -971,6 +974,18 @@ function riseName(t){const n=$('name');clearTimeout(nameTimer);if(RM.matches||!t
   cs.forEach((c,i)=>{const e=el('span','ch',c);e.style.setProperty('--d',(i*step|0)+'ms');w.append(e)});
   n.textContent='';n.append(el('span','sr',t),w);
   nameTimer=setTimeout(()=>{if(n.contains(w))n.textContent=t},500+cs.length*step+50)}
+/* a line under the name that's cut off slides to its end and back, once for each text, after a moment to read its start */
+let slipT=0,slipA=null,slipped='',slipW=0,slipX='';
+function slipEnd(){clearTimeout(slipT);if(slipA){slipA.cancel();slipA=null}$('meta').classList.remove('slip')}
+function slipSoon(){slipEnd();if(!RM.matches&&slipX!==slipped)slipT=setTimeout(slip,1600)}
+function slip(){const m=$('meta'),b=document.body.classList;
+  if(document.hidden||b.contains('booting')||b.contains('pre')||document.querySelector('.inner.held'))return slipSoon(); // nobody can see it yet
+  const d=m.scrollWidth-m.clientWidth;if(d<2||RM.matches)return;
+  const go=Math.max(700,d*24),hold=1400,back=500,all=go+hold+back,x=`translateX(${-d}px)`;m.classList.add('slip');
+  slipA=m.animate([{transform:'none',easing:'cubic-bezier(.4,0,.4,1)'},{transform:x,offset:go/all},{transform:x,offset:(go+hold)/all,easing:'cubic-bezier(.2,.8,.2,1)'},{transform:'none'}],all);
+  slipA.onfinish=()=>{slipped=slipX;slipEnd()}}
+new MutationObserver(()=>{const t=$('meta').textContent;if(t!==slipX){slipX=t;slipSoon()}}).observe($('meta'),{childList:true,characterData:true,subtree:true}); // the same words written again change nothing
+if(window.ResizeObserver)new ResizeObserver(()=>{const w=$('mclip').clientWidth;if(w!==slipW){slipW=w;slipSoon()}}).observe($('mclip')); // the cover comes in, or the bar turns slim
 /* the save button beside the name */
 function syncSave(pop){for(const b of [$('saveBtn')]){if(!b)continue;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
   b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
@@ -2808,6 +2823,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
   ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
   ['2.12.0','2026-12-30','Swipe through Browse','*The Genres page swiped away for Moods, and back again',['On a touch screen, swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger'],[]],
   ['2.11.1','2026-12-30','A smoother start in Browse',0,[],['When you left Welle on Browse, the next visit brings the page in gently, one part after another'],['Browse always opens at the top, with the search box and the tiles in view']],

@@ -87,8 +87,8 @@ import SwiftUI
                 Led()
                 Letters(text: name, id: radio.tuned?.id ?? "", size: size, tracking: size * (slim ? -0.01 : -0.015))
             }
-            (Text(l.lead) + Text(l.strong).fontWeight(.medium).foregroundColor(Tok.ink) + Text(l.rest)).font(.inter(slim ? 13 : 14)).foregroundStyle(Tok.mute)
-                .lineLimit(1).truncationMode(.tail).frame(height: slim ? 18 : 20)
+            Slip(text: (Text(l.lead) + Text(l.strong).fontWeight(.medium).foregroundColor(Tok.ink) + Text(l.rest)).font(.inter(slim ? 13 : 14)), key: l.lead + l.strong + l.rest)
+                .foregroundStyle(Tok.mute).frame(height: slim ? 18 : 20)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
@@ -98,6 +98,61 @@ import SwiftUI
             if abs(y) > 36, abs(y) > abs(g.translation.width) { radio.setLevel(radio.deckL + (y < 0 ? 1 : -1)) }
         })
         .accessibilityHint("Pauses or resumes")
+    }
+}
+
+/* one line of text. when it's cut off it slides to its end and back, once for each text, after a moment to read its start, fading out in the gaps either side */
+@MainActor struct Slip: View {
+    let text: Text, key: String
+    @State private var room: CGFloat = 0
+    @State private var full: CGFloat = 0
+    @State private var x: CGFloat = 0
+    @State private var moving = false
+    @State private var done = ""
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let gap: CGFloat = 12
+    var body: some View {
+        text.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(moving ? 0 : 1)
+            .background { GeometryReader { g in Color.clear.onChange(of: g.size.width, initial: true) { _, w in room = w } } }
+            .background(alignment: .leading) {
+                text.lineLimit(1).fixedSize().hidden().accessibilityHidden(true)
+                    .background { GeometryReader { g in Color.clear.onChange(of: g.size.width, initial: true) { _, w in full = w } } }
+            }
+            .overlay(alignment: .leading) { if moving { whole } }
+            .task(id: "\(Int(room)) \(key)") { await slide() }
+    }
+    private var whole: some View {
+        text.lineLimit(1).fixedSize().offset(x: -x)
+            .frame(width: room, alignment: .leading).padding(.horizontal, Self.gap)
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Self.gap)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Self.gap)
+                }
+            }
+            .padding(.horizontal, -Self.gap).allowsHitTesting(false).accessibilityHidden(true)
+    }
+    private func slide() async {
+        moving = false; x = 0
+        guard !still, key != done else { return }
+        guard await rest(1.6) else { return }
+        let d = full - room
+        guard d >= 2 else { return }
+        let go = max(0.7, Double(d) * 0.024)
+        moving = true
+        guard await rest(0.05) else { return } // it has to be there before it can move
+        withAnimation(.timingCurve(0.4, 0, 0.4, 1, duration: go)) { x = d }
+        guard await rest(go + 1.4) else { return }
+        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { x = 0 }
+        guard await rest(0.5) else { return }
+        moving = false; done = key
+    }
+    /* false when the text or its room changed meanwhile */
+    private func rest(_ s: Double) async -> Bool {
+        try? await Task.sleep(for: .seconds(s))
+        return !Task.isCancelled
     }
 }
 
