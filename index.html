@@ -410,13 +410,17 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
 /* the tags view: tiles, one big card and shelves of covers. a cover is the speaker grille itself, its dots sized to draw the tag (paintCover) */
-.thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden}
+.thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden;transition:top .3s cubic-bezier(.2,.8,.2,1)}
 /* the search box scrolls away with the page, the chips stay */
 .htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
 .htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 .htop .qbox{width:auto;margin:4px var(--hg) 0}
 .hchips{display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .thome.searching{--top:64px}.thome.searching .hchips{display:none}.thome.searching .htop{padding-bottom:4px} /* room for the focus ring */
+/* while searching, the box takes the header's place at the top of the screen; Cancel gives it back */
+.thome.searching{top:6px}.thome.searching .htop{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.window.tagmode :is(.brand,.ctl){transition:opacity .2s,visibility .2s}.window.tagmode:has(.searching) :is(.brand,.ctl){opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:reduce){.thome,.thome.searching .htop{transition:none}}
 .hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
 .hchips .pill{position:relative;background:var(--bg)}.hchips .pill::after{content:"";position:absolute;inset:-5px 0}
 .hchips .pill[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
@@ -1257,7 +1261,7 @@ artHold($('sart'));
 function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
 function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc)dlNear=null;else if(!scope&&!dlNear)markDeckList(true)}
 /* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
-function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
+function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.searching #bq')||document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
 function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.min(S.length-1,l));const open=l>0;
   if(!quiet&&l!==deckL){sfx.click();track(!open?'deck_close':!deckL?'deck_open':'deck_resize',{size:open?l>1?'list':'controls':'closed'})}
   deckL=l;deckOpen=open;$('listBtn').setAttribute('aria-expanded',l>1?'true':'false');placeDeck(S[l],true);store.set('deckSeen',true);deck.setAttribute('aria-hidden',open?'false':'true');deck.inert=!open;if(open)setTimeout(()=>markDeckList(true),320); // once the list has its height
@@ -1796,13 +1800,18 @@ function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCent
 function renderResults(){if(browsing()){if(inList())drawList();else renderHome();return}if(!sheetOpen)return;const st=results.scrollTop,v=view();results.textContent='';renderHead();
   ({settings:vSettings,hidden:vHidden,htags:vHiddenTags,keys:vKeys,sync:vSync,copy:vCopy})[v.v]();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole page to the search; Cancel, Esc or leaving it empty gives it back */
+let stowed=false; // the keyboard was put away by scrolling: the search stays, even with an empty box
 function enterSearch(){if(searching||!browsing())return;searching=true;$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
-function exitSearch(how){if(!searching)return;searching=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how});
+function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how});
   q.value='';if(document.activeElement===q)q.blur();if(browsing())renderResults()}
 q.addEventListener('focus',enterSearch); // after the focus lands, so the box never moves out from under the finger
 q.addEventListener('pointerdown',()=>{if(document.activeElement===q)enterSearch()}); // already focused: the tap still enters
 q.addEventListener('input',()=>{if(q.value.trim())enterSearch()});
-q.addEventListener('blur',()=>setTimeout(()=>{if(searching&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
+q.addEventListener('blur',()=>setTimeout(()=>{if(searching&&!stowed&&document.activeElement!==q&&!q.value.trim())exitSearch()},150)); // tapped away from an empty box
+q.addEventListener('focus',()=>{stowed=false});
+/* dragging the results puts the keyboard away; a mouse wheel doesn't, so typing carries on */
+let stowY=0;$('hbody').addEventListener('touchstart',e=>{stowY=e.touches[0].clientY},{passive:true});
+$('hbody').addEventListener('touchmove',e=>{if(searching&&document.activeElement===q&&Math.abs(e.touches[0].clientY-stowY)>8){stowed=true;q.blur()}},{passive:true});
 q.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
 $('bc').addEventListener('pointerdown',e=>e.preventDefault());
 $('bc').onclick=()=>{sfx.click();exitSearch('button')};
@@ -1818,7 +1827,7 @@ function recentSection(term){if(!recent.length||view().v!=='home'||!searching&&d
   if(!term||qFresh){const c=el('button','rclr','Clear');c.onclick=()=>{sfx.click();track('recent_search_clear');recent=[];store.set('recent',recent);renderResults();q.focus()};h.append(c)}
   for(const r of list){const w=el('div','frow'),b=el('button','row'),t=el('span','t');t.append(el('b',null,r));b.append(t,chev('fill'));
     b.onpointerdown=e=>e.preventDefault(); // keep the box focused so the list stays put
-    b.onclick=()=>{sfx.click();track('recent_search_select');q.value=r;qFresh=false;addRecent(r);renderResults();results.scrollTop=0;q.focus()};
+    b.onclick=()=>{sfx.click();track('recent_search_select');q.value=r;qFresh=false;addRecent(r);renderResults();results.scrollTop=0;if(!stowed)q.focus()};
     const x=el('button','fx','×');x.setAttribute('aria-label','Remove '+r);x.onpointerdown=e=>e.preventDefault();
     x.onclick=()=>{recent=recent.filter(z=>z!==r);store.set('recent',recent);renderResults()};w.append(b,x);results.append(w)}}
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);addRecent(q.value);q.blur();renderResults();results.scrollTop=0}}); // just search: no auto-tune, the panel stays
@@ -2686,6 +2695,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.3','2026-12-30','More room to search',0,[],['In Browse, the search box moves to the top of the screen while you search, and Cancel puts it back','Scrolling the results puts the keyboard away']],
   ['2.8.2','2026-12-30','Two by two on wide screens',0,[],['On a computer, Because you heard, More like and Rarely heard in Browse show two at a time, side by side']],
   ['2.8.1','2026-12-30','Countries by their everyday names',0,[],['United States, not The United States Of America, wherever a country shows'],['In Browse, the genres of a country follow the station you tune to the next country']],
   ['2.8.0','2026-12-30','Rarely heard, and because you heard','Rarely heard in Browse: one station on a wide map, when it was last heard, and a button for another',['Rarely heard draws one little-played station at a time; Another brings the next, and plays it if you’re listening','Because you heard starts from a song you heard and leads to stations like it']],
