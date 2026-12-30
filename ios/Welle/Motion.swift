@@ -352,8 +352,8 @@ extension Radio {
         kick()
     }
     func clearScope() { tones.click(); setScope(nil) }
-    func tune(_ o: Pick, quiet: Bool = false) { settings = []; if o.isEmpty { setScope(nil); return }; setScope(.pick, key: o.key, label: o.label, pick: o, quiet: quiet); more(o, quiet: quiet) }
-    func tuneSaved() { settings = []; setScope(.saved, label: "My stations") }
+    func tune(_ o: Pick, quiet: Bool = false) { settings = []; if o.isEmpty { setScope(nil); return }; if !quiet { browse.picked = true }; setScope(.pick, key: o.key, label: o.label, pick: o, quiet: quiet); more(o, quiet: quiet) }
+    func tuneSaved() { settings = []; browse.picked = true; setScope(.saved, label: "My stations") }
 
     /* a tuned filter starts on the stations this phone holds, then fetches the rest of its matches and slips them onto the scale. the scale shows 400 at most, so a filter that already fills it asks for nothing */
     func more(_ o: Pick, quiet: Bool) {
@@ -374,7 +374,7 @@ extension Radio {
     /* a station tapped in a list tunes the scale to that list, and plays, even after a pause */
     func playFrom(_ s: Station, _ kind: Scope.Kind? = nil, key: String = "", label: String = "") {
         let st = byId[s.id] ?? s
-        settings = []; cutFlight()
+        settings = []; cutFlight(); browse.picked = true
         if let kind, !(scope?.kind == kind && scope?.key == key) { setScope(kind, key: key, label: label, at: (st.x, st.y)) }
         if let sc = scope, !sc.ids.contains(st.id) { setScope(nil) }
         halt(); paused = false; powerUp()
@@ -385,7 +385,7 @@ extension Radio {
     /* ---------- the deck ---------- */
     var artH: CGFloat { art != nil && screenH >= 560 ? max(120, min(264, screenH * 0.4 - 96)).rounded() : 0 } // none on a short screen; the controls' stop grows by it
     var deckC: CGFloat { Radio.dc + artH }
-    var stops: [CGFloat] { list.isEmpty ? [0, deckC] : [0, deckC, max(deckC, roofH)] }
+    var stops: [CGFloat] { list.isEmpty ? [0, deckC] : [0, deckC, max(deckC, roofH - (browse.searching ? 12 : 0))] }
     var listPart: CGFloat { let c = deckC, t = stops.last ?? 0; return deckH > c && t > c ? min(1, (deckH - c) / (t - c)) : 0 } // 0 at the controls … 1 with the list all the way up
     var openPart: CGFloat { min(1, deckH / deckC) }
     var smallArt: CGFloat { art == nil ? 0 : artH > 0 ? max(1 - deckH / deckC, listPart) : 1 }

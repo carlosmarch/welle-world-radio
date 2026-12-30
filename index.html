@@ -311,7 +311,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .qbox #bq{width:100%;margin:0;padding:0 48px 0 44px}.qbox #bq:placeholder-shown{padding-right:12px}
 .qi{position:absolute;left:14px;top:14px;width:20px;height:20px;pointer-events:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
 /* search mode: Cancel slides in beside the box */
-#bc{flex:none;max-width:0;height:44px;margin-left:0;padding:0;border:0;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;white-space:nowrap;overflow:hidden;opacity:0;cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#bc{flex:none;max-width:0;height:44px;margin-left:0;padding:0;border:0;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:right;white-space:nowrap;overflow:hidden;opacity:0;cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .searching #bc{max-width:90px;margin-left:12px;opacity:1}
 @media(prefers-reduced-motion:reduce){.qbox,#bc{transition:opacity .15s}}
 #bq::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
@@ -1438,7 +1438,7 @@ function row(s,go,held){const b=el('button','row'+(tuned&&s.id===tuned.id?' now'
   if(saved.some(z=>z.id===s.id)){const i=saveIco(true);i.removeAttribute('aria-hidden');i.setAttribute('role','img');i.setAttribute('aria-label','saved');b.append(i)}
   b.onclick=()=>{if(b._held){b._held=false;return}(go||(()=>playFrom(s)))()};hold(b,held||(()=>{track('list_station_hold',{...stP(byId.get(s.id)||s),tab:seg});openMenu(byId.get(s.id)||s)}));return b}
 /* a station tapped in a list tunes the scale to that list */
-function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
+function playFrom(s,kind,key,label){const st=byId.get(s.id)||s;closeSheet();searchDone();via='list';track('select_content',{content_type:'station',item_id:st.id,station_name:st.orig||st.name,tab:seg,view:view().v,searching:!!q.value.trim()});
   if(kind&&!(scope&&scope.kind===kind&&scope.key===key))setScope(kind,key,label,st);if(scope&&!scope.ids.has(st.id))setScope(null);
   haltMotion();if(paused){paused=false;syncDeck()}powerUp();flyTo(st,Math.max(T.k,6),true); // a station you pick plays, even after a pause
   if(deckL>1)setLevel(1)} // the list you picked it from is on screen, so the deck's own stays shut
@@ -1519,7 +1519,7 @@ function hold(b,fn){let t=0,x=0,y=0;const fire=()=>{clearTimeout(t);if(b._held)r
   b.addEventListener('contextmenu',e=>{e.preventDefault();fire()})}
 function tuneSaved(){closeSheet();track('saved_tune',{count:listStations('saved').length});setScope('saved','','My stations')}
 function tuneList(k){const st=listPool(k);closeSheet();track('list_tune',{list:k,count:st.length});setScope('list',k+':'+st.map(s=>s.id).join(','),LISTS[k],k==='me'&&here||null)} // near you: start on the closest
-function tunePick(o,quiet){o=normPick(o);closeSheet();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet);pickMore(o,quiet)}
+function tunePick(o,quiet){o=normPick(o);closeSheet();searchDone();track('filter_tune',{filter:Object.keys(o).length?selLabel(o):'All stations'});setScope('pick',JSON.stringify(o),Object.keys(o).length?selLabel(o):'All stations',null,quiet);pickMore(o,quiet)}
 /* saved filters: a filter kept in My stations, tuned in one tap */
 let sels=store.get('sels',[]).map(z=>({...z,pick:normPick(z.pick)}));
 const selKey=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,arr(o[k]).slice().sort()]).filter(([,a])=>a.length));
@@ -1801,8 +1801,10 @@ function renderResults(){if(browsing()){if(inList())drawList();else renderHome()
   ({settings:vSettings,hidden:vHidden,htags:vHiddenTags,keys:vKeys,sync:vSync,copy:vCopy})[v.v]();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole page to the search; Cancel, Esc or leaving it empty gives it back */
 let stowed=false; // the keyboard was put away by scrolling: the search stays, even with an empty box
-function enterSearch(){if(searching||!browsing())return;searching=true;$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
-function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how});
+/* once something plays from the search, Cancel reads Done: there's nothing left to cancel but the music. the button keeps its width, so the box holds still */
+function searchDone(){const b=$('bc');if(!searching||b.textContent==='Done')return;b.style.width=b.offsetWidth+'px';b.textContent='Done'}
+function enterSearch(){if(searching||!browsing())return;searching=true;$('bc').textContent='Cancel';$('bc').style.width='';$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
+function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how,picked:$('bc').textContent==='Done'});
   q.value='';if(document.activeElement===q)q.blur();if(browsing())renderResults()}
 q.addEventListener('focus',enterSearch); // after the focus lands, so the box never moves out from under the finger
 q.addEventListener('pointerdown',()=>{if(document.activeElement===q)enterSearch()}); // already focused: the tap still enters
@@ -2003,7 +2005,7 @@ function forYou(){const n=new Map(),w=new Map(),mine=new Set(saved.map(z=>z.id))
 function forgetTaste(){const was=taste;track('taste_reset');sfx.unsave();unseeded=false;taste={t:{},h:{}};store.set('taste',taste);homeSig='';renderResults();toast('Suggestions start over',()=>{taste=was;store.set('taste',taste);homeSig='';renderResults()})}
 /* one rule for every cover: a tag of another kind narrows what's tuned, one of the same kind takes its place, and a lit one goes. a mix nothing plays starts over with the tag you tapped */
 let addT=0,latT=0;
-function tapTag(f,v,shelf,b){const lit=has(f,v),was=paused;let o=clonePick(pick);if(lit)o[f]=o[f].filter(x=>x!==v);else o[f]=[v];o=normPick(o);if(f==='country')pruneRegions(o);if(!lit&&!selCount(o))o={[f]:[v]};
+function tapTag(f,v,shelf,b){const lit=has(f,v),was=paused;if(!lit)searchDone();let o=clonePick(pick);if(lit)o[f]=o[f].filter(x=>x!==v);else o[f]=[v];o=normPick(o);if(f==='country')pruneRegions(o);if(!lit&&!selCount(o))o={[f]:[v]};
   track(lit?'filter_remove':'filter_add',{facet:f,value:String(v),shelf});sfx.click();via='tags';tapB=b;const some=Object.keys(o).length;
   if(some)setScope('pick',JSON.stringify(o),selLabel(o));else setScope(null);tapB=null;
   clearTimeout(addT);clearTimeout(latT);if(some){addT=setTimeout(()=>pickMore(o,true),700);latT=setTimeout(()=>{if(tunedKey()===selKey(o))keepLately(o)},4000)} // the rest of its stations once the tapping pauses; lately keeps only what you stay with
@@ -2695,6 +2697,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.5','2026-12-30','Done, once something plays',0,[],['In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing']],
   ['2.8.4','2026-12-30','More room to search',0,[],['In Browse, the search box moves to the top of the screen while you search, and Cancel puts it back','Scrolling the results puts the keyboard away']],
   ['2.8.3','2026-12-30','Because you heard, without the lines',0,[],['In Browse, no lines between the song you heard and the stations under it']],
   ['2.8.2','2026-12-30','Two by two on wide screens',0,[],['On a computer, Because you heard, More like and Rarely heard in Browse show two at a time, side by side']],
