@@ -1,5 +1,11 @@
 import SwiftUI
 
+/* clips like clipped(), but leaves room below */
+struct Deeper: Shape {
+    let by: CGFloat
+    func path(in r: CGRect) -> Path { Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height + by)) }
+}
+
 /* browse: the search box, the chips, and under them the page of covers or one list */
 @MainActor struct BrowseView: View {
     @Environment(Radio.self) private var radio
@@ -30,7 +36,7 @@ import SwiftUI
             box($b.query, b).padding(.horizontal, g).padding(.top, 4).background(Tok.bg) // on top of the results, so they can never cover it
                 .offset(y: b.searching ? 0 : -off)
         }
-        .clipped()
+        .clipShape(Deeper(by: 50))
         .geometryGroup() // the results come in while the box is on its way up: without this they'd start where it ends
         .onChange(of: typing) { _, on in
             if on { b.enterSearch() } // scrolling puts the keyboard away, but the search stays until cancel or done
@@ -56,7 +62,7 @@ import SwiftUI
             $0.clipShape(UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: round))
                 .shadow(color: .black.opacity(shade), radius: 12, y: -10).offset(y: down)
         }
-        .padding(.top, 60)
+        .padding(.top, 60).padding(.bottom, -50) // the search moves the whole view up by 50: this much longer, its fade still meets the player as the page's does
         .allowsHitTesting(!b.leaving)
     }
 

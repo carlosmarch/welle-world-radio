@@ -34,7 +34,7 @@ import SwiftUI
         let most: CGFloat = wide ? .infinity : 960
         let lp = radio.listPart, ds = 1 - lp, art = radio.artH, pad = wide ? 24 : max(w * 0.04, 16)
         VStack(spacing: 0) {
-            if radio.deckH > radio.deckC { DeckList().frame(maxWidth: most, maxHeight: .infinity) }
+            if radio.deckH > radio.deckC || radio.deckL > 1 { DeckList().frame(maxWidth: most, maxHeight: .infinity) } // stays while a pull takes it below the controls: the finger is on it
             if let img = radio.art, art > 0 {
                 let side = max(0, art - 24)
                 Button { radio.artMenu() } label: { Image(uiImage: img).resizable().scaledToFill().frame(width: side * ds, height: side * ds).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 14)) }
@@ -97,7 +97,8 @@ import SwiftUI
     var body: some View {
         ScrollViewReader { at in
             ScrollView {
-                LazyVStack(spacing: 0) { ForEach(radio.rows) { s in StationRow(s: s, go: { radio.deckPick(s) }, hold: { radio.deckHold(s) }).id(s.id) } }.padding(.top, 6).padding(.bottom, 14)
+                LazyVStack(spacing: 0) { ForEach(radio.rows) { s in StationRow(s: s, cover: true, go: { radio.deckPick(s) }, hold: { radio.deckHold(s) }).id(s.id) } }.padding(.top, 6).padding(.bottom, 14)
+                    .background(alignment: .top) { ScrollSpy(pull: { d, v, end in radio.listPulled(d, v, end) }) }
             }
             .scrollIndicators(.hidden)
             .mask(VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16) })
