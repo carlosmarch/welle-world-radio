@@ -352,6 +352,8 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 .sck{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:4px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;transition:background .15s,color .15s}
 @media (hover:hover){.sck:hover{background:light-dark(#e9e7e1,#2c2c2c);color:var(--ink)}} /* a touch leaves :hover stuck, so only real pointers get it */
 .sck .sv{width:22px;height:22px}
+.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.star[aria-pressed=true] svg,.mitem .so{fill:var(--or);stroke:var(--or)}
+.star svg.pop{animation:svPop .35s cubic-bezier(.2,.8,.2,1.4)}@media(prefers-reduced-motion:reduce){.star svg.pop{animation:none}}
 .srow.off .row b{color:var(--mute)}.srow.off .cvr canvas{opacity:.5}
 .fx{flex:none;width:36px;height:36px;margin-right:8px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .fx:hover{background:light-dark(#e9e7e1,#2c2c2c)}
@@ -1063,10 +1065,10 @@ function songStart(s){if(!NAPI||songId===s.id||!/^[0-9a-f-]{36}$/.test(s.id))ret
   next(1500)} // a moment first, so skipping along the scale asks nothing
 function setSong(s,t,a='',g=0){if((song?song.t:'')===t){if(!song||song.a===a&&song.g===g)return;song.a=a;song.g=g;if(Date.now()-song.at>2e4)keepSong(s,song)} // same song, its cover came later
   else{clearTimeout(keepT);song=t?{id:s.id,t,a,g,at:Date.now()}:null;if(t)keepT=setTimeout(keepSong,20000,s,song)}if(tuned!==s)return;refreshMeta();songsNow();try{nowPlaying(s)}catch(e){}}
-/* the songs you've heard, newest first, on this device and, with live sync, on your others: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, g: deezer's number for its genre, if known}. one counts after 20 s, so skipping along the scale keeps nothing */
+/* the songs you've heard, newest first, on this device and, with live sync, on your others: {a: artist, b: title, s: station id, n: its name, t: when, c: its cover, g: deezer's number for its genre, if known, f: 1 when starred}. one counts after 20 s, so skipping along the scale keeps nothing */
 let songs=store.get('songs',[]),keepT=0;const SONGMAX=500,songLast=new Map(); // songLast: the last one kept from each station, so leaving and coming back (or removing it) doesn't add it again
 const songParts=t=>{const i=t.indexOf(' – ');return {a:t.slice(0,i),b:t.slice(i+3)}},sameSong=(x,s,t)=>x.s===s&&x.a+' – '+x.b===t;
-const songKey=x=>x.s+'|'+x.t,songSet=l=>[...new Map(l.map(x=>[songKey(x),x])).values()].sort((a,b)=>(b.t||0)-(a.t||0)||(songKey(a)<songKey(b)?-1:1)).slice(0,SONGMAX); // one order for every device, so they settle on the same list
+const songKey=x=>x.s+'|'+x.t,songSet=l=>[...new Map(l.map(x=>[songKey(x),x])).values()].sort((a,b)=>(b.t||0)-(a.t||0)||(songKey(a)<songKey(b)?-1:1)).filter((n=>x=>n[x.f?1:0]++<SONGMAX)([0,0])); // one order for every device, so they settle on the same list. starred ones are counted apart, so newer songs never push them out
 function keepSong(s,g){const f=songs.find(x=>x.s===s.id),q=songLast.get(s.id),l=f&&(!q||f.t>=q.t)?f:q,k=l&&sameSong(l,s.id,g.t)&&g.at-l.t<36e5;if(k){if(g.a&&!l.c||g.g&&!l.g){if(g.a)l.c=g.a;if(g.g)l.g=g.g;store.set('songs',songs);songsNow()}return}
   const x={...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{}),...(g.g?{g:g.g}:{})};songLast.set(s.id,x);songs=songSet([x,...songs]);store.set('songs',songs);songsNow()}
 /* stations also send slogans, web addresses, their own name and ad markers: only something shaped like Artist - Title counts */
@@ -1645,7 +1647,7 @@ async function farSearch(raw,signal){const ws=raw.split(/\s+/),nw=ws.map(norm),t
     got=rs.flatMap(r=>r.value||[]);ok=rs.every(r=>r.status==='fulfilled');if(ok||got.length)break}
   const list=uniq(settle(got,allStations)).map(o=>({...o,orig:o.name}));
   return{ok,list}}
-/* songs: what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune */
+/* songs: what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune, and the star beside it keeps it for good */
 const SDAY=d=>{const x=new Date(d),n=new Date(),k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5);
   return k<=0?'Today':k===1?'Yesterday':x.toLocaleDateString('en-GB',k<7?{weekday:'long'}:{day:'numeric',month:'long',...(x.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})};
 const STIME=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),songSt=x=>names[x.s]||x.n,nsongs=n=>n===1?'1 song':n.toLocaleString()+' songs';
@@ -1655,14 +1657,24 @@ function songsNow(){if(!browsing()||searching&&!norm(q.value)||seg!=='songs'||so
 function songRow(x,now){const b=el('button','row'+(now?' now':'')),t=el('span','t');t.append(el('b',null,x.b),el('small',null,x.a+' · '+songSt(x)));const cv=el('span','cov');cv.setAttribute('aria-hidden','true');cv.innerHTML='<svg viewBox="0 0 24 24">'+FICO.genre+'</svg>';
   if(x.c){const i=artImg(x.c,250,()=>i.remove());cv.append(i)}b.append(cv,t,el('span','n',STIME(x.t)));b.dataset.song=x.s+x.t;
   b.setAttribute('aria-haspopup','menu');const m=()=>songMenu(x);b.onclick=()=>{if(b._held){b._held=false;return}m()};hold(b,m);return b}
-function vSongs(term){songSig=songNowKey();const words=term?term.split(/\s+/):[],hit=x=>{const h=norm(x.a+' '+x.b+' '+songSt(x));return words.every(w=>h.includes(w))};
-  const g=songOf(tuned),kept=g?songs.find(x=>sameSong(x,tuned.id,g)&&song.at-x.t<36e5):null,cur=g?kept||{...songParts(g),s:tuned.id,n:tuned.orig||tuned.name,t:song.at,c:song.a}:null;let day='',n=0;
-  if(cur&&hit(cur)){sec('Now');results.append(songRow(cur,true));n++}
-  for(const x of songs){if(x===cur||!hit(x))continue;const d=SDAY(x.t);if(d!==day){day=d;sec(d)}results.append(songRow(x));n++}
-  if(!n)results.append(el('div','empty',term?'No matches.':'No songs yet. Songs you hear are kept here, when the station says what’s playing.'))}
+/* a star is on the song you heard then, not on every time it played. the one playing isn't kept until 20 s in: a star keeps it at once */
+let starOnly=false;const songAt=x=>{const k=songKey(x);return songs.find(y=>songKey(y)===k)};
+function starSong(x){let y=songAt(x);const on=!(y&&y.f);if(!y){y=x;y.f=1;songLast.set(y.s,y);songs=songSet([y,...songs])}else if(on)y.f=1;else delete y.f;
+  store.set('songs',songs);track('song_star',{station_id:x.s,starred:on});if(on)sfx.save();else sfx.unsave();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
+  const k=x.s+x.t,kb=document.activeElement&&document.activeElement.dataset.star===k;if(browsing()&&inList()&&seg==='songs')renderResults(); // keyboard focus stays on the same star, or goes to the first one left
+  const all=[...results.querySelectorAll('.star')],b=all.find(e=>e.dataset.star===k);if(kb){const f=b||all[0];if(f)f.focus({preventScroll:true})}if(b&&on)b.firstChild.classList.add('pop');
+  if(!on&&starOnly&&!b)toast('Star removed',()=>{const z=songAt(x);if(!z||!z.f)starSong(z||x)})} // among the starred its row goes, so it needs a way back
+function starRow(x,now){const w=el('div','frow'),c=el('button','sck star'),on=!!x.f;c.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.star+'</svg>';c.dataset.star=x.s+x.t;
+  c.setAttribute('aria-pressed',String(on));c.setAttribute('aria-label',`Star ${x.b}`);c.onclick=()=>starSong(x);w.append(songRow(x,now),c);return w}
+function vSongs(term){songSig=songNowKey();const only=starOnly&&!term,words=term?term.split(/\s+/):[],hit=x=>{const h=norm(x.a+' '+x.b+' '+songSt(x));return(!only||x.f)&&words.every(w=>h.includes(w))};
+  const g=songOf(tuned),kept=g?songs.find(x=>sameSong(x,tuned.id,g)&&song.at-x.t<36e5):null,cur=g?kept||{...songParts(g),s:tuned.id,n:tuned.orig||tuned.name,t:song.at,...(song.a?{c:song.a}:{}),...(song.g?{g:song.g}:{})}:null;let day='',n=0;
+  if(cur&&hit(cur)){sec('Now');results.append(starRow(cur,true));n++}
+  for(const x of songs){if(x===cur||!hit(x))continue;const d=SDAY(x.t);if(d!==day){day=d;sec(d)}results.append(starRow(x));n++}
+  if(!n)results.append(el('div','empty',term?'No matches.':only?'No starred songs yet. Tap the star beside a song to keep it here.':'No songs yet. Songs you hear are kept here, when the station says what’s playing.'))}
 function songMenu(x){const t=x.a+' – '+x.b,p={station_id:x.s},st=byId.get(x.s),here=tuned&&tuned.id===x.s&&on&&!paused;track('menu_open',{menu:'song',...p});
   showMenu(x.b,[x.a,songSt(x),STIME(x.t)].join(' · '),[...songLinks(t,st?stP(st):p),
     ...(here||hidden.some(h=>h.id===x.s)?[]:[['Tune '+songSt(x),()=>{closeMenu();tuneSong(x)},'','tune']]),
+    [x.f?'Remove star':'Star song',()=>{closeMenu();starSong(x)},'',x.f?'starred':'star'],
     ['Copy song',()=>{closeMenu();copySongs([x],'Song copied')},'','copy'],
     ...(songs.includes(x)?[['Remove from Songs',()=>{closeMenu();const k=songKey(x);if(!songs.some(y=>songKey(y)===k))return;track('song_remove',p);sfx.unsave();setSongs(songs.filter(y=>songKey(y)!==k));
       toast('Removed from Songs',()=>setSongs([...songs,x]))},'warn','minus']]:[])])} // the toast doesn't name the song: undo goes to analytics with its words
@@ -1670,9 +1682,10 @@ function setSongs(l){songs=songSet(l);store.set('songs',songs);renderSaved();hea
 async function tuneSong(x){track('song_tune',{station_id:x.s});let s=byId.get(x.s);if(!s){s=await fetchStation(x.s);if(s){addStations([s]);s=byId.get(x.s)||s}} // heard on a station this visit didn't load
   if(s)playFrom(s);else toast(`Couldn’t find ${songSt(x)}. Try again later`)}
 async function copySongs(l,msg){track('song_copy',{count:l.length});try{await navigator.clipboard.writeText(l.map(x=>x.a+' – '+x.b).join('\n'));toast(msg)}catch(e){toast('Couldn’t copy. Try again from the menu')}}
-function songsMenu(){track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+(SY?' · the same on all your devices':' · only on this device'),[
+function songsMenu(){const st=songs.filter(x=>x.f),some=st.length&&st.length<songs.length;track('menu_open',{menu:'songs'});showMenu('Songs',nsongs(songs.length)+(SY?' · the same on all your devices':' · only on this device'),[
   ['Copy all songs',()=>{closeMenu();copySongs(songs,nsongs(songs.length)+' copied')},'','copy'],
-  [SY?'Clear songs on all your devices':'Clear songs',()=>{closeMenu();const was=songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs([]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
+  ...(some?[['Copy starred songs',()=>{closeMenu();copySongs(st,nsongs(st.length)+' copied')},'','star']]:[]),
+  [(some?'Clear all but starred':'Clear songs')+(SY?' on all your devices':''),()=>{closeMenu();const was=some?songs.filter(x=>!x.f):songs;track('songs_clear',{count:was.length});sfx.unsave();setSongs(some?songs.filter(x=>x.f):[]);toast(nsongs(was.length)+' cleared',()=>setSongs([...songs,...was]))},'warn','minus']])}
 function openSongs(){if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');if(searching)exitSearch();setTagTab('songs')}
 function vList(k,term){
   const words=term?term.split(/\s+/):[],hit=s=>words.every(w=>hay(s).includes(w));
@@ -1706,6 +1719,7 @@ const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5
   pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   songs:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
+  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',starred:'<path class="so" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
   copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>',
   deezer:'<path class="pf" transform="translate(1.5 1.5) scale(.875)" d="M.693 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807C.312 4.41 0 5.666 0 7.217s.312 2.808.693 2.808ZM21.038 1.56c-.364 0-.684.805-.91 2.096C19.765 1.446 19.184 0 18.526 0c-.78 0-1.464 2.036-1.784 5-.312-2.158-.788-3.536-1.325-3.536-.745 0-1.386 2.704-1.62 6.472-.442-1.932-1.083-3.145-1.793-3.145s-1.35 1.213-1.793 3.145c-.242-3.76-.874-6.463-1.628-6.463-.537 0-1.013 1.378-1.325 3.535C6.938 2.036 6.262 0 5.474 0c-.658 0-1.247 1.447-1.602 3.665-.217-1.291-.546-2.105-.91-2.105-.675 0-1.221 2.807-1.221 6.272 0 3.466.546 6.273 1.221 6.273.277 0 .537-.476.736-1.273.32 2.928.996 4.938 1.776 4.938.606 0 1.143-1.204 1.507-3.11.251 3.622.875 6.195 1.602 6.195.46 0 .875-1.023 1.187-2.677C10.142 21.6 11 24 12.004 24c1.005 0 1.863-2.4 2.235-5.822.312 1.654.727 2.677 1.186 2.677.728 0 1.352-2.573 1.603-6.195.364 1.906.9 3.11 1.507 3.11.78 0 1.455-2.01 1.775-4.938.208.797.46 1.273.737 1.273.675 0 1.22-2.807 1.22-6.273-.008-3.457-.553-6.272-1.23-6.272ZM23.307 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807-.381 0-.693 1.256-.693 2.807s.312 2.808.693 2.808Z"/>',
   spotify:'<path class="pf" transform="translate(1.5 1.5) scale(.875)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>',
@@ -2092,6 +2106,8 @@ function listHead(){const h=el('div','hsec');h.append(el('h2',null,LISTS[seg]));
   else if((seg==='mine'?listStations('saved'):listPool(seg)).length){const p=el('button','qplay');p.id='hplay';p.innerHTML=$('qplay').innerHTML;
     p.onclick=()=>{if(listOn()){togglePause();return}const was=paused;via='tags';if(seg==='mine')tuneSaved();else tuneList(seg);if(!on)powerUp();else if(was&&paused)togglePause()};h.append(p)}
   hbody.append(h);
+  if(seg==='songs'){if(!songs.length)starOnly=false;else{const b=el('div','seg');b.setAttribute('role','group');b.setAttribute('aria-label','Songs');for(const [k,l] of [[false,'All'],[true,'Starred']]){const c=el('button',null,l);c.setAttribute('aria-pressed',String(k===starOnly));
+      c.onclick=()=>{if(k===starOnly)return;sfx.click();track('tab_select',{tab:k?'songs_starred':'songs'});starOnly=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
   if(tagTab==='stations'){const b=el('div','seg');b.setAttribute('role','group');b.setAttribute('aria-label','Stations');for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off'){const c=el('button',null,LISTS[k]);c.setAttribute('aria-pressed',k===seg?'true':'false');
       c.onclick=()=>{if(k===seg)return;sfx.click();track('tab_select',{tab:k});seg=stSeg=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
 function drawList(){if(!stations.length||!browsing())return;const st=hbody.scrollTop,term=norm(slay?'':q.value.trim());if(ghosts.length&&seg!=='mine')endGhosts();
@@ -2159,7 +2175,7 @@ function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'fea
   m.setAttribute('aria-label',`Tune ${lab}`);t.append(el('b',null,lab),el('small',null,FNAME[f]),el('small',null,nst(selCount(o))));
   sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>{if(e.classList.contains('now'))togglePause();else tapTag(...m._fv,'feature',m)};
   bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e._fv=m._fv;e.append(m,cover(o),t,bar);return e}
-function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
+function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();starOnly=false;tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
 /* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
 function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
   if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k===tagTab?'all':k);hchips.append(b)} // the chip you're on lets go: back to All
@@ -2741,6 +2757,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.9.0','2026-12-30','Star a song','Songs in Browse, one of them starred in orange, and a switch between All and Starred',['Tap the star beside a song in Songs to keep it, and see the ones you’ve starred under Starred','Starred songs stay however many you hear after them, and follow you with Keep devices in sync'],['Clearing Songs keeps the starred ones']],
   ['2.8.10','2026-12-30','The list opens in one movement',0,[],[],['The player’s list rises with the panel, its stations already in place']],
   ['2.8.9','2026-12-30','Covers in the player’s list','The player’s list open on a phone, each station with a cover that marks where it is in orange',[],['In the player’s list every station has its cover, with the orange bars on the one playing','At the top of the player’s list, keep pulling down to go back to the controls']],
   ['2.8.8','2026-12-30','A cleaner sheet',0,[],['No line along the top of the search results as they slide away']],
