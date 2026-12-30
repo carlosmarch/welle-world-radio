@@ -34,7 +34,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 
 ## Different from the web app
 
-- **Not yet:** the one-time copy, opening shared links in the app (it can share them), sample stations when there's no network (it shows a message with *Try again* instead), analytics, and keyboard shortcuts.
+- **Not yet:** the new covers for genres, moods and topics (web 2.13.2, `ART` in `index.html`; `Covers.swift` still has the patterns before them), the one-time copy, opening shared links in the app (it can share them), sample stations when there's no network (it shows a message with *Try again* instead), analytics, and keyboard shortcuts.
 - **Visit website** opens the phone's browser; the web app opens a new tab.
 - **Song titles** come from the stream itself, **covers** from the song service. It only answers the origins in `ALLOW_ORIGIN` (`now/wrangler.toml`), and the app calls itself `app://radio.welle.app` there, whatever its bundle identifier.
 - **Joining a sync group** happens inside the app, with its own scanner or a pasted link, both always in Settings → Sync. One that already syncs moves to the group it scans and leaves the old one. The phone's Camera app opens the pairing link in Safari, which pairs the web app there instead; opening links in the app needs a paid developer account. The device list calls the app *Welle app*.

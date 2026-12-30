@@ -62,15 +62,12 @@ enum Covers {
             var a = 0.0
             for q in 0..<Int(m) { let d: Double = y - (Double(q) - (m - 1) / 2) * 1.25; a = max(a, exp(-(d * d * 9))) }
             return a // one to three lines, side by side; a fast one runs alone
-        case "cuts": // a record cut in four and put back in another order, as a break is sampled: some quarters whole, some just the groove. never all in place, or it's only a circle
-            let m = n / 2, a = i > m ? 1 : 0, b = j > m ? 1 : 0, q = a + b * 2, M = Double(m)
-            if i == m || j == m { return 0 }
-            let order = 1 + Int(p * 255), thin = 1 + Int(h("r") * 14)
-            let t = (3 - q) ^ ((order >> (q * 2)) & 3)
-            let x: Double = (Double(i % (m + 1)) + 0.5) / M, y: Double = (Double(j % (m + 1)) + 0.5) / M
-            let r: Double = hypot(t & 1 != 0 ? 1 - x : x, t & 2 != 0 ? 1 - y : y)
-            func edge(_ d: Double) -> Double { min(1, max(0, 0.5 + d * M * 0.8)) }
-            return edge(1 - r) * ((thin >> q) & 1 != 0 ? edge(r - 0.55) : 1)
+        case "pads": // a sampler's pads: the ones hit are full, the rest wait as a single dot
+            let m = n > 12 ? 4 : 3, o = n > 12 ? 1 : 0, x = i - o, y = j - o
+            if x < 0 || y < 0 || x > m * 4 - 2 || y > m * 4 - 2 || x % 4 > 2 || y % 4 > 2 { return 0 }
+            let a = x / 4, b = y / 4, M = Double(m)
+            if h("q\(a),\(b)") > 0.62 || (a == Int(p * M) && b == Int((p * 97).truncatingRemainder(dividingBy: M))) { return 1 }
+            return x % 4 == 1 && y % 4 == 1 ? 0.6 : 0
         case "burst":
             let x = u - (p - 0.5) * 0.7, y = v - 0.75, d = hypot(x, y), rays: Double = n > 12 ? 10 : 8, turn: Double = p > 0.5 ? 3.14 : 0
             return d < 0.34 ? 1 : d < 0.56 ? 0 : 0.5 + 0.7 * cos(atan2(y, x) * rays + turn)

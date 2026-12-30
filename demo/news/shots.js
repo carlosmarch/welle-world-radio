@@ -28,7 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
-  '2.13.1':[110,async p=>{await browse(p);await p.tap('#bq');await p.keyboard.type('rap');await wait(p,5000)}],
+  '2.13.2':[110,async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500)}],
   '2.11.0':[488,async p=>{await p.locator('#readout').click({delay:650});await p.mouse.move(2,2);await wait(p,900)},{h:800}],
   '2.10.0':[164,async p=>{await browse(p);await chip(p,/^Songs$/);await wait(p,800)},{store:{songs:[['Nina Simone','Feeling Good',4,1],['Air','La Femme d’Argent',9],['Miles Davis','So What',15],['Césaria Évora','Sodade',22,1],['Chet Baker','Almost Blue',31]].map(([a,b,m,f])=>({a,b,s:ST,n:'ABC Lounge',t:Date.now()-m*6e4,...(f&&{f})}))}}],
   '2.8.9':[56,async p=>{await p.tap('#qplay');await wait(p,1500);for(let i=0;i<2;i++){await p.tap('#dgrip');await wait(p,1100)}}],

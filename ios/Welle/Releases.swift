@@ -7,8 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
-        Release(version: "2.13.1", date: "2026-12-30", title: "Bolder covers for hip hop", picture: "A search for rap in Browse, its genres drawn as a record cut in four and rearranged",
-                better: ["Hip hop, rap, trap and drum and bass are drawn as a record cut in four and put back in another order, the way a break is sampled"]),
+        Release(version: "2.13.1", date: "2026-12-30", title: "Read the whole line",
+                better: ["When the song or place under the station’s name is too long to fit, it slides along once to show the rest"]),
         Release(version: "2.13.0", date: "2026-12-30", title: "Star a song from its cover",
                 new: ["Star song in the cover’s menu keeps the song playing in Songs, under Starred"],
                 better: ["Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu"]),

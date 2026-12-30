@@ -80,7 +80,7 @@ if(/^G-[A-Z0-9]+$/.test(GA_ID)&&GA_ID!=='G-XXXXXXXXXX'){
    TYPE   Inter Tight, four sizes, sentence-case labels */
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#161616);--body:light-dark(#ffffff,#161616);--ink:light-dark(#1d1d1b,#ecebe6);
-  --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);
+  --mute:light-dark(#7c7a74,#8d8b85);--land:light-dark(#cfcdc7,#3d3d3b);--dot:light-dark(#262624,#d8d6d0);--half:light-dark(#a3a19a,#72716c);
   --sunk:light-dark(#f2f1ed,#242424);--key:light-dark(#2a2a28,#3a3a38);--keyhi:light-dark(#4a4a47,#565653);--line:light-dark(#cfccc4,#2e2e2c);--or:#ef5a1f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;touch-action:manipulation} /* an app, not a page: a quick second tap (next, next) never zooms the page; pinch and scroll still work, and the map, scale and handle keep their own gestures */
@@ -173,7 +173,10 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 @keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
 :is(#name,.plays) .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
-#meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta{display:block;font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* too long for its place, the line slides to its end and back once (slip()), fading out in the gaps either side */
+.mclip{overflow:hidden;margin:0 -12px;padding:0 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+#meta.slip{width:max-content;overflow:visible}
 /* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other, the two buttons with a small pop */
 .inner.held .rrow>button{opacity:0;transform:translateY(12px);transition:opacity .15s,transform .15s}
 .inner.held .rrow>.sbtn,.inner.held .rrow>.qplay{transform:scale(.5)}
@@ -712,7 +715,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
     <button class="sart" id="sart" inert aria-haspopup="menu"></button>
     <button class="readout" id="readout" aria-live="polite" aria-label="Tap to pause or resume, long-press for station options">
       <span class="top"><span class="led" id="led"></span><span id="name">Welle</span></span>
-      <span id="meta">Drag the scale to tune</span>
+      <span class="mclip" id="mclip"><span id="meta">Drag the scale to tune</span></span>
     </button>
     <button class="sbtn" id="saveBtn" hidden aria-pressed="false" aria-label="Add to My stations" title="Add to My stations (S)"></button>
     <button class="qplay" id="qplay" aria-label="Play" title="Play / pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
@@ -842,7 +845,7 @@ const sfx={
 
 /* ---------- colours ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readColors(){for(const k of ['land','dot','or','ink','mute','sunk','bg']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();paintCovers();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
+function readColors(){for(const k of ['land','dot','half','or','ink','mute','sunk','bg']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}draw();paintBand();paintCovers();if(typeof sheetOpen!=='undefined'&&sheetOpen&&!q.value)renderResults()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -971,6 +974,18 @@ function riseName(t){const n=$('name');clearTimeout(nameTimer);if(RM.matches||!t
   cs.forEach((c,i)=>{const e=el('span','ch',c);e.style.setProperty('--d',(i*step|0)+'ms');w.append(e)});
   n.textContent='';n.append(el('span','sr',t),w);
   nameTimer=setTimeout(()=>{if(n.contains(w))n.textContent=t},500+cs.length*step+50)}
+/* a line under the name that's cut off slides to its end and back, once for each text, after a moment to read its start */
+let slipT=0,slipA=null,slipped='',slipW=0,slipX='';
+function slipEnd(){clearTimeout(slipT);if(slipA){slipA.cancel();slipA=null}$('meta').classList.remove('slip')}
+function slipSoon(){slipEnd();if(!RM.matches&&slipX!==slipped)slipT=setTimeout(slip,1600)}
+function slip(){const m=$('meta'),b=document.body.classList;
+  if(document.hidden||b.contains('booting')||b.contains('pre')||document.querySelector('.inner.held'))return slipSoon(); // nobody can see it yet
+  const d=m.scrollWidth-m.clientWidth;if(d<2||RM.matches)return;
+  const go=Math.max(700,d*24),hold=1400,back=500,all=go+hold+back,x=`translateX(${-d}px)`;m.classList.add('slip');
+  slipA=m.animate([{transform:'none',easing:'cubic-bezier(.4,0,.4,1)'},{transform:x,offset:go/all},{transform:x,offset:(go+hold)/all,easing:'cubic-bezier(.2,.8,.2,1)'},{transform:'none'}],all);
+  slipA.onfinish=()=>{slipped=slipX;slipEnd()}}
+new MutationObserver(()=>{const t=$('meta').textContent;if(t!==slipX){slipX=t;slipSoon()}}).observe($('meta'),{childList:true,characterData:true,subtree:true}); // the same words written again change nothing
+if(window.ResizeObserver)new ResizeObserver(()=>{const w=$('mclip').clientWidth;if(w!==slipW){slipW=w;slipSoon()}}).observe($('mclip')); // the cover comes in, or the bar turns slim
 /* the save button beside the name */
 function syncSave(pop){for(const b of [$('saveBtn')]){if(!b)continue;if(!b.firstChild)b.append(saveIco(false));const ic=b.firstChild,on=!!tuned&&saved.some(x=>x.id===tuned.id);
   b.hidden=!tuned;ic.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
@@ -1953,61 +1968,68 @@ const tabSeg=()=>tagTab==='stations'?stSeg:tagTab==='mine'||tagTab==='songs'?tag
 let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length); // the last tags tuned from here, newest first
 const hbody=$('hbody'),hchips=$('hchips'),homeVals=(f,o={},m=1)=>facetCounts(f,o).filter(([v,c])=>c>m&&!GENERIC.has(v));
 const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
-/* covers. each kind of tag has its own way of filling the grille: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
-   a decade its numerals, a language a letter of its own, a topic a pattern of its own, a country its own map with its stations lit, My stations a map of yours.
-   none of them copies the scale's bars, which are the sign on the cover that's tuned.
-   a pattern gets the dot's place (u, v from -1 to 1; i, j of n), a pace k and the tag's own number p. waves stay four dots long or more, or the grille turns them into noise */
-const saw=t=>Math.abs((t%1+1)%1*2-1),hump=(d,w)=>Math.exp(-d*d/w/w);
-const FIELD={rings:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.9,v-(.5-hseed(p+'y'))*.9)*k*2.2),
-  wave:(u,v,k,p)=>{const n=k>5?1:1+(hseed(p+'n')*3|0),y=(v-(.62-.12*n)*Math.sin(u*k+hseed(p+'w')*6.28))*n;let a=0;for(let i=0;i<n;i++)a=Math.max(a,Math.exp(-((y-(i-(n-1)/2)*1.25)**2)*9));return a}, // one to three lines, side by side; a fast one runs alone
-  cuts:(u,v,k,p,i,j,n)=>{const m=n>>1,a=i>m?1:0,b=j>m?1:0,q=a+b*2;if(i===m||j===m)return 0;const t=3-q^(1+(p*255|0))>>q*2&3,x=(i%(m+1)+.5)/m,y=(j%(m+1)+.5)/m,r=Math.hypot(t&1?1-x:x,t&2?1-y:y),e=d=>Math.min(1,Math.max(0,.5+d*m*.8));return e(1-r)*(1+(hseed(p+'r')*14|0)>>q&1?e(r-.55):1)}, // a record cut in four and put back in another order, as a break is sampled: some quarters whole, some just the groove. never all in place (the 1+), or it's only a circle
-  burst:(u,v,k,p,i,j,n)=>{const x=u-(p-.5)*.7,y=v-.75,d=Math.hypot(x,y);return d<.34?1:d<.56?0:.5+.7*Math.cos(Math.atan2(y,x)*(n>12?10:8)+(p>.5?3.14:0))},
-  echo:(u,v,k,p,i,j,n)=>{const x=(p>.5?u:-u)+.6,d=Math.hypot(x,v),t=(d-.32)/(n>12?.42:.56);return d<.32?1:x<0||Math.abs(v)>x*1.5+.1?0:(.5-.5*Math.cos(t*6.28))*(1.1-t*.2)}, // one hit, and what comes back of it
-  notes:(u,v,k,p,i,j,n)=>{if(j%2)return 0;const h=hseed(p+'j'+j),l=2+(hseed(p+'l'+j)*n*.35|0),a=h*(n-l)|0,b=a+l+2+(hseed(p+'m'+j)*3|0);return i>=a&&i<a+l||i>=b&&i<b+(l>>1)+1?.95:0},
-  step:(u,v,k,p,i,j,n)=>{const w=n>12?4:3,c=(i+(p*w|0))/w|0,h=c%2?-1:1,m=(n-1)/2,y=Math.round(m*(.35+.35*hseed(p+'s'))),t=Math.abs(j-m-h*y)<1?1:0;return t||(i+(p*w|0))%w===0&&Math.abs(j-m)<=y?.95:0},
-  beat:(u,v,k)=>Math.max(0,Math.cos(u*k*1.5)*Math.cos(v*k*1.5)),
-  zig:(u,v,k,p)=>.5+.5*Math.cos((v+(p>.5?1:-1)*.55*saw(u*(k>4.6?1.5:1)+.5))*k*2),
-  slant:(u,v,k,p)=>.5+.5*Math.sin((u+(p>.5?v:-v))*k*1.2+p*6),
-  hatch:(u,v,k)=>.5+.5*Math.sin((u+v)*k*1.15)*Math.sin((u-v)*k*1.15)*1.2,
-  swirl:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u,v)*k*1.3-Math.atan2(v,u)*(p>.5?2:3)+p*6),
-  staff:(u,v,k,p)=>(.5+.5*Math.cos((v+.14*Math.sin(u*2.6+p*6))*13))**1.5,
-  bend:(u,v,k,p)=>.5+.5*Math.cos((v+(p>.5?.5:-.5)*hump(u-(p-.5)*.5,.42))*k*1.9),
-  hills:(u,v,k,p,i,j,n)=>{for(let q=n>12?2:1,m=q;q>=0;q--){const y=-.62+q*(m>1?.56:.8)+(m>1?.2:.22)*Math.sin(u*(1.9+hseed(p+'a'+q)*1.5)+hseed(p+'h'+q)*6.28);if(v>=y)return 1.05-(v-y)*(m>1?1.6:1.2);if(v>y-(m>1?.14:.22))return 0}return 0}, // one ridge behind another, each fading into its valley, with a gap so they stay apart
-  sway:(u,v,k,p)=>.5+.5*Math.sin((u+.3*Math.sin(v*3.2+p*6))*k*1.6),
-  weave:(u,v,k,p)=>.5+.5*Math.cos((Math.abs(u)+Math.abs(v))*k*1.9+(p>.5?Math.PI:0)),
-  glow:(u,v,k,p)=>Math.max(hump(Math.hypot(u-(p-.5)*.7,v-.25+hseed(p+'g')*.5),.62),.7*hump(Math.hypot(u+(p-.5)*1.7,v+.75),.3)),
-  ball:(u,v,k,p)=>{const r=Math.hypot(u,v)/.94;if(r>1)return 0;const z=Math.sqrt(1-r*r),l=Math.max(0,.62*z+(p>.5?.5:-.5)*u-.55*v);return .3+.7*Math.min(1,l*1.3)*(Math.cos(Math.atan2(u,z)*7)*Math.cos(Math.asin(v/.94)*7)>-.1?1:.45)},
-  disc:(u,v,k,p)=>{const r=Math.hypot(u,v);return r>.97||r<.1?0:r<.36?.95:r<.5?0:.74+.24*Math.cos(Math.atan2(v,u)*2-p*6)}};
-/* topics are patterns too, never little pictures: each takes the shape of the thing rather than drawing it. news runs from headline to small print, talk is two voices taking turns */
-Object.assign(FIELD,{
-  print:(u,v,k,p,i,j,n)=>{const b=n>12?[4,1,3,1,2,1,1,1,1,1,1]:[3,1,2,1,1,1,1,1];let y=0,x=0;while(x<b.length-1&&j>=y+b[x])y+=b[x++];return x%2?0:i<n*(x?.62+.38*hseed(p+'p'+x):1)?.95:0},
-  turns:(u,v,k,p,i,j,n)=>{const b=j/3|0,l=n*(.35+.3*hseed(p+'t'+b));return j%3>1?0:(b%2?i>=n-l:i<l)?.95:0},
-  voice:(u,v,k,p,i,j,n)=>{const r=Math.abs(v)/(1.02-u*u*.92);return r>1?0:.5+.5*Math.cos(r*(n>12?12.5:9.4))},
-  lanes:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(Math.max(0,Math.abs(u+(p-.5)*.5)-.45),v)*13),
-  blocks:(u,v,k,p,i,j,n)=>i<1||j<1||i>n-2||j>n-2?0:hseed(p+'k'+((i-1)/3|0)+','+((j-1)/3|0))**1.2,
-  slip:(u,v,k,p,i,j,n)=>{const c=u>(p-.5)*.6;return(j+(c?2:0))%4<2?.95:0},
-  arches:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u,Math.min(0,v-.1))*12.5),
-  star:(u,v,k,p)=>{const x=Math.abs(u),y=Math.abs(v);return .5+.5*Math.cos(Math.min(Math.max(x,y),(x+y)/1.414)*(p>.5?13:11.5))},
-  fade:(u,v,k,p)=>1.05-.62*Math.hypot(u-(p>.5?1:-1),v-(hseed(p+'y')>.5?1:-1)),
-  sends:(u,v,k,p)=>.5+.5*Math.cos(Math.hypot(u-(p-.5)*.8,v-1.05)*10-1),
-  spot:(u,v,k,p)=>{const d=Math.hypot(u-(p-.5)*.6,v-(hseed(p+'y')-.5)*.6);return Math.max(hump(d,.24),.9*hump(d-.68,.13))},
-  meet:(u,v,k,p)=>{const a=Math.hypot(u+.33,v+(p-.5)*.5)<.62,b=Math.hypot(u-.33,v-(p-.5)*.5)<.62;return a&&b?1:a||b?.52:0},
-  stairs:(u,v,k,p,i,j,n)=>{const w=n>12?3:2;return(n-1-j)/w<<0<=((p>.5?i:n-1-i)/w|0)-1?.95:0},
-  code:(u,v,k,p,i,j)=>i%3>1||j%3>1?0:hseed(p+'d'+(i/3|0)+','+(j/3|0))>.48?.95:.2,
-  isobar:(u,v,k,p)=>.5+.5*Math.cos((Math.hypot(u+.7,v*1.2-.3)+.45*Math.sin(u*2+p*6)+.4*Math.cos(v*2.4+p*4))*8),
-  flow:(u,v,k,p,i,j,n)=>{if(j%2)return 0;const l=n*.6,d=(j>>1)%2,x=((d?i:n-i)+hseed(p+'f'+j)*n)%l/l;return x<.12?0:x**1.4},
-  house:(u,v,k,p)=>{const y=v-.75,d=Math.hypot(u,y);return y>.06||d<.42||d>1.7?0:.5+.5*Math.cos(d*15.7+(p>.5?0:3.14))},
-  braid:(u,v,k,p)=>{const y=.5*Math.sin(u*k*.8+p*6);return Math.max(hump(v-y,.17),hump(v+y,.17))},
-  snow:(u,v,k,p,i,j)=>(i+j)%2?0:hseed(p+'z'+i+','+j)**2.6});
+/* covers. each kind of tag has its own way of filling the grille: a genre is the shapes of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
+   a decade its numerals, a language a letter of its own, a topic shapes of its own, a country its own map with its stations lit, My stations a map of yours.
+   none of them copies the scale's bars, which are the sign on the cover that's tuned */
+/* genres, moods and topics are a few big shapes laid over each other, like paper cut for a poster and seen through the grille: a main tone, a grey one (tone 2), and holes (tone 0).
+   a shape is a distance, below zero inside, from u and v (-1 to 1, v downwards), so a dot knows how near the edge it is: it's full, a size smaller, or not there. pieces are listed from the bottom up.
+   h gives the tag's own numbers, so every rock leans in its own way; s is a small cover, which gets fewer pieces; k is a mood's pace. keep pieces and gaps two dots wide or more, and suggest the thing, never draw it */
+const ART=(()=>{const H=Math.hypot,A=Math.abs,M=Math.max,S=Math.sin,P=Math.PI,disc=(x,y,r)=>(u,v)=>H(u-x,v-y)-r,
+  box=(x,y,w,h,a=0)=>{const c=Math.cos(a),s=S(a);return(u,v)=>M(A((u-x)*c+(v-y)*s)-w,A((v-y)*c-(u-x)*s)-h)},
+  any=(...f)=>(u,v)=>Math.min(...f.map(g=>g(u,v))),both=(...f)=>(u,v)=>M(...f.map(g=>g(u,v))),of=(n,f)=>Array.from({length:n},(_,i)=>f(i)),
+  all=box(0,0,.95,.95),star=(x,y,r,w,n,a=0)=>any(...of(n,i=>box(x,y,r,w,a+i*P/n))),quarter=(x,y,sx,sy,r)=>(u,v)=>M(H(u-x,v-y)-r,(x-u)*sx,(y-v)*sy),
+  lean=(c,w,t)=>both(all,(u,v)=>A(u*.84+v*.54-c)-w-t*v),wavy=(y,w,a,k,o)=>both(all,(u,v)=>(A(v-y-a*S(u*k+o))-w)/H(1,a*k*.6)),
+  ray=(x,y,t,h,r0,r1)=>both(all,(u,v)=>{const r=H(u-x,v-y);return M((A(Math.atan2(v-y,u-x)-t)-h)*r,r0-r,r-r1)}),dia=r=>(u,v)=>(A(u)+A(v)-r)*.71,oct=r=>(u,v)=>Math.min(M(A(u),A(v)),(A(u)+A(v))*.71)-r;
+return{
+  cuts:h=>{const o=1+(h('o')*255|0),g=1+(h('r')*14|0);return of(4,q=>{const t=3-q^o>>q*2&3;return[quarter((q&1?.05:-.95)+(t&1?.9:0),(q>>1?.05:-.95)+(t&2?.9:0),t&1?-1:1,t&2?-1:1,.9),g>>q&1?2:1]})}, // a record cut in four and put back in another order, as a break is sampled. never all in place (the 1+), or it's only a circle
+  bloom:h=>{const a=h('a')>.5?P/2:-P/2,round=h('n')>.5,L=[[any(...of(5,i=>{const t=a+i*P*.4,c=Math.cos(t),s=S(t);return round?disc(c*.6,s*.6,.35):box(c*.56,s*.56,.4,.27,t)})),1],[disc(0,0,.36+.12*h('c')),2]];if(h('o')>.45)L.push([disc(0,0,.19),0]);return L},
+  slant:h=>{const c=h('c')*.24-.12,w=.22+.1*h('w');return[[lean(c-.78,.19,0),2],[lean(c,w,.1),1],[lean(c+.78,.19,0),h('t')>.6?1:2]]},
+  beat:h=>{const d=h('d')>.5,sq=h('q')>.6;return of(4,q=>{const X=q&1?.5:-.5,Y=q>>1?.5:-.5;return(d?(q&1)^(q>>1):q>>1)?[sq?box(X,Y,.38,.38):disc(X,Y,.42),2]:[star(X,Y,.45,.18,2),1]})}, // four to the floor
+  notes:(h,s)=>{const w=s?.31:.23,o=h('l')>.5;return(s?[-.5,.5]:[-.67,0,.67]).flatMap((y,i)=>{const d=(i%2>0)===o?1:-1,l=.4+.2*h('b'+i),t=h('t'+i)>.5?1:2;return[[box(d*(l-.95),y,l,w),t],[disc(d*(2*l-.95+.12+w),y,w+.03),3-t]]})}, // long and short, on the beat and off it
+  staff:(h,s)=>{const a=.09+.07*h('a'),o=h('o')*6,x=h('x')-.5;return[...(s?[[wavy(-.52,.2,a,3.2,o),1],[wavy(.52,.2,a,3.2,o),2]]:[[wavy(-.66,.14,a,3.2,o),1],[wavy(0,.14,a,3.2,o),2],[wavy(.66,.14,a,3.2,o),1]]),[disc(x,a*S(x*3.2+o),s?.36:.33),1]]},
+  zig:h=>{const f=h('f')>.5?1.5:1,t=u=>A((u*f+9.5)%1*2-1)*.8-.52;return[[both(all,(u,v)=>(v-t(u)+.13)*.5),1],[both(all,(u,v)=>(t(u)+.3-v)*.5),2]]},
+  burst:h=>{const t=h('t')>.5?1:2,r=(a,t)=>[ray(-.95,.95,-a,.17,.72,2.7),t];return[r(.23,t),r(.785,3-t),r(1.34,t),[both(disc(-.95,.95,.5+.06*h('c')),all),3-t]]}, // straight out of the corner
+  echo:h=>{const y=h('y')*.5-.25,arc=(r,w,a)=>both(all,(u,v)=>{const d=H(u+.62,v-y);return M(A(d-r)-w,(A(Math.atan2(v-y,u+.62))-a)*d)});return[[disc(-.62,y,.32),1],[arc(.73,.14,.85),2],[arc(1.27,.19,.74),1]]}, // one hit, and what comes back of it
+  ball:h=>[[disc(0,0,.95),1],[both(disc(0,0,.95),any(box(.5,-.5,.5,.5),box(-.5,.5,.5,.5))),2],[disc((h('x')-.5)*.5,-.35,.24),0]],
+  disc:h=>{const a=P*(.15+.2*h('a')),c=.34+.08*h('c');return[[disc(0,0,.95),1],[ray(0,0,-a,.4,.3,.95),2],[ray(0,0,P-a,.4,.3,.95),2],[disc(0,0,c+.1),0],[disc(0,0,c-.12),1]]},
+  orbit:h=>{const a=h('a')*6.28,c=Math.cos(a),s=S(a);return[[disc(0,0,.95),1],[disc(c*.27,s*.27,.66),2],[disc(c*.5,s*.5,.36),h('t')>.5?1:0]]}, // a groove, swinging round
+  step:h=>{const o=h('t')>.5?1:2;return[[any(box(-.75,.12,.2,.83),box(0,0,.2,.95),box(.75,-.12,.2,.83)),o],[any(box(-.375,-.74,.575,.21),box(.375,.74,.575,.21)),3-o]]},
+  hatch:h=>{const c=.42+.1*h('c'),w=.18+.06*h('w');return[[any(box(-c,0,w,.95),box(c,0,w,.95)),2],[any(box(0,-c,.95,w),box(0,c,.95,w)),1],[any(box(-c,c,w,w+.1),box(c,-c,w,w+.1)),2]]}, // over and under
+  weave:h=>{const r=1.3+.2*h('r');return[[both(all,dia(r)),1],[dia(r-.46),0],[dia(r-.7),2],[h('o')>.5?disc(0,0,.2):dia(0),0]]},
+  glow:h=>{const x=.2+.25*h('x'),y=.2+.25*h('y');return[[disc(-.17,.17,.78),2],[disc(x,-y,.36+.12*h('r')),1]]},
+  bend:h=>{const b=.4+.25*h('b');return[[both(all,(u,v)=>(A(v+.7-b*u*u)-.21)*.85),1],[both(all,(u,v)=>(A(v+.06-b*u*u)-.21)*.85),2],[disc(0,.68,.26),1]]},
+  hills:h=>{const r=(y,a,o)=>both(all,(u,v)=>(y+a*S(u*2.4+o)-v)*.85);return[[r(-.35,.3,h('a')*6),2],[r(.32,.27,h('b')*6),1]]}, // one ridge before another
+  sway:h=>{const o=h('o')*6,w=(c,t)=>[both(all,(u,v)=>(A(u-c-.22*S(v*3.2+o))-.22)*.8),t],L=[w(-.44,1),w(.42,2)];return L},
+  braid:h=>{const o=h('o')*3,k=2.9+h('k');return[[wavy(0,.19,.55,k,o),2],[wavy(0,.19,-.55,k,o),1]]},
+  snow:h=>{const a=h('a');return[[star(-.27,-.27,.66,.13,3,a),1],[star(.6,.56,.36,.11,2,a+.6),2],[disc(.62,-.62,.2),2],[disc(-.55,.7,.2),1]]},
+  star:h=>{const r=.6+.07*h('r');return[[oct(r),1],[oct(r-.24),0],[h('t')>.5?oct(.22):disc(0,0,.27),2]]},
+  sends:h=>{const arc=(r,w)=>(u,v)=>M(A(H(u,v)-r)-w,(A(v)-A(u)*.95)*.72);return[[arc(.95,.15),1],[arc(.53,.12),2],[disc(0,0,.21+.04*h('c')),1]]},
+  print:h=>[[box(0,-.64,.95,.31),1],[box(-.49,.37,.46,.58),2],...[-.08,.37,.82].map((y,i)=>{const l=i<2?.41:.16+.14*h('l');return[box(.13+l,y,l,.13),1]})], // the headline, the picture, the small print
+  turns:h=>of(4,i=>{const l=.4+.24*h('t'+i),d=i%2?1:-1;return[box(d*(.95-l),i*.48-.72,l,.19),i%2?2:1]}), // two voices, one after the other
+  lanes:h=>{const p=r=>(u,v)=>H(M(0,A(u)-.3),v)-r;return[[p(.65),1],[p(.42),0],[p(.24),2]]},
+  blocks:h=>{const x=h('x')>.5?1:-1;return[[box(-.47*x,.48,.44,.44,.07),2],[(u,v)=>M(v+.02,(A(u)*1.65-v-.98)*.52),1],[disc(.48*x,.48,.45),1]]},
+  slip:h=>{const x=.17+.08*h('x');return[[both(disc(x,0,.76),(u,v)=>v+.06),1],[both(disc(-x,0,.76),(u,v)=>.06-v),2]]}, // a circle that lost its footing
+  arches:h=>{const p=r=>both(all,(u,v)=>H(u,Math.min(0,v+.02))-r);return[[p(.93),1],[p(.64),0],[p(.5),2],[p(.2),0]]},
+  fade:h=>{const x=h('x')>.5?1:-1,q=r=>both(all,disc(-.95*x,.95,r));return[[q(1.8),2],[q(1.22),1],[q(.5),0]]},
+  meet:h=>{const y=h('y')*.4-.2,a=disc(-.33,y,.6),b=disc(.33,-y,.6);return[[a,1],[b,2],[both(a,b),0]]}, // what two have in common
+  stairs:h=>[[any(...of(3,i=>box(-.63+i*.63,.65-i*.3,.33,.3+i*.3))),1],[disc(-.45,-.47,.36),2]],
+  code:h=>[[any(box(0,.32,.24,.62),box(-.2,-.16,.36,.17),box(0,.77,.62,.18)),1],[disc(.02,-.68,.27),2]],
+  isobar:h=>{const o=h('o')*6;return[[disc(h('x')-.5,-.33,.6),2],[wavy(.16,.15,.12,3.6,o),1],[wavy(.7,.15,.12,3.6,o),1]]},
+  flow:h=>{const p=(x,y,d)=>both(box(0,y,.95,.42),(u,v)=>(A((u-x)*d+A(v-y)*.8)-.22)*.78);return[[any(p(-.28,-.5,1),p(.5,-.5,1)),1],[any(p(.28,.5,-1),p(-.5,.5,-1)),2]]}, // one way and the other
+  house:h=>{const p=d=>(u,v)=>{const r=H(u,v-.5);return M(r-.95,.44-r,v-.5,.06-u*d)};return[[p(-1),1],[p(1),2],[disc(0,.5,.25),1]]},
+  voice:h=>{const b=.2+.12*h('b');return[[disc(0,0,.93),1],[box(0,0,1,b+.13),0],[both(disc(0,0,.93),box(0,0,1,b-.06)),2]]}, // opening to speak
+  spot:h=>[[disc(0,0,.93),1],[disc(0,0,.62),0],[disc(0,0,.35),2]],
+  wave:(h,s,k)=>{const o=h('w')*6.28;return k>4.5?[[wavy(0,.27,.62-.02*k,Math.min(k,s?6.5:8.5),o),1]]:[[wavy(-.4,s?.24:.2,.24,k,o),1],[wavy(.4,s?.24:.2,.24,k,o),2]]} // calm is slow and in step; a fast one runs alone
+}})(),TURN={slant:1,notes:1,zig:1,glow:1,braid:1,snow:1,fade:1,burst:1,step:1,isobar:0,code:-1}; // which may also stand on their heads; code is an i, so it does neither
 const TFIELD={news:'print',talk:'turns',sports:'lanes',sport:'lanes',kids:'blocks',children:'blocks',comedy:'slip',religious:'arches',christian:'arches',gospel:'arches',islam:'star',culture:'fade','public radio':'sends',community:'meet','community radio':'meet',college:'stairs',university:'stairs',education:'stairs',information:'code',weather:'isobar',traffic:'flow',politics:'house','spoken word':'voice','local news':'spot'};
 /* a genre's family, by the words in its name; the first line that fits wins, so what says most about the sound comes first */
 const GFAM=[['star','islam\\w*|quran|coran|adhan|awwab|muslim|nasheed'],['snow','christmas|xmas|navidad|weihnacht|noel'],['print','news|notici\\w*|nachrichten|actualidad'],['lanes','sports?|deportes?|futbol|football|soccer'],['turns','talk|podcasts?|hablada'],['stairs','college|campus|universi\\w*'],
   ['braid','balad\\w*|ballads?|romantic\\w*|love songs?'],['cuts','drum and bass|drum n bass|dnb|jungle|dubstep|breakbeat|breaks|hip hop|hiphop|rap|trap|urban\\w*|grime'],['zig','\\w*metal|punk|hardcore|grunge|hardstyle|emo'],['notes','jazz\\w*|swing|bossa|bossanova|big band|bebop'],['bend','blues'],['hatch','indie|altern\\w*'],['slant','rock\\w*'],
-  ['echo','reggae|reggaeton|dub|ska|dancehall|dembow'],['ball','disco'],['swirl','trance|psy\\w*|goa|soul|funk\\w*|motown|rnb|r b|rhythm and blues'],['step','electro|electronic\\w*|synth\\w*|idm|experimental|new wave|industrial'],['beat','\\w*house|techno|\\w*dance|edm|club|dj|minimal'],
+  ['echo','reggae|reggaeton|dub|ska|dancehall|dembow'],['ball','disco'],['orbit','trance|psy\\w*|goa|soul|funk\\w*|motown|rnb|r b|rhythm and blues'],['step','electro|electronic\\w*|synth\\w*|idm|experimental|new wave|industrial'],['beat','\\w*house|techno|\\w*dance|edm|club|dj|minimal'],
   ['glow','ambient|chill\\w*|lounge|downtempo|new age|relax\\w*|easy|smooth|meditat\\w*|nature'],['staff','classical|klassi\\w*|clasica|classique|opera|symphon\\w*|orchestr\\w*|baroque|piano|instrumental'],['hills','folk|country|bluegrass|americana|acoustic|celtic|singer'],
   ['sway','salsa|latin\\w*|cumbia|banda|gruper\\w*|bachata|merengue|samba|sertanejo|tropical|norten\\w*|rancher\\w*|mexican\\w*|mpb|forro|tango|flamenco|afro\\w*|vallenato'],['weave','world|schlager|manele|popular\\w*|ethnic|bollywood|balkan|traditional|folclor\\w*|mundo'],
-  ['disc','oldies|classics?|clasicos?|retro|vinyl|gold|nostalg\\w*|old time|recuerdo'],['burst','\\w*hits?|top|charts?|exitos|contemporary|chr'],['rings','\\w*pop'],['sends','local|public|community|regional|city|ciudad']].map(([k,w])=>[k,new RegExp(' (?:'+w+') ')]);
-const gfam=new Map(),famOf=v=>{let k=gfam.get(v);if(!k){const t=flat(v),p=hseed('genre'+v);k=(GFAM.find(([,x])=>x.test(t))||[['rings','weave','slant','swirl','staff','hatch','beat','sway'][p*8|0]])[0];gfam.set(v,k)}return k};
+  ['disc','oldies|classics?|clasicos?|retro|vinyl|gold|nostalg\\w*|old time|recuerdo'],['burst','\\w*hits?|top|charts?|exitos|contemporary|chr'],['bloom','\\w*pop'],['sends','local|public|community|regional|city|ciudad']].map(([k,w])=>[k,new RegExp(' (?:'+w+') ')]);
+const gfam=new Map(),famOf=v=>{let k=gfam.get(v);if(!k){const t=flat(v),p=hseed('genre'+v);k=(GFAM.find(([,x])=>x.test(t))||[['bloom','weave','slant','orbit','staff','hatch','beat','sway'][p*8|0]])[0];gfam.set(v,k)}return k};
 const MSPEED={sleep:1.3,meditation:1.6,calm:2,relax:2.2,relaxing:2.2,chill:2.8,chillout:2.6,'chill out':2.6,smooth:3,'easy listening':3,mellow:2.4,romantic:3.4,love:3.8,focus:5,study:4.6,'feel good':6,happy:6.5,energy:9,workout:10,party:8};
 const GLYPH={spanish:'ñ',german:'ß',french:'ç',english:'th',portuguese:'ã',italian:'è',russian:'Я',arabic:'ع',japanese:'あ',chinese:'中',mandarin:'中',korean:'한',hindi:'अ',greek:'Ω',turkish:'ğ',polish:'ł',czech:'ř',romanian:'ț',hungarian:'ő',swedish:'å',danish:'ø',norwegian:'ø',dutch:'ij',finnish:'ä',ukrainian:'ї',hebrew:'א',thai:'ก',catalan:'l·l',basque:'tx',tamil:'அ',persian:'پ',urdu:'ے',bulgarian:'Ж',serbian:'Ђ',croatian:'đ',slovak:'ľ',slovenian:'š',vietnamese:'ơ',icelandic:'þ',estonian:'õ',latvian:'ā',lithuanian:'ė',macedonian:'ѓ'};
 const GWORD=[['ñ','espan\\w*|castell\\w*|castil\\w*|mexic\\w*'],['ã','portug\\w*|brasil\\w*|brazil\\w*'],['ß','deut\\w*'],['ç','franc\\w*'],['ț','roman\\w*'],['Я','rus|русскии|русский'],['ع','عربي|العربية'],['ğ','turk\\w*'],['ø','norsk|dansk'],['ij','flemish|nederlands']].map(([g,w])=>[g,new RegExp(' (?:'+w+') ')]);
@@ -2030,18 +2052,19 @@ function spotGrid(s,n,nx=n,ny=n){const q=56/n,m=nx>>1,k=ny>>1;return(i,j)=>{cons
 function drawWide(x,s,w,h){const nx=27,q=w*.94/nx,ny=Math.floor(h*.94/q)-1|1,g=spotGrid(s,23,nx,ny),ox=(w-nx*q)/2,oy=(h-ny*q)/2;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=g(i,j);if(!a)continue;x.fillStyle=a<0?C.land:C.or;x.beginPath();x.arc(ox+(i+.5)*q,oy+(j+.5)*q,Math.max(.5,q*.47*Math.abs(a)),0,7);x.fill()}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
-const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
-function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?15:land?23:21):small?11:17,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
+const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),h=t=>hseed(p+t),L=ART[kind](h,small,MSPEED[v]||4),m=(n-1)/2,mx=TURN[kind]!==-1&&h('mx')>.5?-1:1,my=TURN[kind]===1&&h('my')>.5?-1:1;
+  return(i,j)=>{const u=(i/m-1)*mx,v=(j/m-1)*my;let near=0;for(let q=L.length-1;q>=0;q--){const[d,t]=L[q],c=.5-d(u,v)*m;if(c>.3)return!t||near&t?0:(c>.6?1:.7)*(t>1?-1:1);if(c>-.55)near|=t}return 0}}; // below zero: the grey tone. two pieces of one tone keep a dot apart (near), or they'd run together
+function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?15:land?23:21):small?13:19,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
   if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,w)} // otherwise the surface under it shows, a shade darker on a tile
   const g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small);
   const ground=under&&patOf('genre',under,n,small),pad=w*.07,q=(w-pad*2)/n,base=fine?.15:.1;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
-    if(ground&&(quiet||r<.3)){quiet=true;r=.15+(flip?.55:.8)*ground(i,j)}
-    x.fillStyle=quiet?(flip?C.mute:C.land):spot?C.or:flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
+    if(ground&&(quiet||r<.3)){quiet=true;const b=ground(i,j);r=.15+(flip?.55:.8)*(b<0?-b*.45:b)}
+    x.fillStyle=quiet?(flip?C.mute:C.land):spot?C.or:!land&&a<0?(flip?C.mute:C.half):flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.round(c.parentNode.clientHeight*dpr);if(!w||!C.ink)return;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
   if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawWide(x,vs[0][1],w,ht);return}c.width=c.height=w;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
-  const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
+  const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's bands
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
 /* only covers near the screen hold a picture; the rest give theirs back */
 const seenCovers=es=>{for(const e of es){if(e.target._o){if(!e.isIntersecting)continue;fillCover(e.target,e.target._o);e.target._o=null}const c=e.target.firstChild;c._in=e.isIntersecting;if(!c._in)c.width=c.height=0;else if(!c._ok)paintCover(c);c._ok=false}};
@@ -2808,7 +2831,8 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.13.1','2026-12-30','Bolder covers for hip hop','A search for rap in Browse, its genres drawn as a record cut in four and rearranged',[],['Hip hop, rap, trap and drum and bass are drawn as a record cut in four and put back in another order, the way a break is sampled']],
+  ['2.13.2','2026-12-30','New covers in Browse','Genres in Browse, their covers a few big shapes in dots: a flower for pop, leaning bands for rock',[],['Genres, moods and topics have new covers: a few big shapes in two tones, still drawn in the speaker grille, so they’re easier to tell apart at a glance','Genres that are related share an idea, each with its own take on it']],
+  ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
   ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
   ['2.12.0','2026-12-30','Swipe through Browse','*The Genres page swiped away for Moods, and back again',['On a touch screen, swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger'],[]],
   ['2.11.1','2026-12-30','A smoother start in Browse',0,[],['When you left Welle on Browse, the next visit brings the page in gently, one part after another'],['Browse always opens at the top, with the search box and the tiles in view']],
