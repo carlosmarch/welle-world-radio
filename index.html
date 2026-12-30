@@ -503,6 +503,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   .two{grid-template-columns:repeat(2,minmax(0,1fr))}.two>:nth-child(2){display:block}.two>:only-child{grid-column:1/-1}.two :is(.feat,.rare),.two>:is(.msg,.rare){max-width:none}
   .two .shelf{margin:0;padding:4px 0;scroll-padding:0}.two .shelf .hcard{width:calc((100% - 28px)/3)}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
+.pre .hbody.in>*{animation:none} /* a visit that starts here: the parts rise one after another as the page comes in, not before */
 @media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard,.rgo,.rnext{transition:none}.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:onbIn .2s ease}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active,.rnext:active{transform:none}}
 /* desktop: the sheet becomes a panel on the right, sliding in from the side */
 @media(min-width:900px){
@@ -1933,7 +1934,7 @@ function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSe
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){centreOn(tuned);store.set('view',viewCenter())}
-  if(mode==='tags')homeSig='';kept=null;rebuildBand();draw();if(tuned)setTuned(tuned)}
+  if(mode==='tags'){homeSig='';hbody.scrollTop=0}kept=null;rebuildBand();draw();if(tuned)setTuned(tuned)}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
 
 /* ---------- the tags home ----------
@@ -2202,8 +2203,9 @@ function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&
 /* the genres of the tuned station's country. it follows the needle to another country, and what's below it doesn't move */
 function fillLand(e){const land=tuned&&tuned.country||'';e._land=land;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(!land)return;
   const gs=facetCounts('genre',{country:[land]}).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);if(gs.length>1)shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land','',e)}
-function landNow(){const e=hbody.querySelector('.lsec');if(!e||!tuned||e._land===(tuned.country||''))return;const n=e.nextElementSibling,above=e.getBoundingClientRect().top<hbody.getBoundingClientRect().top,y=n&&n.getBoundingClientRect().top;fillLand(e);if(n&&above)hbody.scrollTop+=n.getBoundingClientRect().top-y}
-function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?';
+function landNow(){const e=hbody.querySelector('.lsec');if(!e||!tuned||e._land===(tuned.country||''))return;const n=e.nextElementSibling,y=n&&n.getBoundingClientRect().top,above=(e.firstChild?e.getBoundingClientRect().top:y)<hbody.getBoundingClientRect().top;fillLand(e);if(n&&above)hbody.scrollTop+=n.getBoundingClientRect().top-y} // while empty it's out of the layout and has no place of its own, so the next one's counts
+let homeWait=false; // at the start the page is drawn once, when everything is in place: a second time would cut its entrance short
+function renderHome(){if(homeWait)return;if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?';
   const o=kept;kept=null;if(o&&o.sig===sig){homeSig=sig;secKey=o.sec;coverIO.disconnect();hbody.className='hbody';hbody.replaceChildren(...o.n);hbody.scrollTop=0;for(const [e,x] of o.at)e.scrollLeft=x;homeChips();htopY();seeCovers();return homeNow(true)} // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
   const again=homeSig.split('|')[0]===tagTab,top=again?hbody.scrollTop:0,side={};if(again)for(const s of hbody.querySelectorAll('.shelf'))side[s.dataset.shelf]=s.scrollLeft;
   homeSig=sig;secKey=selKey(pick);coverIO.disconnect();hbody.textContent='';hbody.className='hbody';homeChips();
@@ -2591,7 +2593,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.cont
 function hiddenSection(){if(!hidden.length)return;
   for(const h of hidden){const r=el('div','row hrow');const t=el('span','t');t.append(el('b',null,names[h.id]||h.name),el('small',null,landName(h.country)));
     const b=el('button','back','Show');b.onclick=()=>{sfx.click();showStation(h.id);toast(`${names[h.id]||h.name} is back`);renderResults()};r.append(t,b);results.append(r)}}
-function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)});return true}
+function enterApp(){const cl=document.body.classList;if(!cl.contains('pre'))return false;requestAnimationFrame(()=>requestAnimationFrame(()=>{cl.add('entering');cl.remove('pre');setTimeout(()=>cl.remove('entering'),1300)}));return true} // a frame later: the covers are painted while nothing shows yet, so the entrance runs smoothly
 function useStations(arr,label){
   const cl=document.body.classList;
   if(cl.contains('booting')&&!cl.contains('out')){const hold=1400-(performance.now()-seekT0);if(hold>0){setTimeout(()=>useStations(arr,label),hold);return} // from the device the list is there at once: the loader still gets a moment, so it reads as a radio warming up, not a flicker
@@ -2603,8 +2605,8 @@ function useStations(arr,label){
   allStations=arr.filter(s=>sample||!creed(s.name,(s.tags||[]).join())).map((s,i)=>placed({...s,tags:secular(s.tags||[])},i)); // a list kept from before still holds the ones left out since
   if(!sample){const on=new Set(arr.map(s=>s.id)),https=location.protocol==='https:'; /* My stations from outside the list stand in with what was saved, so they're on the scale at once; their tags follow */
     for(const z of saved)if(!on.has(z.id)&&isFinite(z.lat)&&isFinite(z.lon)&&/^https?:/.test(z.url||'')&&(!https||z.url.startsWith('https:')))allStations.push({...placed(z,allStations.length),state:z.state||'',country:z.country||'',langs:[],thin:true})}
-  applyCustom();
-  $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);rebuildBand();
+  homeWait=!useStations.done;applyCustom();
+  $('count').textContent=label;renderSaved();autoTune();if(!tuned&&mode==='tags'&&list.length)setTuned(list[0]);if(!tuned)setTuned(null);homeWait=false;rebuildBand();
   if(!useStations.done){useStations.done=1;openShared();openSync();openPair().then(()=>syncSoon(0));setTimeout(()=>fetchStations(saved.map(z=>z.id)),5000)}
 }
 /* christian stations are left out of Welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel. one you saved yourself stays in My stations */
@@ -2774,6 +2776,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.11.1','2026-12-30','A smoother start in Browse',0,[],['When you left Welle on Browse, the next visit brings the page in gently, one part after another'],['Browse always opens at the top, with the search box and the tiles in view']],
   ['2.11.0','2026-12-30','Visit a station’s website','The station menu open on a phone, with Visit website under Share',['Visit website in the station menu opens the station’s own page in a new tab, while the radio keeps playing'],['On short screens the station menu scrolls, so nothing is cut off']],
   ['2.10.0','2026-12-30','Star a song','Songs in Browse, one of them starred in orange, and a switch between All and Starred',['Tap the star beside a song in Songs to keep it, and see the ones you’ve starred under Starred','Starred songs stay however many you hear after them, and follow you with Keep devices in sync'],['Clearing Songs keeps the starred ones']],
   ['2.9.0','2026-12-30','Slide the player by its cover',0,['Slide the song’s cover or the controls down to close the player, or up for the list'],['In Browse, tapping the station’s name pauses and plays, as on the map; the Map button leads back']],
