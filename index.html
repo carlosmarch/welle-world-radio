@@ -413,7 +413,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden}
 /* the search box scrolls away with the page, the chips stay */
 .htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
-.htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none;z-index:-1} /* behind the box: while it moves, safari can draw this fade out of place, as a white line across it */
 .htop .qbox{width:auto;margin:4px var(--hg) 0}
 .hchips{display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .thome.searching{--top:64px}.thome.searching .hchips{display:none}.thome.searching .htop{padding-bottom:4px} /* room for the focus ring */
@@ -1807,7 +1807,7 @@ let stowed=false; // the keyboard was put away by scrolling: the search stays, e
 /* once something plays from the search, Cancel reads Done: there's nothing left to cancel but the music. the button keeps its width, so the box holds still */
 function searchDone(){const b=$('bc');if(!searching||b.textContent==='Done')return;b.style.width=b.offsetWidth+'px';b.textContent='Done'}
 function enterSearch(){if(searching||!browsing())return;searching=true;$('bc').textContent='Cancel';$('bc').style.width='';const at=$('htop').style.transform;$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0;
-  glide(true);if(at&&!RM.matches)$('htop').animate([{transform:at},{transform:'none'}],GLIDE)} // half scrolled away: it comes back on the way up
+  glide(true);if(parseFloat(at.slice(11))&&!RM.matches)$('htop').animate([{transform:at},{transform:'none'}],GLIDE)} // half scrolled away: it comes back on the way up
 function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');if(browsing()&&how!=='swipe')glide(false);$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how,picked:$('bc').textContent==='Done'});
   q.value='';if(document.activeElement===q)q.blur();if(browsing())renderResults()}
 q.addEventListener('focus',enterSearch); // after the focus lands, so the box never moves out from under the finger
@@ -2713,7 +2713,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.8.6','2026-12-30','Pull down to leave a search',0,[],['At the top of the search results, keep pulling down to close the search, like a sheet'],['The header no longer shows through the search box as it moves to the top']],
+  ['2.8.6','2026-12-30','Pull down to leave a search',0,[],['At the top of the search results, keep pulling down to close the search, like a sheet'],['No white line or header over the search box as it moves to the top']],
   ['2.8.5','2026-12-30','Done, once something plays',0,[],['In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing']],
   ['2.8.4','2026-12-30','More room to search',0,[],['In Browse, the search box moves to the top of the screen while you search, and Cancel puts it back','Scrolling the results puts the keyboard away']],
   ['2.8.3','2026-12-30','Because you heard, without the lines',0,[],['In Browse, no lines between the song you heard and the stations under it']],

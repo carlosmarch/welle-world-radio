@@ -8,7 +8,7 @@ struct Release {
 
     static let all: [Release] = [
         Release(version: "2.8.6", date: "2026-12-30", title: "Pull down to leave a search",
-                better: ["At the top of the search results, keep pulling down to close the search, like a sheet"], fixed: ["The header no longer shows through the search box as it moves to the top"]),
+                better: ["At the top of the search results, keep pulling down to close the search, like a sheet"], fixed: ["No white line or header over the search box as it moves to the top"]),
         Release(version: "2.8.5", date: "2026-12-30", title: "Done, once something plays",
                 better: ["In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing"]),
         Release(version: "2.8.4", date: "2026-12-30", title: "More room to search",
