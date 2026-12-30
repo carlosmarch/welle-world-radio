@@ -25,6 +25,7 @@ import UIKit
                                     switch it.mark {
                                     case .icon(let n): Icon(name: n)
                                     case .save(let on): SaveRing(on: on, size: 22, ring: 1.6, tint: Tok.ink)
+                                    case .star(let on): StarMark(on: on, tint: Tok.ink)
                                     case .none: SwiftUI.EmptyView()
                                     }
                                     Text(it.label).font(.inter(16, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)

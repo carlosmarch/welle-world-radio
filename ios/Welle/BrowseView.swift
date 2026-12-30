@@ -408,6 +408,7 @@ struct Deeper: Shape {
                 } else if !b.pool(l).isEmpty { let on = b.listOn && radio.playing; PlayButton(playing: on, label: on ? "Pause" : "Play \(l.name)") { b.playList() } }
             }
             .frame(minHeight: 44).padding(.top, 4).padding(.horizontal, 12)
+            if l == .songs, !radio.songs.isEmpty { Seg(items: [(false, "All"), (true, "Starred")], on: b.starOnly) { b.showStarred($0) }.padding(.top, 8).padding(.horizontal, 12) }
             if b.tab == .stations { Seg(items: [Browse.Lists.popular, .trending, .near, .me].map { ($0, $0.name) }, on: b.st) { b.show($0) }.padding(.top, 8).padding(.horizontal, 12) }
         }
     }
@@ -484,8 +485,10 @@ struct Deeper: Shape {
 
     /* what you've heard, by day, with the one playing on top. a tap opens the song's menu, since a song isn't a station to tune */
     private struct Line: Identifiable { let song: Song?, day: String, now: Bool; var id: String { song.map { $0.s + String($0.t.timeIntervalSince1970) } ?? "day" + day } }
+    private func starred(_ b: Browse) -> Bool { b.starOnly && term(b).isEmpty } // a search looks through them all
     private func lines(_ b: Browse) -> [Line] {
-        let ws = words(b), hit = { (x: Song) -> Bool in let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
+        let ws = words(b), only = starred(b)
+        let hit = { (x: Song) -> Bool in if only, x.f != 1 { return false }; let h = Txt.norm(x.a + " " + x.b + " " + (radio.names[x.s] ?? x.n)); return ws.allSatisfy(h.contains) }
         var out: [Line] = [], day = "", cur: Song?
         if let s = radio.tuned, let g = radio.song, !radio.songOf(s).isEmpty {
             let p = Songs.parts(g.t)
@@ -499,10 +502,14 @@ struct Deeper: Shape {
         let l = lines(b)
         ForEach(l) { z in
             if let x = z.song {
-                HStack(spacing: 12) { SongCover(id: x.c); RowText(title: x.b, sub: x.a + " · " + (radio.names[x.s] ?? x.n), on: z.now); Text(x.t.formatted(date: .omitted, time: .shortened)).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
-                    .rowBox().tapHold({ radio.songMenu(x) }, hold: { radio.songMenu(x) })
+                HStack(spacing: 4) {
+                    HStack(spacing: 12) { SongCover(id: x.c); RowText(title: x.b, sub: x.a + " · " + (radio.names[x.s] ?? x.n), on: z.now); Text(x.t.formatted(date: .omitted, time: .shortened)).font(.inter(14)).monospacedDigit().foregroundStyle(Tok.mute) }
+                        .rowBox().tapHold({ radio.songMenu(x) }, hold: { radio.songMenu(x) })
+                    Button { radio.star(x) } label: { StarMark(on: x.f == 1).frame(width: 44, height: 44).contentShape(Circle()) }.buttonStyle(Fade()).padding(.trailing, 4)
+                        .accessibilityLabel("Star \(x.b)").accessibilityAddTraits(x.f == 1 ? .isSelected : [])
+                }
             } else { Sec(z.day) }
         }
-        if l.isEmpty { Empty(term(b).isEmpty ? "No songs yet. Songs you hear are kept here, when the station says what’s playing." : "No matches.") }
+        if l.isEmpty { Empty(starred(b) ? "No starred songs yet. Tap the star beside a song to keep it here." : term(b).isEmpty ? "No songs yet. Songs you hear are kept here, when the station says what’s playing." : "No matches.") }
     }
 }

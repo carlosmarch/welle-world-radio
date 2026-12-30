@@ -32,6 +32,7 @@ import CoreLocation
     @ObservationIgnored weak var radio: Radio!
     var tab: Tab = { let t = Store.get("tagTab", Tab.all); return t == .region ? .all : t }()
     var st: Lists = .popular       // which list the stations chip shows
+    var starOnly = false           // Songs shows only the starred ones
     var page = Page()
     var secs: [Facet: Section] = [:]
     var found = Found()
@@ -188,7 +189,7 @@ import CoreLocation
         guard t != tab else { return }
         if !quiet { radio.tones.click(); radio.touchedAt = Date() }
         radio.endGhosts()
-        tab = t
+        tab = t; starOnly = false
         if t != .region { Store.set("tagTab", t) }
         sig = ""; scroll.top()
         radio.halt(); refresh(); opened += 1
@@ -199,6 +200,11 @@ import CoreLocation
         st = l
         if tab != .stations { go(.stations) } else { radio.tones.click(); scroll.top() }
         if l == .me, geo == .ask, where_.allowed { locate(quiet: true) } // allowed before: find you without asking again
+    }
+
+    func showStarred(_ on: Bool) {
+        guard on != starOnly else { return }
+        starOnly = on; radio.tones.click(); scroll.top()
     }
 
     /* ---------- one rule for every cover ----------

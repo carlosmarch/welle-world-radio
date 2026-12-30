@@ -36,7 +36,7 @@ struct ViewPoint: Codable { var x: Double; var y: Double; var k: Double }
 /* a song you've heard: artist, title, station and its name, when, and its cover and deezer's number for its genre, if known */
 struct Song: Codable, Hashable {
     var a: String, b: String, s: String, n: String, t: Date, c: String?, g: Int? = nil
-    var f: Int? = nil // 1 when starred in the web app
+    var f: Int? = nil // 1 when starred
     var line: String { a + " – " + b }
     var ms: Double { (t.timeIntervalSince1970 * 1000).rounded() } // as sync writes it
     var key: String { "\(s)|\(ms)" }
