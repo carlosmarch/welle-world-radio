@@ -14,7 +14,7 @@ Browse finds stations by everything except place, which is the map's job. In the
 | **Chips** | Picked tags first, each with a ×, then one ⊕ that saves the mix, then the kinds: All, My stations, Songs, Stations, Genres, Moods, Decades, Topics, Languages, Countries, Regions (only with a country picked). The chip you're on goes back to All | `HTABS`, `homeChips()`, `setTagTab()` |
 | **Bar** | What's playing, with save and play; the handle opens the deck. From 1100px wide the player is a column instead | `slimNow()`, `setCol()` |
 
-*My stations*, *Songs* and *Stations* are lists of rows (`drawList()`). *Stations* has Popular, Trending, Nearby and Near you, a hundred each. The other chips show one kind of tag as a grid of up to 120 covers (`fillSec()`).
+*My stations*, *Songs* and *Stations* are lists of rows (`drawList()`). *Stations* has Popular, Trending, Nearby and Near you, a hundred each. *Songs* has All and Starred (`starOnly`), with a star on every row (`starRow()`). The other chips show one kind of tag as a grid of up to 120 covers (`fillSec()`).
 
 ## The All page, top to bottom
 

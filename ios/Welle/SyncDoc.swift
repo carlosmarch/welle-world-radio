@@ -76,7 +76,12 @@ struct SyncDoc: Codable, Equatable, Sendable {
     private static func newest(_ l: [JSON]) -> [JSON] {
         let keyed = l.map { ($0, $0["t"]?.number ?? 0, song($0)) } // in steps: xcode 15 can't work out the types in one go
         let byTime = keyed.sorted { a, b in a.1 != b.1 ? a.1 > b.1 : a.2 < b.2 }
-        return byTime.prefix(Songs.max).map { $0.0 }
+        var n = 0, starred = 0 // starred ones are counted apart, as in Songs.tidy
+        var out: [JSON] = []
+        for z in byTime {
+            if z.0["f"]?.number == 1 { starred += 1; if starred <= Songs.max { out.append(z.0) } } else { n += 1; if n <= Songs.max { out.append(z.0) } }
+        }
+        return out
     }
     private static func lists(_ b: [JSON], _ l: [JSON], _ r: [JSON], _ key: (JSON) -> String) -> [JSON] {
         func by(_ a: [JSON]) -> [String: JSON] { Dictionary(a.map { (key($0), $0) }, uniquingKeysWith: { _, z in z }) }
