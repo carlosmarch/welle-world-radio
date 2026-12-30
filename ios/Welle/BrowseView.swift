@@ -16,10 +16,11 @@ import SwiftUI
                 Group { if list { ListPage() } else { HomePage(w: w - 2 * g, g: g) } }
                     .frame(maxWidth: list ? 664 : .infinity, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, side).padding(.top, top).padding(.bottom, 40 + radio.deckH)
-                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }) }
+                    .background(alignment: .top) { ScrollSpy(grip: b.scroll, moved: { y in radio.touchedAt = Date(); let v = min(52, max(0, y)); if v != off { off = v } }, pull: b.searching ? b.pulled : nil) }
             }
             .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 36) })
+            .animation(b.glide) { $0.offset(y: b.sink).opacity(1 - min(1, b.sink / 250)) }
             VStack(spacing: 0) {
                 box($b.query, b).padding(.horizontal, g).padding(.top, 4)
                 if b.searching { Color.clear.frame(height: 4) } else { Chips(g: g) }

@@ -410,17 +410,17 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
 /* the tags view: tiles, one big card and shelves of covers. a cover is the speaker grille itself, its dots sized to draw the tag (paintCover) */
-.thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden;transition:top .3s cubic-bezier(.2,.8,.2,1)}
+.thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden}
 /* the search box scrolls away with the page, the chips stay */
 .htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
 .htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 .htop .qbox{width:auto;margin:4px var(--hg) 0}
 .hchips{display:flex;gap:8px;padding:8px var(--hg);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .thome.searching{--top:64px}.thome.searching .hchips{display:none}.thome.searching .htop{padding-bottom:4px} /* room for the focus ring */
-/* while searching, the box takes the header's place at the top of the screen; Cancel gives it back */
-.thome.searching{top:6px}.thome.searching .htop{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.window.tagmode :is(.brand,.ctl){transition:opacity .2s,visibility .2s}.window.tagmode:has(.searching) :is(.brand,.ctl){opacity:0;visibility:hidden}
-@media(prefers-reduced-motion:reduce){.thome,.thome.searching .htop{transition:none}}
+/* while searching, the box takes the header's place at the top of the screen; Cancel gives it back. the two move as one (glide), so they never overlap. --pk: how much of the header a pull has brought back */
+.thome.searching .hbody{overscroll-behavior:none} /* no bounce on top of the pull */
+.thome.searching{top:6px;transform:translateY(calc(var(--pk,0)*50px))}
+.window.tagmode:has(.searching) :is(.brand,.ctl){transform:translateY(calc((var(--pk,0) - 1)*50px));opacity:var(--pk,0)}.window.tagmode:not(.pulling):has(.searching) :is(.brand,.ctl){visibility:hidden}
 .hchips::-webkit-scrollbar,.shelf::-webkit-scrollbar{display:none}
 .hchips .pill{position:relative;background:var(--bg)}.hchips .pill::after{content:"";position:absolute;inset:-5px 0}
 .hchips .pill[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
@@ -1800,11 +1800,15 @@ function spinTo(s){if(!list.length)return;if(!list.includes(s)){const c=viewCent
 function renderResults(){if(browsing()){if(inList())drawList();else renderHome();return}if(!sheetOpen)return;const st=results.scrollTop,v=view();results.textContent='';renderHead();
   ({settings:vSettings,hidden:vHidden,htags:vHiddenTags,keys:vKeys,sync:vSync,copy:vCopy})[v.v]();results.scrollTop=st}
 /* search mode: tapping into the box (or typing) gives the whole page to the search; Cancel, Esc or leaving it empty gives it back */
+const GLIDE={duration:300,easing:'cubic-bezier(.2,.8,.2,1)'};
+function glide(up){if(RM.matches)return;$('thome').animate([{transform:`translateY(${up?50:-50}px)`},{transform:'none'}],GLIDE);
+  const a={transform:'none',opacity:1,visibility:'visible'},b={transform:'translateY(-50px)',opacity:0,visibility:'hidden'};for(const e of document.querySelectorAll('.brand,.ctl'))e.animate(up?[a,b]:[b,a],GLIDE)}
 let stowed=false; // the keyboard was put away by scrolling: the search stays, even with an empty box
 /* once something plays from the search, Cancel reads Done: there's nothing left to cancel but the music. the button keeps its width, so the box holds still */
 function searchDone(){const b=$('bc');if(!searching||b.textContent==='Done')return;b.style.width=b.offsetWidth+'px';b.textContent='Done'}
-function enterSearch(){if(searching||!browsing())return;searching=true;$('bc').textContent='Cancel';$('bc').style.width='';$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0}
-function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how,picked:$('bc').textContent==='Done'});
+function enterSearch(){if(searching||!browsing())return;searching=true;$('bc').textContent='Cancel';$('bc').style.width='';const at=$('htop').style.transform;$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0;
+  glide(true);if(at&&!RM.matches)$('htop').animate([{transform:at},{transform:'none'}],GLIDE)} // half scrolled away: it comes back on the way up
+function exitSearch(how){if(!searching)return;searching=stowed=false;$('thome').classList.remove('searching');if(browsing()&&how!=='swipe')glide(false);$('bc').tabIndex=-1;if(how)track('search_cancel',{via:how,picked:$('bc').textContent==='Done'});
   q.value='';if(document.activeElement===q)q.blur();if(browsing())renderResults()}
 q.addEventListener('focus',enterSearch); // after the focus lands, so the box never moves out from under the finger
 q.addEventListener('pointerdown',()=>{if(document.activeElement===q)enterSearch()}); // already focused: the tap still enters
@@ -1814,6 +1818,18 @@ q.addEventListener('focus',()=>{stowed=false});
 /* dragging the results puts the keyboard away; a mouse wheel doesn't, so typing carries on */
 let stowY=0;$('hbody').addEventListener('touchstart',e=>{stowY=e.touches[0].clientY},{passive:true});
 $('hbody').addEventListener('touchmove',e=>{if(searching&&document.activeElement===q&&Math.abs(e.touches[0].clientY-stowY)>8){stowed=true;q.blur()}},{passive:true});
+/* at the top of the results, pulling on down puts the search away like a sheet: the box and the header go back to their places and the list follows the finger. a scroll that reaches the top carries on into it, but only a pull that began there closes with a flick */
+let pw=null,pullN=0;const pullTo=d=>{const w=document.querySelector('.window'),b=$('hbody').style,x=Math.max(0,d-50);w.classList.toggle('pulling',d>0);w.style.setProperty('--pk',Math.min(1,d/50));b.transform=x?`translateY(${x}px)`:'';b.opacity=x?Math.max(0,1-x/250):''};
+function pullEnd(a,b,done){const n=++pullN,t0=performance.now(),f=t=>{if(n!==pullN)return;const k=RM.matches?1:Math.min(1,Math.max(0,(t-t0)/220));pullTo(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f);else done&&done()};requestAnimationFrame(f)}
+$('hbody').addEventListener('touchstart',e=>{const t=e.touches[0];pw=!searching||e.touches.length>1||pw&&pw.gone?null:{x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false,top:hbody.scrollTop<=0};
+  if(pw)for(const k of ['touchend','touchcancel'])e.target.addEventListener(k,pwEnd,{once:true})},{passive:true}); // on the row itself: results that come in mid-pull take it off the page, and its touchend with it
+$('hbody').addEventListener('touchmove',e=>{if(!pw||pw.gone||!searching)return;const t=e.touches[0],n=performance.now();
+  if(!pw.on){if(hbody.scrollTop>0){pw.y=t.clientY;pw.x=t.clientX;return} // still scrolling: the pull starts where the list runs out
+    const dx=t.clientX-pw.x,dy=t.clientY-pw.y;if(Math.hypot(dx,dy)<8)return;if(dy<Math.abs(dx)*1.3){if(dy<0)pw.y=t.clientY;else pw=null;return}pw.on=true;pw.y+=8;pullN++}
+  if(e.cancelable)e.preventDefault();pw.v=(t.clientY-pw.ly)/Math.max(1,n-pw.lt);pw.ly=t.clientY;pw.lt=n;pw.d=Math.max(0,t.clientY-pw.y);pullTo(pw.d)},{passive:false});
+const pwEnd=e=>{const w=pw;if(w&&w.gone)return;pw=null;if(!w||!w.on||!searching)return;
+  if(!(e.type==='touchend'&&(w.d>90&&w.v>-.2||w.top&&w.d>30&&w.v>.4))){pullEnd(w.d,0);return}
+  sfx.click();pw={gone:true};pullEnd(w.d,Math.max(300,w.d),()=>{pw=null;exitSearch('swipe');pullTo(0)})};
 q.addEventListener('keydown',e=>{if(e.key==='Escape'&&searching){e.preventDefault();e.stopPropagation();sfx.click();exitSearch('esc')}});
 $('bc').addEventListener('pointerdown',e=>e.preventDefault());
 $('bc').onclick=()=>{sfx.click();exitSearch('button')};
@@ -2697,6 +2713,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.8.6','2026-12-30','Pull down to leave a search',0,[],['At the top of the search results, keep pulling down to close the search, like a sheet'],['The header no longer shows through the search box as it moves to the top']],
   ['2.8.5','2026-12-30','Done, once something plays',0,[],['In a search, Cancel reads Done once you’ve picked something, since closing the search keeps it playing']],
   ['2.8.4','2026-12-30','More room to search',0,[],['In Browse, the search box moves to the top of the screen while you search, and Cancel puts it back','Scrolling the results puts the keyboard away']],
   ['2.8.3','2026-12-30','Because you heard, without the lines',0,[],['In Browse, no lines between the song you heard and the stations under it']],

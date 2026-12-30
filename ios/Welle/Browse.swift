@@ -36,6 +36,7 @@ import CoreLocation
     var secs: [Facet: Section] = [:]
     var found = Found()
     var searching = false
+    var pull: CGFloat = 0, pulling = false // the results pulled down from their top, to put the search away like a sheet
     var picked = false             // something plays from this search: Cancel reads Done, as there's nothing left to cancel but the music
     var query = ""
     var typed = false              // since the box was tapped: until then every recent search shows
@@ -361,6 +362,17 @@ import CoreLocation
     }
     func enterSearch() { typed = false; guard !searching else { return }; searching = true; picked = false; found = Found(); scroll.top() }
     func leaveSearch() { guard searching else { return }; searching = false; query = ""; farTask?.cancel(); radio.hideKeyboard(); sig = ""; scroll.top(); refresh() }
+    /* the first 50 points bring the box and the header back to their places, then the list follows the finger alone */
+    var lift: CGFloat { searching ? min(50, pull) - 50 : 0 }
+    var sink: CGFloat { searching ? max(0, pull - 50) : 0 }
+    var glide: Animation? { pulling || radio.still ? nil : .welle }
+    func pulled(_ d: CGFloat, _ v: CGFloat, _ end: Bool) {
+        guard searching else { return }
+        if !end { pulling = true; pull = d; return }
+        pulling = false
+        if d > 90, v > -0.2 { radio.tones.click(); leaveSearch() }
+        pull = 0
+    }
     func typing() {
         if !query.isEmpty { typed = true; if !searching { searching = true; picked = false } }
         findTask?.cancel()
