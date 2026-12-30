@@ -1,6 +1,6 @@
 # Welle for iOS
 
-A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.1**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It hasn't been built in Xcode or run on a phone yet, so expect a round of small fixes the first time.
+A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.8.3**. It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It hasn't been built in Xcode or run on a phone yet, so expect a round of small fixes the first time.
 
 ## Open and run
 

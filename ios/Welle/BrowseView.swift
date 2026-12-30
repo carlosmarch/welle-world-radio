@@ -265,7 +265,6 @@ import SwiftUI
             }
             .padding(EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12)).tapHold({ radio.songMenu(song) }, hold: { radio.songMenu(song) })
             ForEach(alike.prefix(3)) { s in
-                Tok.line.frame(height: 1).padding(.horizontal, 12)
                 StationRow(s: s, cover: true, ground: Tok.sunk2, go: { radio.browse.tapAlike(s) })
             }
         }
