@@ -40,6 +40,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - **Orange in Browse** (web 2.5.1): the chip you're on, the picked tags and the dot on station covers are orange on the web, still grey and graphite in the app.
+- **Tapping the chip you're on** in Browse goes back to All on the web (2.6.2); in the app it does nothing yet.
 - **The announcement card** (web 2.5.2), a card between two shelves of covers, is only on the web so far, with the button that shows it again from its release (web 2.6.0); the app still opens What's new by itself.
 - **Room in Settings** (web 2.6.0): on the web the player is the slim bar while Settings is open on a phone, and What's new has no *Open Browse* button under it. The app still keeps the whole player and the button.
 - The design system opens in Safari.
