@@ -282,7 +282,7 @@ All tokens are CSS custom properties on `:root` and use `light-dark()`. The them
 
 Derived values used inline: hover `light-dark(#e9e7e1,#2c2c2c)` on sunk buttons and `light-dark(#f4f3ef,#222)` on rows; selected row `light-dark(#fdf1ea,#2a201b)`; pressed orange `#e0501a`; text on orange is always `#fff`.
 
-**The orange rule:** orange means *the one thing that's live or chosen right now*: the needle, the playing station or tag, a set filter value (the picked chips in Browse), a saved check, the focus ring, the single primary call to action (Next/Start listening, the sync buttons). Never use it for decoration, and never show two competing orange calls to action on one screen. One exception marks a place: the dot on a station's cover is orange, as the station in the ring is on the map.
+**The orange rule:** orange means *the one thing that's live or chosen right now*: the needle, the playing station or tag, a set filter value (in Browse, the chip you're on, filled, and the picked tags, tinted), a saved check, the focus ring, the single primary call to action (Next/Start listening, the sync buttons). Never use it for decoration, and never show two competing orange calls to action on one screen. One exception marks a place: the dot on a station's cover is orange, as the station in the ring is on the map.
 
 ### Typography
 
