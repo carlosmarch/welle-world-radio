@@ -599,6 +599,23 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   .news.out .ncard{opacity:0;transform:translateY(24px);transition:opacity .28s,transform .28s cubic-bezier(.2,.8,.2,1)}}
 @keyframes newsIn{from{opacity:0;transform:translateY(24px)}}
 @media(prefers-reduced-motion:reduce){.nveil,.ncard{animation:onbIn .2s ease}.news.out .ncard{transform:none;opacity:0;transition:opacity .2s}}
+/* an announcement: one card over the darkened radio, its words between two shelves of covers, with the mark above it and Close below */
+.ann{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.8);animation:onbIn .34s ease}
+.ann[hidden]{display:none}.ann.out{pointer-events:none;opacity:0;transition:opacity .28s}
+.amark{flex:none;width:44px;height:44px;margin-top:auto;fill:#fff}
+.acard{flex:none;width:100%;max-width:360px;margin:12px 0 8px;border-radius:20px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.25);text-align:center;outline:none;animation:newsIn .34s cubic-bezier(.2,.8,.2,1)}
+.ashelf{display:flex;align-items:flex-end;justify-content:center;gap:12px;padding-top:20px;border-bottom:8px solid var(--line)}
+.ashelf span{flex:none;aspect-ratio:1;border-radius:10px 10px 0 0;overflow:hidden;background:var(--sunk);animation:annL .8s cubic-bezier(.2,.8,.2,1) backwards}.ashelf canvas{display:block;width:100%;height:100%}
+.ashelf:last-child{padding-top:0;margin-bottom:16px}.ashelf:last-child span{animation-name:annR}
+@keyframes annL{from{transform:translateX(56px)}}@keyframes annR{from{transform:translateX(-56px)}}
+.atext{padding:28px 24px}
+.atext h2{margin:0 0 12px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.atext p{margin:0;font-size:16px;line-height:1.4;text-wrap:balance}.atext .tbtn{display:block;width:100%;max-width:264px;height:52px;margin:24px auto 20px;border-radius:26px;font-size:16px}
+.atext small{display:block;font-size:13px;line-height:1.4;color:var(--mute);text-wrap:balance}
+.ax{flex:none;height:48px;margin-bottom:auto;padding:0 24px;border:0;background:none;color:#fff;font:600 16px "Inter Tight",sans-serif;cursor:pointer}
+@media(min-width:900px){.acard{max-width:420px}}
+@media(max-height:680px){.ashelf:last-child{display:none}}@media(max-height:600px){.ashelf,.amark{display:none}.acard{margin-top:auto}.atext{padding:20px 24px}.atext .tbtn{margin:16px auto}}
+@media(prefers-reduced-motion:reduce){.acard,.ashelf span{animation:none}}
 </style>
 </head>
 <body class="booting">
@@ -635,6 +652,10 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
     <div class="nbody" id="nbody"></div>
     <div class="nfoot"><button class="tbtn go" id="ngo">Open Browse</button></div>
   </div></div>
+<div class="ann" id="ann" hidden>
+  <svg class="amark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="19" width="2" height="6" rx="1" opacity=".32"/><rect x="9.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="20.5" y="19" width="2" height="6" rx="1" opacity=".6"/><rect x="26" y="19" width="2" height="6" rx="1" opacity=".32"/><rect x="14.25" y="5" width="3.5" height="21" rx="1.75" fill="#ef5a1f"/></svg>
+  <div class="acard" id="acard" role="dialog" aria-modal="true" aria-labelledby="atitle" aria-describedby="adesc" tabindex="-1"></div>
+  <button class="ax" id="ax">Close</button></div>
 <div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div>
   <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="ttitle" aria-describedby="ttext" tabindex="-1">
     <h2 id="ttitle"></h2><p id="ttext"></p>
@@ -1897,7 +1918,7 @@ function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
 /* only covers near the screen hold a picture; the rest give theirs back */
 const coverIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target.firstChild;c._in=e.isIntersecting;if(c._in)paintCover(c);else c.width=c.height=0}},{root:$('tags'),rootMargin:'200px'});
-function paintCovers(){paintPlace();if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
+function paintCovers(){paintPlace();for(const c of document.querySelectorAll('#acard canvas'))paintCover(c);if(mode==='tags')for(const c of hbody.querySelectorAll('.cvr canvas'))if(c._in)paintCover(c)}
 if(document.fonts)document.fonts.ready.then(()=>paintCovers());
 const CST='<span class="cst"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><svg class="px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="eq"><i></i><i></i><i></i><i></i></span></span>';
 const cover=o=>{const e=el('span','cvr'),c=el('canvas');c._vs=o.id?[['spot',o]]:o==='saved'?[['saved','']]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));e.setAttribute('aria-hidden','true');e.append(c);e.insertAdjacentHTML('beforeend',CST);coverIO.observe(e);return e};
@@ -2284,7 +2305,7 @@ addEventListener('focus',()=>{if(SY&&!npS&&Date.now()-npAt>5e3){npAsk=2;npSoon(0
 function npYield(m){track('sync_play_moved',stP(npS));npEnd=0;npS=null;if(!on||paused)return;paused=true;clearTimeout(playTimer);hush();sendWave(-1);setTuned(tuned);toast(`Playing on your ${m.n} now`)}
 /* something plays on another device, so offer to carry on here. it waits its turn behind the way home, the tour and other toasts */
 function npOffer(a,n=0){const e=npOthers()[0];if(!e||n>40||document.hidden||on&&!paused&&tuned)return;
-  if(intro||onbOpen()||tourOpen()||newsOpen()||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||sheetOpen&&view().v==='sync'){setTimeout(npOffer,800,a,n+1);return}
+  if(intro||onbOpen()||tourOpen()||newsOpen()||annOpen()||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||sheetOpen&&view().v==='sync'){setTimeout(npOffer,800,a,n+1);return}
   const k=e.d+e.i,l=npSeen.get(k);if(l&&(a<2||Date.now()-l<12e4))return;npSeen.set(k,Date.now());track('sync_play_offer',{station_id:e.s.id});
   toast([npName(e),`on your ${e.n}`],()=>playHere(e,'toast'),true,'Play here');$('toast').dataset.k='play';
   const evs=['pointermove','pointerdown','keydown'],go=()=>{for(const v of evs)removeEventListener(v,go,true);setTimeout(npDrop,1e4,k)};npUp=k;for(const v of evs)addEventListener(v,go,true)} // it waits until someone is there, then 10 s more
@@ -2566,10 +2587,11 @@ addEventListener('resize',()=>requestAnimationFrame(placeTour));
 function maybeTour(){if(store.get('toured',false)||viaShare)return;
   const go=()=>{if(store.get('toured',false)||viaShare)return;if(sheetOpen||menu.classList.contains('show')||document.body.classList.contains('entering'))return setTimeout(go,800);if(needOnb())return openOnb();startTour('auto')};
   setTimeout(go,1500)}
-/* ---------- what's new: the latest additions, shown once to people who already know Welle, and kept in Settings. Every release is listed under them. For the next announcement, rewrite vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
-const NEWS=1,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
+/* ---------- what's new: the latest additions, announced once to people who already know Welle (ANN, a card) and kept in Settings (a sheet, with every release under them). For the next announcement, rewrite ANN and vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
+const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.2','2026-12-30','News on a card','A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers',[],['What’s new is announced on one card, and every release stays in Settings']],
   ['2.5.1','2026-12-30','A touch of orange in Browse','Browse with Spanish and Peru picked, both chips orange like the one for All, above station covers with an orange dot where each station is',[],['The chip you’re on and the tags you’ve picked are orange','A station’s cover marks where it is in orange, as on the map']],
   ['2.5.0','2026-12-29','Paste a pairing link',0,['Settings → Sync takes a pairing link you copied, so Welle on your home screen can join your other devices too']],
   ['2.4.1','2026-12-29','Play here, when you need it',0,[],[],['What plays on another device is offered here even if Welle was already open, and the offer waits until you’re there']],
@@ -2648,12 +2670,25 @@ addEventListener('keydown',e=>{if(!newsOpen())return;e.stopImmediatePropagation(
   if(e.key==='Escape'){e.preventDefault();closeNews('esc')}
   else if(/^(Arrow|Page)(Up|Down)$/.test(e.key)){e.preventDefault();nbody.scrollBy({top:(e.key.endsWith('Up')?-1:1)*(e.key[0]==='P'?nbody.clientHeight*.85:80),behavior:RM.matches?'auto':'smooth'})}
   else if(e.key==='Tab'){const f=[...ncard.querySelectorAll('button')],a=f.indexOf(document.activeElement);e.preventDefault();f[a<0?(e.shiftKey?f.length-1:0):(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
+/* the announcement: any one piece of news on a card. {id, title, text, go: the button, note: small print, act: what the button does, art: two shelves of covers, [a pick as in a filter, its width in px]} */
+const ANN={id:'browse',title:'Every kind of radio, on one page',text:'Meet Browse: search, your stations and every genre, mood and country, beside Map.',go:'Open Browse',note:'You’ll find every release in Settings → What’s new.',act:newsGo,
+  art:[[['mood','chill',84],['genre','jazz',90],['country','Brazil',80],['genre','rock',96],['era','1980s',84]],[['lang','spanish',88],['genre','house',80],['country','Italy',96],['genre','folk',84],['topic','news',90]]]};
+const ann=$('ann'),acard=$('acard');let annOn=null,annT=0,annBack=null;const annOpen=()=>!!annOn;
+function openAnn(a){if(annOpen())return;annOn=a;track('announcement_open',{announcement:a.id});closeMenu();annBack=document.activeElement;clearTimeout(annT);
+  const shelf=l=>{const e=el('div','ashelf');e.setAttribute('aria-hidden','true');for(const [f,v,w] of l){const b=el('span'),c=el('canvas');b.style.width=w+'px';c._vs=[[f,v]];b.append(c);e.append(b)}return e};
+  const t=el('div','atext'),h=el('h2',null,a.title),p=el('p',null,a.text),g=el('button','tbtn go',a.go);h.id='atitle';p.id='adesc';g.onclick=()=>{closeAnn('go');a.act()};t.append(h,p,g);if(a.note)t.append(el('small',null,a.note));
+  acard.replaceChildren(shelf(a.art[0]),t,shelf(a.art[1]));ann.classList.remove('out');ann.hidden=false;ann.scrollTop=0;for(const c of acard.querySelectorAll('canvas'))paintCover(c);acard.focus({preventScroll:true})}
+function closeAnn(how){if(!annOpen())return;track('announcement_close',{announcement:annOn.id,via:how});annOn=null;sfx.click();ann.classList.add('out');annT=setTimeout(()=>{ann.hidden=true;acard.textContent=''},300);if(annBack&&annBack!==document.body&&annBack.isConnected)annBack.focus({preventScroll:true})}
+$('ax').onclick=()=>closeAnn('close');ann.onclick=e=>{if(e.target===ann)closeAnn('veil')};
+addEventListener('keydown',e=>{if(!annOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
+  if(e.key==='Escape'){e.preventDefault();closeAnn('esc')}
+  else if(e.key==='Tab'){const f=[...ann.querySelectorAll('button')],i=f.indexOf(document.activeElement);e.preventDefault();f[i<0?(e.shiftKey?f.length-1:0):(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 /* once, on a return visit: after the way home, and only when nothing else is open and nobody is in the middle of tuning */
 function maybeNews(){const due=()=>!sample&&!viaShare&&store.get('toured',false)&&store.get('news',0)<NEWS;if(!due())return;
   let last=0;const ac=new AbortController(),o={capture:true,passive:true,signal:ac.signal},hit=e=>{if(e.type!=='pointermove'||e.buttons)last=performance.now()};
   for(const t of ['pointerdown','pointermove','pointerup','wheel','keydown'])addEventListener(t,hit,o);
   const busy=()=>intro||sheetOpen||searching||dsys||tourOpen()||onbOpen()||document.hidden||menu.classList.contains('show')||$('toast').classList.contains('show')||/\b(pre|booting|entering)\b/.test(document.body.className)||last&&performance.now()-last<4000;
-  const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();openNews('auto')};setTimeout(go,1200)}
+  const go=()=>{if(!due()){ac.abort();return}if(busy())return setTimeout(go,400);ac.abort();store.set('news',NEWS);openAnn(ANN)};setTimeout(go,1200)}
 if(!store.get('toured',false))store.set('news',NEWS); // on a first visit all of it is new
 readColors();renderSaved();setCol();setMode(mode);resize();loadLand();loadStations();
 }
