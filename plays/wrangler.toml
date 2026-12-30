@@ -1,0 +1,26 @@
+# welle plays: how many devices listened to each station, by day. deploy with `npx wrangler deploy` from this folder
+name = "welle-plays"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# the sites allowed to call it, and the iOS app, comma-separated; "*" allows any
+ALLOW_ORIGIN = "https://welle-radio.netlify.app,app://radio.welle.app"
+
+[[durable_objects.bindings]]
+name = "TALLY"
+class_name = "Tally"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Tally"]
+
+# a brake on made-up plays: cloudflare counts requests per address for a minute, and the worker never stores the address
+[[ratelimits]]
+name = "BRAKE"
+namespace_id = "2701"
+simple = { limit = 20, period = 60 }
+
+# it sees which station is played, so it keeps no logs
+[observability]
+enabled = false

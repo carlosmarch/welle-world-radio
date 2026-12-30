@@ -43,6 +43,8 @@ window.GA_ID='G-7MLNNQN18K';
 window.SYNC_API=window.SYNC_API||'https://welle-sync.carlosmarchinfo.workers.dev';
 /* the song line: the address of the title reader (now/ in the repo). empty turns it off */
 window.NOW_API=window.NOW_API??'https://welle-now.carlosmarchinfo.workers.dev';
+/* plays in welle: the address of the counter (plays/ in the repo). empty turns it off */
+window.PLAYS_API=window.PLAYS_API??'https://welle-plays.carlosmarchinfo.workers.dev';
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
 // the station's own name, never a custom one: renames are personal and would split one station into many rows
@@ -168,7 +170,7 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 /* a new station: its name's letters rise from below and fade in, one after another */
 #name .ch{display:inline-block;white-space:pre;animation:chIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
 @keyframes chIn{from{opacity:0;transform:translateY(.6em)}}
-#name .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:is(#name,.plays) .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#name .ch{animation:none}}
 #meta{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other, the two buttons with a small pop */
@@ -467,14 +469,22 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .feat .ht b{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.25;margin-bottom:2px}
 .feat .fbar{grid-column:1/-1;display:flex;align-items:center;gap:8px}.feat .fbar small{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feat .fbar button{position:relative}
+.rise{margin:28px calc(var(--hg)*-1) 0;padding:22px var(--hg) 24px;background:var(--sunk)}
+.rtop,.rsub{display:flex;align-items:center;gap:4px}.rtop h2{flex:1;margin:0;font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.015em}
+.rgo{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform .15s}.rgo:active{transform:scale(.94)}
+.rgo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsub{margin:10px 0 12px}.rsub p{flex:1;margin:0;font-size:14px;line-height:20px;color:var(--mute)}.rsub p b{display:block;margin-bottom:2px;font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.rise .hgo:hover{background:light-dark(#e9e7e1,#2c2c2c)}
+.rise .shelf .hcard{width:216px}.rise .cvr{aspect-ratio:16/9;background:light-dark(#e9e7e1,#2c2c2c)}
+.hcard .plays{position:relative;margin-top:2px}.plays s{margin-right:6px}.plays strong{font-size:15px;font-weight:600;color:var(--ink)}
 .hbody :is(.tile,.hcard):focus-visible{outline-offset:2px}.shelf .hcard:focus-visible{outline-offset:-2px}
 @media(hover:hover){.tile:hover{background:light-dark(#e9e7e1,#2c2c2c)}
   :is(.tile,.hcard):hover .cst{opacity:1;transform:none}
   .now:is(.tile,.hcard):not(.jn):hover .eq{display:none}.now[data-card]:not(.jn):hover .px,.live .hcard.now:not([data-card],.jn):hover .pa,.hbody:not(.live) .hcard.now:not([data-card],.jn):hover .pl{display:block}}
 :is(.tile,.hcard):focus-visible .cst{opacity:1;transform:none}
-@media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}}
+@media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.rise .shelf .hcard{width:256px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
-@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard{transition:none}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard,.rgo{transition:none}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active{transform:none}}
 /* desktop: the sheet becomes a panel on the right, sliding in from the side */
 @media(min-width:900px){
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
@@ -981,17 +991,17 @@ let via='start',pend=null,pendT=0;
 const heard=s=>{const p=pend;if(!p||p.s!==s)return;pend=null;clearTimeout(pendT);if(play.last!==s.id){play.last=s.id;track('station_play',{...stP(s),source:p.via,load_ms:Date.now()-p.t,view_mode:mode,filtered:!!scope,locked})}};
 const liveSt=()=>live&&(byId.get(live)||(tuned&&tuned.id===live?tuned:null));
 function play(s){
-  if(!s)return;live=s.id;npOff(8000);songStop();listenStop('change');pend={s,t:Date.now(),via};clearTimeout(pendT);
+  if(!s)return;live=s.id;clearTimeout(cntT);cntS=null;npOff(8000);songStop();listenStop('change');pend={s,t:Date.now(),via};clearTimeout(pendT);
   if(s.url.startsWith('synth:')){audio.pause();audio.removeAttribute('src');startSynth(s);led('on');heard(s);listenStart(s);return}
   stopSynth();led('wait');audio.src=s.url;
   pendT=setTimeout(()=>{if(pend&&pend.s===s&&live===s.id)track('stream_error',{...stP(s),reason:'timeout',source:pend.via})},15000); // never errors, never sounds: a stream that hangs
   audio.play().catch(err=>{if(err&&err.name==='AbortError')return;live=null;pend=null;clearTimeout(pendT);npOff(0);track('stream_error',{...stP(s),reason:err&&err.name||'play_rejected'});if(tuned===s){led('');$('meta').textContent='This stream won’t play here. Try the next one.'}});
   fetch(host+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});
 }
-function hush(){live=null;npOff(paused?1500:8000);songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();led('')} // pausing keeps the stream on the element: without one, iOS drops the lock screen's player and its play button goes dead. playing again loads it afresh, so it's live
+function hush(){live=null;clearTimeout(cntT);cntS=null;npOff(paused?1500:8000);songStop();pend=null;clearTimeout(pendT);listenStop(paused?'pause':'stop');stopSynth();audio.pause();led('')} // pausing keeps the stream on the element: without one, iOS drops the lock screen's player and its play button goes dead. playing again loads it afresh, so it's live
 function stopAll(){hush();audio.removeAttribute('src');audio.load()}
 function led(st){$('led').className='led'+(st?' '+st:'')}
-audio.addEventListener('playing',()=>{if(paused)return;led('on');msState('playing');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s);npOn(s)}});
+audio.addEventListener('playing',()=>{if(paused)return;led('on');msState('playing');const s=liveSt();if(s){heard(s);listenStart(s);songStart(s);npOn(s);countPlay(s)}});
 audio.addEventListener('waiting',()=>{listenHold();if(on&&!paused)led('wait')});
 audio.addEventListener('pause',()=>{listenHold();if(audio.paused)msState('paused')}); // the system can pause us too: a call, another app's audio
 audio.addEventListener('error',()=>{if(on&&!paused&&audio.getAttribute('src')){const s=liveSt();live=null;npOff(0);songStop();pend=null;clearTimeout(pendT);listenStop('error');track('stream_error',{...stP(s),reason:'stream_error'});led('');$('meta').textContent='Signal lost. This stream is offline or blocked.'}});
@@ -1003,6 +1013,11 @@ function togglePause(){playPop();if(!on){powerUp();return}sfx.click();paused=!pa
 
 /* ---------- the song: what the station says it's playing ---------- */
 /* <audio> hides the titles inside a stream, so a small worker (now/) reads them. it's asked only while something plays, and only told the station's id */
+/* welle's own count of plays (plays/): 20 s on a station is one, at most one a day for each station here. it's told the station and nothing else, and what was counted today is remembered only on this device */
+const PAPI=String(window.PLAYS_API||'').replace(/\/+$/,'');let cntT=0,cntS=null;
+function countPlay(s){if(!PAPI||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.id)||cntS===s.id)return;clearTimeout(cntT);cntS=s.id;
+  cntT=setTimeout(()=>{cntS=null;if(live!==s.id||paused||audio.paused)return;const d=new Date().toISOString().slice(0,10),had=()=>{const c=store.get('counted',null);return c&&c.d===d?c.s:[]};if(had().includes(s.id))return;
+    fetch(PAPI+'/v1/'+s.id,{method:'POST',keepalive:true,credentials:'omit'}).then(r=>{if(r.ok)store.set('counted',{d,s:[...had(),s.id]})}).catch(()=>{})},2e4)}
 const NAPI=String(window.NOW_API||'').replace(/\/+$/,'');
 let song=null,songT=0,songId=null; // song: {id,t}, songId: the station being asked about
 const songMem=new Map(),SONGKEEP=180000; // the last song read from each station, {t,a,at}: stations refuse now and then, so a song outlives a missed read, and is there when you come back
@@ -1909,7 +1924,10 @@ function placeGrid(c,n,f,g0){const st=f==='saved'?listStations('saved'):f==='reg
   for(const s of lit){const i=Math.floor((s.x+nearOff(s.x,cx)-x0)/q),j=Math.floor((s.y-y0)/q);if(i>=0&&j>=0&&i<n&&j<n)g[j*n+i]++}
   return(i,j)=>{const k=g[j*n+i];if(k)return f==='saved'?1:.62+Math.min(.38,Math.log2(k)*.09);const x=Math.floor(wrapX(x0+(i+.5)*q)*MW/BW),y=Math.floor((y0+(j+.5)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?f==='saved'?-.3:-.42:0}} // below zero: land, in the grille's own grey. yours are few, so they stand out more
 /* a station's cover: where it is, the land around it with one big dot in the middle, orange as on the map */
-function spotGrid(s,n){const q=56/n,m=n>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-m);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-m)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
+function spotGrid(s,n,nx=n,ny=n){const q=56/n,m=nx>>1,k=ny>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-k);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-k)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
+/* the same on a wide cover (the trending band): dots of the same reach, more of them across */
+function drawWide(x,s,w,h){const nx=27,q=w*.94/nx,ny=Math.floor(h*.94/q)-1|1,g=spotGrid(s,23,nx,ny),ox=(w-nx*q)/2,oy=(h-ny*q)/2;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=g(i,j);if(!a)continue;x.fillStyle=a<0?C.land:C.or;x.beginPath();x.arc(ox+(i+.5)*q,oy+(j+.5)*q,Math.max(.5,q*.47*Math.abs(a)),0,7);x.fill()}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
 const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
 function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?15:land?23:21):small?11:17,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
@@ -1919,7 +1937,8 @@ function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='co
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
     if(ground&&(quiet||r<.3)){quiet=true;r=.15+(flip?.55:.8)*ground(i,j)}
     x.fillStyle=quiet?(flip?C.mute:C.land):spot?C.or:flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
-function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr);if(!w||!C.ink)return;c.width=c.height=w;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
+function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.round(c.parentNode.clientHeight*dpr);if(!w||!C.ink)return;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
+  if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawWide(x,vs[0][1],w,ht);return}c.width=c.height=w;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
   const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
@@ -2012,10 +2031,15 @@ function drawList(){if(!stations.length||!browsing())return;const st=hbody.scrol
 /* the search box leaves with the page as it scrolls; while searching it stays */
 function htopY(){$('htop').style.transform=searching?'':`translateY(${-Math.min(52,Math.max(0,hbody.scrollTop))}px)`}
 hbody.addEventListener('scroll',htopY,{passive:true});
+const shelfGo=(s,t)=>[[-1,'Back'],[1,'More']].map(([d,l])=>{const g=el('button','hgo');g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg>`;g.setAttribute('aria-label',`${l}: ${t}`);g.onclick=()=>s.scrollBy({left:d*s.clientWidth*.8,behavior:RM.matches?'auto':'smooth'});return g});
 function shelfOf(t,cards,id,all,box){if(cards.length<(box?1:2))return;const h=el('div','hsec'),s=el('div','shelf');s.dataset.shelf=id;s.append(...cards);h.append(el('h2',null,t));
   if(all){const a=el('button','hall','Show all');a.setAttribute('aria-label',`Show all: ${t}`);a.onclick=typeof all==='function'?all:()=>setTagTab(all);h.append(a)}
-  for(const [d,l] of [[-1,'Back'],[1,'More']]){const g=el('button','hgo');g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg>`;g.setAttribute('aria-label',`${l}: ${t}`);g.onclick=()=>s.scrollBy({left:d*s.clientWidth*.8,behavior:RM.matches?'auto':'smooth'});h.append(g)}
-  (box||hbody).append(h,s)}
+  h.append(...shelfGo(s,t));(box||hbody).append(h,s)}
+/* trending gets a band of its own across the page: wide covers, and the plays of the day before struck out beside the latest. radio browser counts a day's plays (clicks) and the change from the day before (trend); sample stations have no count, so no line */
+function riseBand(){const all=listPool('trending'),top=all.slice(0,14);if(top.length<2)return;const e=el('section','rise'),h=el('div','rtop'),r=el('div','rsub'),p=el('p'),s=el('div','shelf'),go=el('button','rgo'),t='Trending stations';
+  e.setAttribute('aria-label',t);go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';go.setAttribute('aria-label',`Show all: ${t}`);go.onclick=()=>{stSeg='trending';setTagTab('stations')};
+  h.append(el('h2',null,'Trending'),go);p.append(el('b',null,'Played more than the day before'),all.length>top.length?`The first ${top.length} of ${all.length} stations on the rise.`:'Stations on the rise.');r.append(p,...shelfGo(s,t));s.dataset.shelf='trending';
+  s.append(...top.map(z=>{const b=stCard(z,'trending');if(z.clicks>0){const l=el('small','plays'),was=Math.max(0,z.clicks-z.trend).toLocaleString(),now=z.clicks.toLocaleString(),o=el('s',null,was),n=el('strong',null,now+' plays');o.setAttribute('aria-hidden','true');l.append(o,n,el('span','sr',`, up from ${was}`));b.append(l)}return b}));e.append(h,r,s);hbody.append(e)}
 /* tags that turn up on the same stations, weighed so the ones that go with everything don't always win */
 function kin(t){const all=new Map(),w=new Map();for(const s of stations){const me=s.tags&&s.tags.includes(t);for(const x of s.tags||[]){if(x===t||GENERIC.has(x)||htSet.has(kindOf(x)+'|'+x))continue;all.set(x,(all.get(x)||0)+1);if(me)w.set(x,(w.get(x)||0)+1)}}
   return[...w].filter(([x,c])=>c>2&&kindOf(x)!=='topic').sort((a,b)=>b[1]/Math.sqrt(all.get(b[0]))-a[1]/Math.sqrt(all.get(a[0]))).map(([x])=>[x,all.get(x)])}
@@ -2047,7 +2071,7 @@ function renderHome(){if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations
     const g0=arr(pick.genre)[0]||my.genre[Math.floor(Date.now()/864e5)%Math.min(3,my.genre.length)]||tuned&&(groups[tagOf.get(tuned.id)]||{}).t||by.genre[0]&&by.genre[0][0];
     const kn=g0?kin(g0).slice(0,13):[],one=t=>({[kindOf(t)]:[t]}),land=tuned&&tuned.country;
     if(kn.length>2){const h=el('div','hsec');h.append(el('h2',null,'More like '+title(g0)));hbody.append(h,featCard(one(kn[0][0])));const s=el('div','shelf');s.dataset.shelf='kin';s.style.marginTop='14px';s.append(...kn.slice(1).map(([t,c])=>card(one(t),c,'more_like')));hbody.append(s)}
-    for(const k of ['popular','trending']){const lp=listPool(k).slice(0,14);shelfOf(k==='popular'?'Popular stations':'Trending stations',lp.map(s=>stCard(s,k)),k,()=>{stSeg=k;setTagTab('stations')})}
+    shelfOf('Popular stations',listPool('popular').slice(0,14).map(s=>stCard(s,'popular')),'popular',()=>{stSeg='popular';setTagTab('stations')});riseBand();
     if(land){const o={country:[land]},gs=facetCounts('genre',o).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land')}
     const fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1;secs(['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)));addCounts()} // the kinds you picked in onboarding come first
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
@@ -2598,6 +2622,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.7.0','2026-12-30','See what’s on the rise','The Trending band in Browse, wide covers with the plays of the day before struck out beside the latest',['Trending stations have a band of their own in Browse, with each station’s plays next to the day before']],
   ['2.6.1','2026-12-30','Browse as it looks now',0,[],['The clip on the news card shows Browse as it is today: the search icon, orange chips and the new covers']],
   ['2.6.0','2026-12-30','More room in Settings','Settings on a phone, with one slim bar under it for the station playing',['In What’s new, a release that came with an announcement can show it again'],['On phones the player shrinks to one slim bar while Settings is open','What’s new has no button in the way of the releases']],
   ['2.5.4','2026-12-30','Swipe the news away',0,[],['Swipe the news card down to close it','Bolder covers on its shelves, and a clearer edge in the dark']],

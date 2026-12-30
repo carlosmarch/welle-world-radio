@@ -10,7 +10,7 @@ const wav=(()=>{const n=8000*120,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.wr
 async function route(r){const q=r.request(),u=q.url();
   if(u.startsWith(HOST)){const f=path.join(ROOT,new URL(u).pathname.slice(1)||'index.html');return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:MIME[f.split('.').pop()]||'text/plain'}):r.fulfill({status:404,body:''})}
   if(q.resourceType()==='media')return r.fulfill({body:wav,contentType:'audio/wav'});
-  if(/googletagmanager|google-analytics|dzcdn|welle-sync/.test(u))return r.abort();
+  if(/googletagmanager|google-analytics|dzcdn|welle-sync|welle-plays/.test(u))return r.abort();
   if(q.method()!=='GET')return r.continue();
   const k=path.join(CACHE,crypto.createHash('sha1').update(u).digest('hex'));
   try{if(!fs.existsSync(k)){const a=await r.fetch({timeout:40000});if(!a.ok())return r.fulfill({response:a});fs.writeFileSync(k+'.h',JSON.stringify(a.headers()));fs.writeFileSync(k,await a.body())}
@@ -28,6 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '2.7.0':[178,async p=>{await browse(p);await p.evaluate(()=>{const b=document.getElementById('hbody');b.scrollTop+=b.querySelector('.rise').getBoundingClientRect().top-116});await wait(p,1200)},{h:700}],
   '2.6.0':[260,async p=>{await p.tap('#cog');await wait(p,1200)}],
   '2.5.3':[164,async p=>{await browse(p);await chip(p,/^Stations$/);await p.locator('#hbody .row').nth(1).tap();await wait(p,3000)}],
   '2.5.2':[4,async p=>{await p.waitForSelector('#ann:not([hidden])',{timeout:60000});await wait(p,1500)},{store:{news:0},url:'',h:700}],
