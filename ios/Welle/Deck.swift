@@ -34,7 +34,13 @@ import SwiftUI
         let most: CGFloat = wide ? .infinity : 960
         let lp = radio.listPart, ds = 1 - lp, art = radio.artH, pad = wide ? 24 : max(w * 0.04, 16)
         VStack(spacing: 0) {
-            if radio.deckH > radio.deckC || radio.deckL > 1 { DeckList().frame(maxWidth: most, maxHeight: .infinity) } // stays while a pull takes it below the controls: the finger is on it
+            /* there from the moment the deck opens, at the height it will have, behind an opening that grows with the deck: the rows rise with the panel instead of finding their place on the way */
+            if radio.deckL > 0 || radio.deckH > 0 {
+                DeckList().frame(maxWidth: most).frame(height: radio.listH)
+                    .frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped()
+                    .mask(VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16) })
+                    .contentShape(Rectangle()).allowsHitTesting(radio.deckL > 1).accessibilityHidden(radio.deckL < 2)
+            }
             if let img = radio.art, art > 0 {
                 let side = max(0, art - 24)
                 Button { radio.artMenu() } label: { Image(uiImage: img).resizable().scaledToFill().frame(width: side * ds, height: side * ds).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 14)) }
@@ -101,9 +107,13 @@ import SwiftUI
                     .background(alignment: .top) { ScrollSpy(pull: { d, v, end in radio.listPulled(d, v, end) }) }
             }
             .scrollIndicators(.hidden)
-            .mask(VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16) })
             .onAppear { if let t = radio.tuned { at.scrollTo(t.id, anchor: .center) } }
             .onChange(of: radio.tuned) { _, t in if let t { at.scrollTo(t.id) } } // only as far as it takes to bring it into view
+            .onChange(of: radio.deckL > 1) { _, on in // scrolled away and closed: it opens on what's playing again
+                guard on, let t = radio.tuned else { return }
+                var now = Transaction(); now.disablesAnimations = true
+                withTransaction(now) { at.scrollTo(t.id, anchor: .center) }
+            }
             .onChange(of: radio.rows.first) { if let t = radio.tuned { at.scrollTo(t.id, anchor: .center) } }
         }
     }

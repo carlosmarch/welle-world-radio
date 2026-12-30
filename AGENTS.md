@@ -51,7 +51,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
-| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.8.9. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.8.10. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
 
 ### Map of `index.html`
 
@@ -205,7 +205,7 @@ On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`):
 | A genre and one other tag but a topic | One picture: the other tag, with the genre's pattern in grey around it. On a country only that genre's stations are lit | `under` in `drawCover()` |
 | Any other mix | Up to four covers in a square | `paintCover()` |
 
-The rows in Browse carry them too: a station its own, in My stations, Stations and search (`crow()`, `srow()`), a saved filter its mix (`selRow()`). Unchecked in My stations, a cover fades by half. The deck’s list has them too (`dlRow()`, `dlFill()`), each made only when its row comes near (`dlIO`), because a tuned filter can list thousands.
+The rows in Browse carry them too: a station its own, in My stations, Stations and search (`crow()`, `srow()`), a saved filter its mix (`selRow()`). Unchecked in My stations, a cover fades by half. The deck’s list has them too (`dlRow()`, `dlFill()`), each made only when its row comes near (`dlIO`), because a tuned filter can list thousands. The rows are put in place for the height the list opens to, before the deck moves, so they rise with it.
 
 They're graphite only, but for the orange dot that marks a station's place. On top sits one disc (`.cst`, `CST`), in the corner of a cover and in the middle of a small one. On the tuned one it's orange with four bars of the scale (`.eq`), which move while it plays (`.live` on `#hbody`) and stand still while paused. Under a mouse pointer the others show play, a tuned tag × (a tap lets go of it) and the station playing pause; one just tapped keeps its bars until the pointer leaves (`lit()`, `.jn`). The grille has 17 dots a side for patterns and 21–23 for figures (11 and 15 on small covers), so keep a pattern's waves at least four dots long, or they turn to noise. Suggest, don't illustrate: no icons, faces or objects. No bars of different heights either: they belong to the scale and to the sign on the tuned cover. A new genre word goes in `GFAM`, a new topic in `TFIELD`. Only covers near the screen hold a picture (`coverIO`), and `paintCovers()` redraws them on a change of theme.
 

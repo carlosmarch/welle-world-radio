@@ -387,6 +387,7 @@ extension Radio {
     var deckC: CGFloat { Radio.dc + artH }
     var stops: [CGFloat] { list.isEmpty ? [0, deckC] : [0, deckC, max(deckC, roofH - (browse.searching ? 12 : 0))] }
     var listPart: CGFloat { let c = deckC, t = stops.last ?? 0; return deckH > c && t > c ? min(1, (deckH - c) / (t - c)) : 0 } // 0 at the controls … 1 with the list all the way up
+    var listH: CGFloat { max(0, (stops.last ?? 0) - Radio.dc) } // the list's height once it's all the way up
     var openPart: CGFloat { min(1, deckH / deckC) }
     var smallArt: CGFloat { art == nil ? 0 : artH > 0 ? max(1 - deckH / deckC, listPart) : 1 }
 
@@ -432,9 +433,9 @@ extension Radio {
     /* the deck lists what's on the scale, in its order: all of what's tuned, or with nothing tuned the stations around the needle, fifty each way. those rows hold still until what's playing leaves them or gets near their end */
     func fillRows() {
         if list.isEmpty { rows = []; if deckL > 1 { setLevel(1, quiet: true) }; return }
-        if scope != nil { rowsNear = false; if rows != list { rows = list } } else if deckH > deckC { nearRows() }
+        if scope != nil { rowsNear = false; if rows != list { rows = list } } else if deckH > 0 || deckL > 0 { nearRows() }
     }
-    func markRows() { if scope == nil, deckH > deckC || deckL > 1 { nearRows() } }
+    func markRows() { if scope == nil, deckH > 0 || deckL > 0 { nearRows() } }
     private func nearRows() {
         let i = tuned.flatMap(list.firstIndex(of:))
         if rowsNear, rows.allSatisfy({ on_.contains($0.id) }) {
