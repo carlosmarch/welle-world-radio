@@ -182,7 +182,9 @@ extension Radio {
         it.append(MenuItem(label: "Hide this station", mark: .icon("hide"), warn: true) { self.hide(s) })
         open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.land, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))
     }
-    /* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song */
+    /* tap the small cover: the deck opens on the big one. a short screen has none, so there it's the menu at once */
+    func artOpen() { if artH > 0 { setLevel(1) } else { artMenu() } }
+    /* tap the big cover, or hold either one: what you can do with the song. it works while paused too, so it goes by the cover's song */
     func artMenu() {
         guard let s = tuned, !artT.isEmpty else { return }
         let p = Songs.parts(artT)

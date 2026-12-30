@@ -58,8 +58,8 @@ import SwiftUI
             if let art = radio.art { // the song's cover, small while the big one isn't showing
                 Image(uiImage: art).resizable().scaledToFill().frame(width: 44 * sp, height: 44 * sp).clipShape(RoundedRectangle(cornerRadius: 10))
                     .opacity(sp).padding(.trailing, 12 * sp)
-                    .tapHold({ radio.artMenu() }, hold: { radio.artMenu() })
-                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, star it, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5).modifier(DeckSlide())
+                    .tapHold({ radio.artOpen() }, hold: { radio.artMenu() })
+                    .accessibilityLabel(radio.artH > 0 ? "\(radio.artT): show the cover big, with the player controls" : "\(radio.artT): find it on Spotify or Deezer, star it, or see songs heard").accessibilityHidden(sp <= 0.5).allowsHitTesting(sp > 0.5).modifier(DeckSlide())
                     .modifier(Held(on: held, late: 0.05, small: false))
             }
             Name(slim: slim, phone: phone).modifier(Held(on: held, late: 0.05, small: false))
