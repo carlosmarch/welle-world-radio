@@ -2051,7 +2051,7 @@ function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'fea
 function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
 /* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
 function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
-  if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k);hchips.append(b)}
+  if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k===tagTab?'all':k);hchips.append(b)} // the chip you're on lets go: back to All
   for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=b.dataset.k==='region'&&!pick.country}
   const ps=inList()?[]:FACETS.flatMap(([f])=>arr(pick[f]).map(v=>{const n=cardName({[f]:[v]}),b=el('button','pill pk');b.append(el('span',null,n),el('span','x','×'));b.setAttribute('aria-label','Remove '+n);b.onclick=()=>tapTag(f,v,'chip');return b}));
   if(ps.length){const o=clonePick(pick),y=selIndex(o)>=0,l=selLabel(o),sv=el('button','sbtn psv');sv.append(saveIco(y));sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${l} from My stations`:`Save ${l} to My stations`);sv.onclick=()=>{toggleSel(o);const n=hchips.querySelector('.psv');if(n&&selIndex(o)>=0){n.firstChild.classList.add('pop');burst(n)}};ps.push(sv)}
@@ -2622,6 +2622,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.7.1','2026-12-30','Tap a chip again to leave it',0,[],['In Browse, tapping the chip you’re on goes back to All']],
   ['2.7.0','2026-12-30','See what’s on the rise','The Trending band in Browse, wide covers with the plays of the day before struck out beside the latest',['Trending stations have a band of their own in Browse, with each station’s plays next to the day before']],
   ['2.6.1','2026-12-30','Browse as it looks now',0,[],['The clip on the news card shows Browse as it is today: the search icon, orange chips and the new covers']],
   ['2.6.0','2026-12-30','More room in Settings','Settings on a phone, with one slim bar under it for the station playing',['In What’s new, a release that came with an announcement can show it again'],['On phones the player shrinks to one slim bar while Settings is open','What’s new has no button in the way of the releases']],
