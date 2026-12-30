@@ -600,10 +600,11 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 @keyframes newsIn{from{opacity:0;transform:translateY(24px)}}
 @media(prefers-reduced-motion:reduce){.nveil,.ncard{animation:onbIn .2s ease}.news.out .ncard{transform:none;opacity:0;transition:opacity .2s}}
 /* an announcement: one card over the darkened radio, its words between two shelves of covers, with the mark above it and Close below */
-.ann{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.8);animation:onbIn .34s ease}
+.ann{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,calc(.8*(1 - var(--p,0))));animation:onbIn .34s ease}
 .ann[hidden]{display:none}.ann.out{pointer-events:none;opacity:0;transition:opacity .28s}
+.amark,.ax{opacity:calc(1 - 3*var(--p,0))}.ann.aset,.ann.aset>*{transition:background-color .28s,opacity .28s,transform .28s cubic-bezier(.2,.8,.2,1)}
 .amark{flex:none;width:44px;height:44px;margin-top:auto;fill:#fff}
-.acard{flex:none;width:100%;max-width:360px;margin:12px 0 8px;border-radius:20px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.25);text-align:center;outline:none;animation:newsIn .34s cubic-bezier(.2,.8,.2,1)}
+.acard{flex:none;position:relative;z-index:1;width:100%;max-width:360px;margin:12px 0 8px;border-radius:20px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px light-dark(transparent,var(--land)),0 18px 50px rgba(0,0,0,.25);text-align:center;outline:none;animation:newsIn .34s cubic-bezier(.2,.8,.2,1)}
 .ashelf{display:flex;align-items:flex-end;justify-content:center;gap:12px;padding-top:20px;border-bottom:8px solid var(--line)}
 .ashelf span{flex:none;aspect-ratio:1;border-radius:10px 10px 0 0;overflow:hidden;background:var(--sunk);animation:annL .8s cubic-bezier(.2,.8,.2,1) backwards}.ashelf canvas{display:block;width:100%;height:100%}
 .ashelf:last-child{padding-top:0;margin-bottom:16px}.ashelf:last-child span{animation-name:annR}
@@ -2593,6 +2594,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.5.4','2026-12-30','Swipe the news away',0,[],['Swipe the news card down to close it','Bolder covers on its shelves, and a clearer edge in the dark']],
   ['2.5.3','2026-12-30','Covers in Stations','Popular stations in Browse, each with a cover that marks where it is in orange',[],['In Stations and in search every station has its cover, with the orange bars on the one playing']],
   ['2.5.2','2026-12-30','News on a card','A card over the darkened map, Every kind of radio, on one page, between two shelves of tag covers',[],['What’s new is announced on one card, and every release stays in Settings']],
   ['2.5.1','2026-12-30','A touch of orange in Browse','Browse with Spanish and Peru picked, both chips orange like the one for All, above station covers with an orange dot where each station is',[],['The chip you’re on and the tags you’ve picked are orange','A station’s cover marks where it is in orange, as on the map']],
@@ -2675,13 +2677,23 @@ addEventListener('keydown',e=>{if(!newsOpen())return;e.stopImmediatePropagation(
   else if(e.key==='Tab'){const f=[...ncard.querySelectorAll('button')],a=f.indexOf(document.activeElement);e.preventDefault();f[a<0?(e.shiftKey?f.length-1:0):(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 /* the announcement: any one piece of news on a card. {id, title, text, go: the button, note: small print, act: what the button does, art: two shelves of covers, [a pick as in a filter, its width in px]} */
 const ANN={id:'browse',title:'Every kind of radio, on one page',text:'Meet Browse: search, your stations and every genre, mood and country, beside Map.',go:'Open Browse',note:'You’ll find every release in Settings → What’s new.',act:newsGo,
-  art:[[['mood','chill',84],['genre','jazz',90],['country','Brazil',80],['genre','rock',96],['era','1980s',84]],[['lang','spanish',88],['genre','house',80],['country','Italy',96],['genre','folk',84],['topic','news',90]]]};
+  art:[[['mood','chill',84],['genre','jazz',90],['genre','hip hop',80],['genre','rock',96],['era','1980s',84]],[['lang','spanish',88],['genre','soul',96],['genre','house',80],['genre','folk',88],['topic','sports',84]]]};
 const ann=$('ann'),acard=$('acard');let annOn=null,annT=0,annBack=null;const annOpen=()=>!!annOn;
 function openAnn(a){if(annOpen())return;annOn=a;track('announcement_open',{announcement:a.id});closeMenu();annBack=document.activeElement;clearTimeout(annT);
   const shelf=l=>{const e=el('div','ashelf');e.setAttribute('aria-hidden','true');for(const [f,v,w] of l){const b=el('span'),c=el('canvas');b.style.width=w+'px';c._vs=[[f,v]];b.append(c);e.append(b)}return e};
   const t=el('div','atext'),h=el('h2',null,a.title),p=el('p',null,a.text),g=el('button','tbtn go',a.go);h.id='atitle';p.id='adesc';g.onclick=()=>{closeAnn('go');a.act()};t.append(h,p,g);if(a.note)t.append(el('small',null,a.note));
-  acard.replaceChildren(shelf(a.art[0]),t,shelf(a.art[1]));ann.classList.remove('out');ann.hidden=false;ann.scrollTop=0;for(const c of acard.querySelectorAll('canvas'))paintCover(c);acard.focus({preventScroll:true})}
+  acard.replaceChildren(shelf(a.art[0]),t,shelf(a.art[1]));ann.classList.remove('out','aset');annPull(0);ann.hidden=false;ann.scrollTop=0;for(const c of acard.querySelectorAll('canvas'))paintCover(c);acard.focus({preventScroll:true})}
 function closeAnn(how){if(!annOpen())return;track('announcement_close',{announcement:annOn.id,via:how});annOn=null;sfx.click();ann.classList.add('out');annT=setTimeout(()=>{ann.hidden=true;acard.textContent=''},300);if(annBack&&annBack!==document.body&&annBack.isConnected)annBack.focus({preventScroll:true})}
+/* swipe down to put it away: the card follows the finger while the veil, the mark and Close fade */
+let aw=null;const annPull=d=>{acard.style.cssText=d?`animation:none;transform:translateY(${d}px)`:'';ann.style.setProperty('--p',Math.min(1,d/innerHeight))};
+ann.addEventListener('touchstart',e=>{const t=e.touches[0];aw=!annOn||e.touches.length>1||ann.scrollTop>0?null:{x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),v:0,d:0,on:false}},{passive:true});
+ann.addEventListener('touchmove',e=>{if(!aw)return;const t=e.touches[0],dx=t.clientX-aw.x,dy=t.clientY-aw.y;
+  if(!aw.on){if(Math.hypot(dx,dy)<10)return;if(dy<Math.abs(dx)*1.3){aw=null;return}aw.on=true;ann.classList.remove('aset')}
+  e.preventDefault();const n=performance.now();aw.v=(t.clientY-aw.ly)/Math.max(1,n-aw.lt);aw.ly=t.clientY;aw.lt=n;aw.d=Math.max(0,dy);annPull(aw.d)},{passive:false});
+const awEnd=e=>{const w=aw;aw=null;if(!w||!w.on||!annOpen())return;const go=e.type==='touchend'&&(w.v>.4||w.v>-.4&&w.d>acard.offsetHeight*.3);
+  if(!RM.matches)ann.classList.add('aset');if(!go){annPull(0);acard.style.animation='none';return}
+  if(!RM.matches)annPull(innerHeight);closeAnn('swipe')};
+ann.addEventListener('touchend',awEnd);ann.addEventListener('touchcancel',awEnd);
 $('ax').onclick=()=>closeAnn('close');ann.onclick=e=>{if(e.target===ann)closeAnn('veil')};
 addEventListener('keydown',e=>{if(!annOpen())return;e.stopImmediatePropagation(); // the radio's own keys wait
   if(e.key==='Escape'){e.preventDefault();closeAnn('esc')}
