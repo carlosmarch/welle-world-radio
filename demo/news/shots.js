@@ -28,6 +28,7 @@ const step=async(p,ms=1000/FPS)=>{await p.clock.runFor(ms);await p.evaluate(ms=>
 const freeze=async p=>{await p.clock.pauseAt(await p.evaluate(()=>Date.now())+200);await step(p,1)};
 /* pictures: [top of the crop, what to do first]. clips: [top, frames, what to do first, what happens before frame i] */
 const STILL={
+  '2.10.0':[488,async p=>{await p.locator('#readout').click({delay:650});await p.mouse.move(2,2);await wait(p,900)},{h:800}],
   '2.8.9':[56,async p=>{await p.tap('#qplay');await wait(p,1500);for(let i=0;i<2;i++){await p.tap('#dgrip');await wait(p,1100)}}],
   '2.8.0':[178,async p=>{await browse(p);const at=()=>p.evaluate(()=>{const b=document.getElementById('hbody');b.scrollTop+=b.querySelector('.rare').parentNode.getBoundingClientRect().top-132});await at();await p.waitForSelector('.rare:not(.wait)',{timeout:20000});await at();await wait(p,1200)},{h:700}],
   '2.7.0':[178,async p=>{await browse(p);await p.evaluate(()=>{const b=document.getElementById('hbody');b.scrollTop+=b.querySelector('.rise').getBoundingClientRect().top-116});await wait(p,1200)},{h:700}],

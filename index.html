@@ -376,7 +376,7 @@ button.kbd:active,button.kbd.down{transform:translateY(2px);box-shadow:inset 0 -
 @media(max-width:899.98px) and (max-height:479.98px){.grip{display:block;flex:none;height:12px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}} /* no handle: just room above the home gesture */
 .menuBg{position:fixed;inset:0;z-index:11;display:none;background:rgba(0,0,0,.18)}
 .menuBg.show{display:block}
-.menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+.menu{box-sizing:border-box;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:436px;margin:0 auto;z-index:12;background:var(--bg);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:8px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
 .menu.show{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .mhead{padding:10px 12px 8px}.mhead b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mhead small{font-size:13px;color:var(--mute)}
 .mitem{display:block;width:100%;height:52px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16px "Inter Tight",sans-serif;text-align:left;padding:0 12px;cursor:pointer}
@@ -1707,7 +1707,7 @@ function vList(k,term){
   const lp=listPool(k),lk=k+':'+lp.map(s=>s.id).join(','),ok=k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
   for(const s of out)results.append(crow(s,()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
-const ICO={hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+const ICO={site:FICO.country,hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   news:'<path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -2272,6 +2272,7 @@ function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP
   if(sg)menu.append(...songLinks(sg,stP(s)));
   if(s===tuned&&(sg||songs.length))item('Songs heard',()=>{closeMenu();openSongs()},'','songs');
   item('Share',()=>{closeMenu();share(s,s===tuned?tunedPick():null)},'','share');
+  if(s.site){const a=el('a','mitem','Visit website');a.href=s.site;a.target='_blank';a.rel='noopener noreferrer';a.prepend(icoFor('site'));a.append(chev('out'));a.onclick=()=>{track('station_site',stP(s));closeMenu()};menu.append(a)} // a new tab: the radio keeps playing
   item('Rename',()=>{menu.textContent='';const f=el('form','mrename');const inp=el('input');inp.value=s.name;inp.maxLength=60;inp.setAttribute('aria-label','Station name');
     const row=el('div','mrow'),reset=el('button','mitem small','Reset'),ok=el('button','mitem small primary','Save');reset.type='button';
     reset.onclick=()=>{closeMenu();track('station_rename_reset',stP(s));renameStation(s,'');toast(`Name reset to ${s.orig}`)};row.append(reset,ok);f.append(el('small',null,'Rename station'),inp,row);menu.append(f);
@@ -2611,11 +2612,13 @@ const TELL=[['smooth jazz','smooth jazz'],['jazz','jazz\\w*'],['blues','blues'],
   ['pop','k ?pop|j ?pop|pop'],['hits','hits?|hitradio|hitz|exitos|sucessos|top 40|charts?|хиты?']].map(([t,p])=>[t,new RegExp(' (?:'+p+') ')]);
 function tell(name){const n=flat(name).replace(/little rock|round rock|good news/g,''),out=[];for(const [t,x] of TELL){if(x.test(n)&&out.push(t)>3)break}return out}
 /* one Radio Browser station as Welle keeps it, or null when it won't play here. without coordinates it's marked approx: settle() finds it a place */
+/* listeners type these addresses in: only a real web address gets through */
+function siteOf(u){try{const a=new URL((u||'').trim());return /^https?:$/.test(a.protocol)&&a.hostname.includes('.')?a.href:''}catch(e){return''}}
 function fromApi(s,https){const url=s.url_resolved||s.url,lat=+s.geo_lat,lon=+s.geo_long;
   const at=s.geo_lat!=null&&s.geo_long!=null&&isFinite(lat)&&isFinite(lon)&&(lat!==0||lon!==0);if(!url||s.hls===1)return null;if(https&&!url.startsWith('https:'))return null;
   const name=(s.name||'').trim().replace(/\s+/g,' ');if(!name||creed(name,s.tags))return null;
   const tags=secular((s.tags||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean)).slice(0,6);
-  return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',...(tags.length?{tags}:{tags:tell(name),told:true})}}
+  return {id:s.stationuuid,name,url,...(at?{lat,lon}:{approx:true}),clicks:s.clickcount||0,country:s.country||'',state:s.state||'',codec:s.codec||'',br:s.bitrate||0,langs:(s.language||'').toLowerCase().split(/[,;\/]/).map(t=>t.trim()).filter(Boolean).slice(0,3),trend:s.clicktrend||0,votes:s.votes||0,art:/^https:\/\//.test(s.favicon||'')?s.favicon:'',site:siteOf(s.homepage),...(tags.length?{tags}:{tags:tell(name),told:true})}}
 /* many popular stations have no coordinates. each settles near a place that already has a station, in its state when we know a few there, otherwise in its country: a disc round the middle would draw a blob on the map. its id picks the place, so it's the same every time, and one placed before stays where it was. no country, no place */
 function settle(l,base){let by=null;const key=(c,st)=>c+'|'+norm(st).trim();
   const index=()=>{by=new Map();for(const s of base)if(!s.approx&&s.country)for(const k of new Set([key(s.country,''),key(s.country,s.state)])){let a=by.get(k);if(!a)by.set(k,a=new Map());const p=s.lat.toFixed(1)+','+s.lon.toFixed(1);if(!a.has(p))a.set(p,s)} // each place once: a city full of stations doesn't draw them all in
@@ -2628,10 +2631,10 @@ function settle(l,base){let by=null;const key=(c,st)=>c+'|'+norm(st).trim();
 const twin=s=>norm(s.orig||s.name)+'|'+(s.approx?s.country:s.lat.toFixed(1)+s.lon.toFixed(1)),namesake=s=>norm(s.orig||s.name)+'|'+s.country;
 function uniq(l,seen=new Set()){const out=[];for(const ap of [false,true])for(const s of l){if(!!s.approx!==ap||seen.has(s.id)||seen.has(twin(s)))continue;seen.add(s.id).add(twin(s)).add(namesake(s));out.push(s)}return out.sort((a,b)=>b.clicks-a.clicks)}
 /* the station list stays on the device (Cache Storage, not localStorage: it's a few megabytes). a return visit starts from it at once and, once a day, fetches a fresh copy in the background for next time; missing or older than a week, it waits for the network as before, and still falls back to it when the network fails */
-const SKEY='stations-v1',SAGE=7*864e5,FRESH=864e5,nst0=a=>a.length.toLocaleString()+' stations';
+const SKEY='stations-v2',SAGE=7*864e5,FRESH=864e5,nst0=a=>a.length.toLocaleString()+' stations';
 async function keptStations(){try{const r=await(await caches.open('welle')).match(SKEY);const k=r&&await r.json();return k&&Array.isArray(k.list)&&k.list.length?k:null}catch(e){return null}}
 async function keepStations(list,all){ // all: with the stations that have no coordinates
-  try{await(await caches.open('welle')).put(SKEY,new Response(JSON.stringify({t:Date.now(),all,list}),{headers:{'content-type':'application/json'}}))}catch(e){}}
+  try{const c=await caches.open('welle');await c.delete('stations-v1');await c.put(SKEY,new Response(JSON.stringify({t:Date.now(),all,list}),{headers:{'content-type':'application/json'}}))}catch(e){}}
 async function fetchList(geo,limit,wait){const q=`/json/stations/search?has_geo_info=${geo}&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`,https=location.protocol==='https:';
   for(const h of d3.shuffle(API.slice())){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),wait);
     try{const r=await fetch(h+q,{signal:ctl.signal});if(!r.ok)continue;const j=await r.json();host=h;
@@ -2755,6 +2758,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.10.0','2026-12-30','Visit a station’s website','The station menu open on a phone, with Visit website under Share',['Visit website in the station menu opens the station’s own page in a new tab, while the radio keeps playing'],['On short screens the station menu scrolls, so nothing is cut off']],
   ['2.9.0','2026-12-30','Slide the player by its cover',0,['Slide the song’s cover or the controls down to close the player, or up for the list'],['In Browse, tapping the station’s name pauses and plays, as on the map; the Map button leads back']],
   ['2.8.10','2026-12-30','The list opens in one movement',0,[],[],['The player’s list rises with the panel, its stations already in place']],
   ['2.8.9','2026-12-30','Covers in the player’s list','The player’s list open on a phone, each station with a cover that marks where it is in orange',[],['In the player’s list every station has its cover, with the orange bars on the one playing','At the top of the player’s list, keep pulling down to go back to the controls']],
