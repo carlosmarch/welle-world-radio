@@ -12,7 +12,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 - **The idea:** a Braun radio reduced to its tuning scale. You see the world through its speaker grille.
 - **The picture:** a world map made of grille dots with station dots on it and a fixed orange ring in the centre. Zoomed out, the same grille shows a globe instead; it blends into the flat map as you zoom in (`globeAmt()`), and both wrap west to east without an edge. Below it is a long scale of vertical bars, one per station, with a single orange needle.
 - **Who it's for:** anyone who wants to wander the world's radio by place, genre or mood without accounts, ads or clutter.
-- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins. All personal state lives in the browser; the sync server is an optional, blind mailbox that only ever holds encrypted data (§4 *Live sync*). A second optional service reads song titles: it is told the playing station's id and keeps nothing (§4 *The song*).
+- **What it is not:** it isn't a podcast app, a social product or a catalogue with endless menus. It has no logins. All personal state lives in the browser; the sync server is an optional, blind mailbox that only ever holds encrypted data (§4 *Live sync*). A second optional service reads song titles: it is told the playing station's id and keeps nothing (§4 *The song*). A third counts plays: a station, a day and a number, never who (§4 *Plays*).
 
 ### Stack and shape
 
@@ -30,6 +30,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | Hosting | Any static host: GitHub Pages, Netlify Drop, or opening the file directly. |
 | Sync service | `sync/` is a Cloudflare Worker with one Durable Object per sync group, live at `https://welle-sync.carlosmarchinfo.workers.dev` (§10). The app finds it through `window.SYNC_API` in `<head>`; empty hides live sync. |
 | Song service | `now/` is a Cloudflare Worker, `https://welle-now.carlosmarchinfo.workers.dev` (§4 *The song*, §10). The app finds it through `window.NOW_API` in `<head>`; empty turns the song line off. |
+| Play counter | `plays/` is a Cloudflare Worker with one Durable Object, `https://welle-plays.carlosmarchinfo.workers.dev` (§4 *Plays*, §10). The app finds it through `window.PLAYS_API` in `<head>`; empty turns counting off. |
 
 ### Files
 
@@ -44,7 +45,8 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon.svg`, `icon-192.png`, `icon-512.png` | Icons (see §2) |
 | `og-image.png` | 1200×630 link preview |
 | `sync/worker.js`, `sync/wrangler.toml` | The sync service (§4 *Live sync*). Keep it as small and as blind as it is |
-| `now/worker.js`, `now/wrangler.toml` | The song service (§4 *The song*). With `sync/`, the only code outside `index.html` |
+| `now/worker.js`, `now/wrangler.toml` | The song service (§4 *The song*) |
+| `plays/worker.js`, `plays/wrangler.toml` | The play counter (§4 *Plays*). The three workers are the only code outside `index.html` |
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
@@ -226,6 +228,12 @@ The app (`the song` section) asks 1.5 s after a station sounds, then every 30 s 
 
 **Songs** (the chip after My stations in Browse, `seg='songs'`, `vSongs()`) lists what you've heard: `welle.songs`, newest first, at most 500 (`SONGMAX`). `keepSong()` adds a song once it has been showing for 20 s, and not again within the hour if it was the last one kept from that station (`songLast`). The song playing sits under *Now* even before it's kept. Rows open a menu (`songMenu()`) rather than tune, because a song isn't a station. ⋯ (`songsMenu()`) copies or clears them all. The list goes into live sync, where removing or clearing reaches every device (the menu says so), but never into the one-time copy or GA. That's also why the undo toast doesn't name the song (undo sends its words) and searches there aren't kept or tracked.
 
+### Plays
+
+`plays/worker.js` counts plays in Welle alone, since Radio Browser's `clickcount` covers every app that uses it. `countPlay()` sends `POST /v1/<station id>` after 20 s on a station, at most once a day (UTC) for each station on a device (`welle.counted`), so passing over stations doesn't count and nobody can lift one alone. The worker stores a day, a station and a number for 35 days. Keep it that way: no listener, address, time or log. An address only passes through Cloudflare's rate limit (20 a minute).
+
+`GET /v1/top` gives the last whole day against the one before, risers first, and today's totals so far. **Nothing in the app reads it yet:** *Trending* stays on Radio Browser's numbers until enough stations have about 20 plays a day, because small counts would look empty and be easy to tip. To see where it stands: `curl -s -H 'origin: https://welle-radio.netlify.app' https://welle-plays.carlosmarchinfo.workers.dev/v1/top`.
+
 ### The column
 
 From 1100px wide and 560px tall (`wide`) the player is a column on the right instead of a bottom panel: `setCol()` sets `body.pcol`, moves the scale and the pill into `.dial` under the map, and puts the name, the controls and the list in reading order. It's the same markup, never a second player. Everything in it is open, so there's no handle, no stops and no List button (`setLevel()` and `placeDeck()` do nothing), and Random takes List's spot in both views. On top is the song's cover or, without one, the station's cover from Browse (`.pcover`, `paintPlace()`), so the column never jumps. With nothing tuned the list follows the scale once the map settles (`freshNear()`). In Browse the column stays and `.dial` and Lock go; there's no slim bar. Settings slides out from behind it, menus open over it, and toasts sit in the middle of the map. The scale doesn't rise over the map while held. Below that size everything is as described above.
@@ -362,6 +370,7 @@ Read and write only through `store.get(key, default)` and `store.set(key, value)
 | `news` | The number of the last announcement seen |
 | `onboarded` | Whether onboarding has been shown (it's also skipped when `toured` is set, so people from before it never see it) |
 | `sync` | Live sync: `{code, dev}`, or `null` when off. The code is the key to the group: it never goes to GA or a server |
+| `counted` | The stations already counted today: `{d: day, s: [station ids]}`. Never synced |
 | `syncBase`, `syncVer` | Live sync: the last doc this device saw (the base of the three-way merge) and its server version |
 
 When you add a key, keep the prefix and add it to this table. Never break the shape of an existing key without migrating it, because users' saved stations live there.
@@ -381,7 +390,7 @@ When you add a key, keep the prefix and add it to this table. Never break the sh
 
 ## 9. Engineering rules for agents
 
-1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. The one exception is the optional sync worker in `sync/`, which stays a single dependency-free file. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
+1. **Keep it a single static file.** No bundlers, frameworks, TypeScript, npm or new files for code. The one exception is the optional workers in `sync/`, `now/` and `plays/`, each a single dependency-free file. A new third-party script needs a strong reason, must be pinned to an exact version and must load from cdnjs or jsDelivr.
    The iOS app in `ios/` is the other exception: it is native Swift with no third-party packages. Keep its tokens, copy and interaction in step with this guide, and when you change one app's behaviour, note in `ios/README.md` whether the other still needs the change.
 2. **Match the existing code style:** compact ES2020+, short names, `$()` for `getElementById`, terse one-line functions, sections marked with `/* ---------- name ---------- */`. Use the same terse style in CSS. Don't reformat or prettify the file, because that makes diffs useless.
 3. **Respect HTTPS rules:** when hosted over HTTPS only `https` streams are kept. Streams can fail, so handle `stream_error` gracefully and never block the UI.
@@ -419,7 +428,8 @@ Write for listeners, by §3: a short title for the release and one short line pe
 - **The site** is `https://welle-radio.netlify.app`. Netlify deploys `main` on its own, usually within 2–3 minutes of a merge. To confirm, fetch the page and look for your change, e.g. `curl -s https://welle-radio.netlify.app/ | grep SYNC_API`.
 - **The sync worker** is `welle-sync` on the owner's Cloudflare account (free plan), at `https://welle-sync.carlosmarchinfo.workers.dev`. `ALLOW_ORIGIN` in `sync/wrangler.toml` lets only `https://welle-radio.netlify.app` call it. It uses no zone or custom domain.
 - **Merging doesn't deploy the worker.** After changing `sync/`, run `npx wrangler deploy` in `sync/` yourself. Deploy the worker before merging app code that depends on it, and keep its API (`GET`/`POST`/`DELETE /v1/<id>`, `{v,d}`, `{gone:true}`) backward compatible: installed apps keep running old code.
-- **The song worker** is `welle-now` on the same account, deployed the same way from `now/`, with the same `ALLOW_ORIGIN` rule, plus `app://radio.welle.app` for the iOS app. Both workers share the free plan's 100,000 requests a day; one listener asks about 120 times an hour. To try it locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `now/` and set `window.NOW_API` before the page loads.
+- **The song worker** is `welle-now` on the same account, deployed the same way from `now/`, with the same `ALLOW_ORIGIN` rule, plus `app://radio.welle.app` for the iOS app. All three workers share the free plan's 100,000 requests a day; one listener asks about 120 times an hour. To try it locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `now/` and set `window.NOW_API` before the page loads.
+- **The play counter** is `welle-plays` on the same account, deployed the same way from `plays/`, with the same `ALLOW_ORIGIN` as the song worker. Tests against the live site add real plays, so set `window.PLAYS_API=''` or block it in them.
 - **Cloudflare access from a cloud session:** the API token is a network secret on the session's environment for `api.cloudflare.com`, and the proxy adds it to every request. Wrangler still wants a variable, so run it with a placeholder: `CLOUDFLARE_API_TOKEN=proxy-injected npx wrangler deploy`. Check access first with `curl -s https://api.cloudflare.com/client/v4/user/tokens/verify`. The token comes from the *Edit Cloudflare Workers* template with the zone policy removed. Never put a token in the repo or the chat.
 - **Testing sync locally:** the live worker refuses other origins, so run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and set `window.SYNC_API='http://127.0.0.1:8787'` before the page loads (a Playwright `addInitScript`). Its local state lives in `sync/.wrangler/`, which is ignored.
 - **Testing against the live worker:** open `https://welle-radio.netlify.app/` in Playwright and answer its requests from the local files with `context.route()`, so the page has the real origin and CORS behaves as in production. Use two contexts (one with an iPhone user agent) to pair, then check that adds, removals, simultaneous edits, Start over and Stop syncing reach the other device.

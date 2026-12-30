@@ -10,7 +10,7 @@ const wav=(()=>{const n=8000*120,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.wr
 async function route(r){const q=r.request(),u=q.url();
   if(u.startsWith(HOST)){const f=path.join(ROOT,new URL(u).pathname.slice(1)||'index.html');return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:MIME[f.split('.').pop()]||'text/plain'}):r.fulfill({status:404,body:''})}
   if(q.resourceType()==='media')return r.fulfill({body:wav,contentType:'audio/wav'});
-  if(/googletagmanager|google-analytics|dzcdn|welle-sync/.test(u))return r.abort();
+  if(/googletagmanager|google-analytics|dzcdn|welle-sync|welle-plays/.test(u))return r.abort();
   if(q.method()!=='GET')return r.continue();
   const k=path.join(CACHE,crypto.createHash('sha1').update(u).digest('hex'));
   try{if(!fs.existsSync(k)){const a=await r.fetch({timeout:40000});if(!a.ok())return r.fulfill({response:a});fs.writeFileSync(k+'.h',JSON.stringify(a.headers()));fs.writeFileSync(k,await a.body())}
