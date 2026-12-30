@@ -53,7 +53,7 @@ Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`
 
 ## When it's drawn again
 
-The page is drawn when you come to Browse, change chip or leave a search, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Otherwise a tap only updates the tag shelves, the counts and the lit covers, and *[Country] on the air* when the country changes (`homeNow()`).
+The page is drawn when you come to Browse or change chip, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Leaving a search puts back the page as it was (`kept`). Otherwise a tap only updates the tag shelves, the counts and the lit covers, and *[Country] on the air* when the country changes (`homeNow()`).
 
 ## Worth a look
 
