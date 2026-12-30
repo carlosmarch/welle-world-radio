@@ -51,7 +51,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
-| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.10.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.11.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
 
 ### Map of `index.html`
 

@@ -150,7 +150,7 @@ extension Radio {
         hidden = y.hidden; Store.set("hidden", hidden)
         if hiddenTags != y.tags { hiddenTags = y.tags; syncTags() }
         let far = saved.filter { byId[$0.id] == nil } // saved somewhere else, outside this phone's most-played list
-        for s in far { s.thin = s.tags.isEmpty }
+        for s in far { s.thin = s.bare }
         if far.isEmpty { applyCustom() } else { add(far) }
         if was, tuned == nil { halt(); cutFlight(); refind(true) } else { setTuned(tuned) }
         let ids = saved.map(\.id) + hidden.map(\.id)
@@ -177,6 +177,7 @@ extension Radio {
         if !g.isEmpty { it += songLinks(g) }
         if s == tuned, !g.isEmpty || !songs.isEmpty { it.append(MenuItem(label: "Songs heard", mark: .icon("songs")) { self.openSongs() }) }
         it.append(MenuItem(label: "Share", mark: .icon("share")) { self.share(s, s == self.tuned && self.scope?.kind == .pick ? self.pick : nil) })
+        if let t = s.site, !t.isEmpty, let u = URL(string: t) { it.append(MenuItem(label: "Visit website", mark: .icon("site"), url: u) {}) } // in the browser: the radio plays on behind it
         it.append(MenuItem(label: "Rename", mark: .icon("edit"), keep: true) { self.menu?.rename = s })
         it.append(MenuItem(label: "Hide this station", mark: .icon("hide"), warn: true) { self.hide(s) })
         open(MenuCard(title: s.name, sub: g.isEmpty ? [s.place, s.land, s.approx ? "approximate place" : ""].filter { !$0.isEmpty }.joined(separator: " · ") : g, items: it))

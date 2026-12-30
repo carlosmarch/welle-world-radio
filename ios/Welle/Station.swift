@@ -137,6 +137,7 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     var approx = false // no coordinates of its own: settled near a station that has some
     var told = false   // its tags were read from its name
     var thin = false   // standing in from my stations until its details arrive
+    var site: String?  // its website: empty when it has none, nil on one saved before the app kept it
     var rank = 0
     private(set) var lat: Double, lon: Double
     /* equirectangular, normalised to 0…1: x runs west to east, y north to south. v: the same place on a unit globe */
@@ -145,9 +146,9 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
     private var _hay: String?
 
     init(id: String, name: String, url: String, lat: Double = .nan, lon: Double = .nan, country: String = "", state: String = "", codec: String = "", bitrate: Int = 0,
-         tags: [String] = [], langs: [String] = [], clicks: Int = 0, clicktrend: Int = 0, approx: Bool = false, told: Bool = false) {
+         tags: [String] = [], langs: [String] = [], clicks: Int = 0, clicktrend: Int = 0, approx: Bool = false, told: Bool = false, site: String? = nil) {
         self.id = id; orig = name; self.name = name; self.url = url; self.lat = lat; self.lon = lon; self.country = country; self.state = state
-        self.codec = codec; self.bitrate = bitrate; self.tags = tags; self.langs = langs; self.clicks = clicks; self.clicktrend = clicktrend; self.approx = approx; self.told = told
+        self.codec = codec; self.bitrate = bitrate; self.tags = tags; self.langs = langs; self.clicks = clicks; self.clicktrend = clicktrend; self.approx = approx; self.told = told; self.site = site
         sort(); place(lat, lon)
     }
     func place(_ la: Double, _ lo: Double) {
@@ -177,16 +178,18 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
         _hay = h
         return h
     }
+    /* one from outside this phone's list, with only what was saved: it needs its details looked up */
+    var bare: Bool { tags.isEmpty || site == nil }
     /* one that was only standing in gets its details */
     func fill(_ o: Station) {
         orig = o.orig // one that came from another device had only the name you gave it
         url = o.url; country = o.country; state = o.state; codec = o.codec; bitrate = o.bitrate; langs = o.langs; clicks = o.clicks; clicktrend = o.clicktrend
-        approx = o.approx; told = o.told; thin = false
+        approx = o.approx; told = o.told; site = o.site; thin = false
         if o.lat.isFinite { place(o.lat, o.lon) }
         setTags(o.tags)
     }
 
-    private enum K: String, CodingKey { case id, name, url, lat, lon, country, state, codec, bitrate, tags, langs, clicks, clicktrend, approx, told }
+    private enum K: String, CodingKey { case id, name, url, lat, lon, country, state, codec, bitrate, tags, langs, clicks, clicktrend, approx, told, site }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         id = try c.decode(String.self, forKey: .id)
@@ -198,7 +201,7 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
         func a(_ k: K) -> [String] { (try? c.decodeIfPresent([String].self, forKey: k)) ?? [] }
         func b(_ k: K) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: k)) ?? false }
         country = s(.country); state = s(.state); codec = s(.codec); bitrate = n(.bitrate); clicks = n(.clicks); clicktrend = n(.clicktrend)
-        tags = a(.tags); langs = a(.langs); approx = b(.approx); told = b(.told)
+        tags = a(.tags); langs = a(.langs); approx = b(.approx); told = b(.told); site = try? c.decodeIfPresent(String.self, forKey: .site)
         sort(); place(lat, lon)
     }
     func encode(to e: Encoder) throws {
@@ -208,6 +211,7 @@ final class Station: Codable, Identifiable, Hashable, @unchecked Sendable {
         try c.encode(tags, forKey: .tags); try c.encode(langs, forKey: .langs); try c.encode(clicks, forKey: .clicks); try c.encode(clicktrend, forKey: .clicktrend)
         if approx { try c.encode(true, forKey: .approx) }
         if told { try c.encode(true, forKey: .told) }
+        try c.encodeIfPresent(site, forKey: .site)
     }
     static func == (a: Station, b: Station) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -229,7 +233,7 @@ enum RadioBrowser {
 
     struct Raw: Decodable {
         let stationuuid: String
-        let name, url, url_resolved, country, state, codec, tags, language: String?
+        let name, url, url_resolved, country, state, codec, tags, language, homepage: String?
         let geo_lat, geo_long: Double?
         let bitrate, hls, clickcount, clicktrend, lastcheckok: Int?
         let clicktimestamp_iso8601: String?
@@ -244,7 +248,13 @@ enum RadioBrowser {
         let tags = Array(Txt.secular(split(s.tags, ",")).prefix(6))
         return Station(id: s.stationuuid, name: name, url: url, lat: at ? la : .nan, lon: at ? lo : .nan, country: s.country ?? "", state: s.state ?? "",
                        codec: s.codec ?? "", bitrate: s.bitrate ?? 0, tags: tags.isEmpty ? Txt.tell(name) : tags, langs: Array(split(s.language, ",;/").prefix(3)),
-                       clicks: s.clickcount ?? 0, clicktrend: s.clicktrend ?? 0, approx: !at, told: tags.isEmpty)
+                       clicks: s.clickcount ?? 0, clicktrend: s.clicktrend ?? 0, approx: !at, told: tags.isEmpty, site: site(s.homepage))
+    }
+    /* listeners type these addresses in: only a real web address gets through */
+    static func site(_ t: String?) -> String {
+        guard let u = URL(string: (t ?? "").trimmingCharacters(in: .whitespacesAndNewlines)), let k = u.scheme?.lowercased(), k == "https" || k == "http",
+              let h = u.host, h.contains(".") else { return "" }
+        return u.absoluteString
     }
     static func split(_ t: String?, _ seps: String) -> [String] {
         (t ?? "").lowercased().split(whereSeparator: seps.contains).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
