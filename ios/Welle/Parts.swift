@@ -308,17 +308,33 @@ struct Flow: Layout {
     func top() { guard let v = view else { return }; v.setContentOffset(CGPoint(x: 0, y: -v.adjustedContentInset.top), animated: false) }
     /* something above what you tapped came or went: move by as much, in the same frame as the page gets its new height */
     func shift(_ d: CGFloat) { due += d; DispatchQueue.main.async { [weak self] in self?.settle() } }
+    /* swipes between chips: where the page is, a still of it, and putting it somewhere even if what's there has yet to get its height */
+    private var want: CGFloat?
+    var y: CGFloat { view.map { $0.contentOffset.y + $0.adjustedContentInset.top } ?? 0 }
+    var still: UIView? { view?.snapshotView(afterScreenUpdates: false) }
+    func place(_ y: CGFloat) { want = y; if let v = view { v.contentOffset.y = y - v.adjustedContentInset.top } }
+    func free() { want = nil }
     func settle() {
+        if let w = want, let v = view { due = 0; v.contentOffset.y = min(w - v.adjustedContentInset.top, ScrollGrip.end(v)); return }
         guard due != 0, let v = view else { due = 0; return }
         let d = due; due = 0
         v.contentOffset.y = max(0, min(max(0, v.contentSize.height - v.bounds.height), v.contentOffset.y + d))
     }
+    static func end(_ v: UIScrollView) -> CGFloat { let i = v.adjustedContentInset; return max(-i.top, v.contentSize.height + i.bottom - v.bounds.height) }
+}
+enum Swipe { case began, moved, ended, cancelled }
+/* a picture of a view, where it was */
+struct Still: UIViewRepresentable {
+    let view: UIView
+    func makeUIView(context: Context) -> UIView { view.isUserInteractionEnabled = false; return view }
+    func updateUIView(_ v: UIView, context: Context) {}
 }
 struct ScrollSpy: UIViewRepresentable {
     var grip: ScrollGrip? = nil
     var moved: ((CGFloat) -> Void)? = nil
     var pull: ((CGFloat, CGFloat, Bool) -> Void)? = nil // how far below its top the finger is, how fast (points a millisecond), and whether it has let go
     var back: ((CGFloat, CGFloat, Bool) -> Void)? = nil // the same for a swipe to the right
+    var turn: ((Swipe, CGFloat, CGFloat) -> Void)? = nil // a swipe to either side: how far from where it began, and how fast
     func makeUIView(context: Context) -> Spy { let v = Spy(); v.isUserInteractionEnabled = false; return v }
     func updateUIView(_ v: Spy, context: Context) { v.spy = self; v.look() }
 
@@ -326,6 +342,7 @@ struct ScrollSpy: UIViewRepresentable {
         var spy: ScrollSpy?
         private weak var sv: UIScrollView?
         private var obs: [NSKeyValueObservation] = [], from: CGFloat?, side = false
+        private var way: Bool?, x0: CGFloat = 0, pin: CGFloat = 0 // of a turn: sideways (true) or a scroll
         override func didMoveToWindow() { super.didMoveToWindow(); look() }
         func look() {
             if sv == nil {
@@ -339,7 +356,38 @@ struct ScrollSpy: UIViewRepresentable {
             }
             spy?.grip?.view = sv
         }
+        /* decided once, as the finger sets off. then the page holds its height: only its sides move */
+        private func turn(_ g: UIPanGestureRecognizer, _ s: UIScrollView, _ tell: (Swipe, CGFloat, CGFloat) -> Void) {
+            let t = g.translation(in: nil), v = g.velocity(in: nil).x / 1000
+            switch g.state {
+            case .began: way = nil
+            case .changed:
+                if way == nil {
+                    guard max(abs(t.x), abs(t.y)) > 8 else { return }
+                    let sideways = abs(t.x) > abs(t.y) * 1.3 && !onShelf(g, s)
+                    way = sideways
+                    if sideways { x0 = t.x; tell(.began, t.x, v); pin = s.contentOffset.y }
+                }
+                if way == true { s.contentOffset.y = min(pin, ScrollGrip.end(s)); tell(.moved, t.x - x0, v) }
+            default:
+                if way == true {
+                    tell(g.state == .ended ? .ended : .cancelled, t.x - x0, v)
+                    DispatchQueue.main.async { s.setContentOffset(s.contentOffset, animated: false) } // no glide up or down from it
+                }
+                way = nil
+            }
+        }
+        /* a shelf that scrolls keeps its own swipes */
+        private func onShelf(_ g: UIPanGestureRecognizer, _ s: UIScrollView) -> Bool {
+            var p = s.hitTest(g.location(in: s), with: nil)
+            while let q = p, q !== s {
+                if let h = q as? UIScrollView, h.contentSize.width > h.bounds.width + 1 { return true }
+                p = q.superview
+            }
+            return false
+        }
         @objc private func pan(_ g: UIPanGestureRecognizer) {
+            if let f = spy?.turn, let s = sv { turn(g, s, f); return }
             guard let spy, spy.pull != nil || spy.back != nil, let s = sv else { return }
             let y = g.translation(in: nil).y, x = g.translation(in: nil).x, v = g.velocity(in: nil), top = -s.adjustedContentInset.top
             func tell(_ end: Bool) {

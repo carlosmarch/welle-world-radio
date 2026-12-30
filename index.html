@@ -413,6 +413,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .window.tagmode #map,.window.tagmode .beam{display:none}
 /* the tags view: tiles, one big card and shelves of covers. a cover is the speaker grille itself, its dots sized to draw the tag (paintCover) */
 .thome{--hg:16px;--top:112px;position:absolute;inset:56px 0 0;overflow:hidden}
+.leaf{position:absolute;inset:0;overflow:hidden;pointer-events:none} /* the page a swipe between chips slides away (turnOpen) */
 /* the search box scrolls away with the page, the chips stay */
 .htop{position:absolute;left:0;right:0;top:0;z-index:1;background:var(--bg)}
 .htop::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none;z-index:-1} /* behind the box: while it moves, safari can draw this fade out of place, as a white line across it */
@@ -1847,7 +1848,7 @@ function glide(){if(RM.matches)return;const b=$('bc');$('thome').animate([{trans
 let stowed=false; // the keyboard was put away by scrolling: the search stays, even with an empty box
 /* once something plays from the search, Cancel reads Done: there's nothing left to cancel but the music. the button keeps its width, so the box holds still */
 function searchDone(){const b=$('bc');if(!searching||b.textContent==='Done')return;b.style.width=b.offsetWidth+'px';b.textContent='Done'}
-function enterSearch(){if(searching||!browsing())return;slayDrop();searching=true;$('bc').textContent='Cancel';$('bc').style.width='';const at=$('htop').style.transform;if(tabSeg()==='all')keepHome();$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0;
+function enterSearch(){if(searching||!browsing())return;turnStop();slayDrop();searching=true;$('bc').textContent='Cancel';$('bc').style.width='';const at=$('htop').style.transform;if(tabSeg()==='all')keepHome();$('thome').classList.add('searching');$('bc').tabIndex=0;track('search_open');renderResults();results.scrollTop=0;
   glide();if(parseFloat(at.slice(11))&&!RM.matches)$('htop').animate([{transform:at},{transform:'none'}],GLIDE)} // half scrolled away: it comes back on the way up
 function exitSearch(how){if(!searching&&!slay)return;if(document.activeElement===q)q.blur();if(how&&!slay&&!RM.matches&&browsing())slayOpen();
   searching=stowed=false;$('thome').classList.remove('searching');$('bc').tabIndex=-1;if(how&&how!=='away')track('search_cancel',{via:how,picked:$('bc').textContent==='Done'});q.value='';
@@ -1927,7 +1928,7 @@ function buildGroups(){
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
-function setMode(m){if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
+function setMode(m){turnStop();if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
   if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());
   if(c){resize();centreOn(c)} // the panel's height changed: the map keeps its centre
@@ -2125,11 +2126,11 @@ function listHead(){const h=el('div','hsec');h.append(el('h2',null,LISTS[seg]));
       c.onclick=()=>{if(k===starOnly)return;sfx.click();track('tab_select',{tab:k?'songs_starred':'songs'});starOnly=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
   if(tagTab==='stations'){const b=el('div','seg');b.setAttribute('role','group');b.setAttribute('aria-label','Stations');for(const k of ['popular','trending','near','me'])if(k!=='me'||geoSt!=='off'){const c=el('button',null,LISTS[k]);c.setAttribute('aria-pressed',k===seg?'true':'false');
       c.onclick=()=>{if(k===seg)return;sfx.click();track('tab_select',{tab:k});seg=stSeg=k;hbody.scrollTop=0;renderResults()};b.append(c)}hbody.append(b)}}
-function drawList(){if(!stations.length||!browsing())return;const st=hbody.scrollTop,term=norm(slay?'':q.value.trim());if(ghosts.length&&seg!=='mine')endGhosts();
+function drawList(){if(!stations.length||!browsing())return;const st=hbody.scrollTop,term=norm(slay?'':q.value.trim());if(ghosts.length&&seg!=='mine'&&!tn)endGhosts();
   coverIO.disconnect();hbody.textContent='';hbody.className='hbody list';homeSig=sigNow();homeChips();q.placeholder=seg==='all'||tagTab==='stations'?'What do you want to listen to?':`Search ${LISTS[seg].toLowerCase()}`;
   if(!searching)listHead();vHome(term);hbody.scrollTop=st;htopY();homeNow(true)}
 /* the search box leaves with the page as it scrolls; while searching it stays */
-function htopY(){$('htop').style.transform=searching?'':`translateY(${-Math.min(52,Math.max(0,hbody.scrollTop))}px)`}
+function htopY(){if(tn)return;$('htop').style.transform=searching?'':`translateY(${-Math.min(52,Math.max(0,hbody.scrollTop))}px)`}
 hbody.addEventListener('scroll',htopY,{passive:true});
 const shelfGo=(s,t)=>[[-1,'Back'],[1,'More']].map(([d,l])=>{const g=el('button','hgo');g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg>`;g.setAttribute('aria-label',`${l}: ${t}`);g.onclick=()=>s.scrollBy({left:d*s.clientWidth*.8,behavior:RM.matches?'auto':'smooth'});return g});
 function shelfOf(t,cards,id,all,box){if(cards.length<(box?1:2))return;const h=el('div','hsec'),s=el('div','shelf');s.dataset.shelf=id;s.append(...cards);h.append(el('h2',null,t));
@@ -2190,9 +2191,9 @@ function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'fea
   m.setAttribute('aria-label',`Tune ${lab}`);t.append(el('b',null,lab),el('small',null,FNAME[f]),el('small',null,nst(selCount(o))));
   sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>{if(e.classList.contains('now'))togglePause();else tapTag(...m._fv,'feature',m)};
   bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e._fv=m._fv;e.append(m,cover(o),t,bar);return e}
-function setTagTab(k){if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();starOnly=false;tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
+function setTagTab(k){turnStop();if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();starOnly=false;tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
 /* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
-function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
+function homeChips(){if(tn&&!tn.go)return;const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
   if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k===tagTab?'all':k);hchips.append(b)} // the chip you're on lets go: back to All
   for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=b.dataset.k==='region'&&!pick.country}
   const ps=inList()?[]:FACETS.flatMap(([f])=>arr(pick[f]).map(v=>{const n=cardName({[f]:[v]}),b=el('button','pill pk');b.append(el('span',null,n),el('span','x','×'));b.setAttribute('aria-label','Remove '+n);b.onclick=()=>tapTag(f,v,'chip');return b}));
@@ -2200,6 +2201,32 @@ function homeChips(){const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&
   hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});if(ps.length&&tagTab==='all'){hchips.scrollLeft=0;return} // your picks in full, from the first
   
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
+/* swipe left or right on the page for the next chip or the one before. the page moves onto a layer (moved, not copied: the finger's own element must stay in the page) and its neighbour is drawn for real beside it, so both follow the finger.
+   let go short of a third and it slides back, just as it was. a shelf that scrolls keeps its own swipes */
+let tn=null,tw=null;const shelvesAt=e=>[...e.querySelectorAll('.shelf')].map(x=>[x,x.scrollLeft]),shelvesTo=a=>{for(const [e,x] of a)if(x)e.scrollLeft=x};
+const chipBy=d=>{const t=HTABS.map(([k])=>k).filter(k=>k!=='region'||pick.country);return t[t.indexOf(tagTab)+d]};
+function turnOpen(d,k){const lay=el('div','leaf'),h=el('div',hbody.className),y=hbody.scrollTop,at=shelvesAt(hbody);lay.setAttribute('aria-hidden','true');h.classList.remove('in');h.append(...hbody.childNodes);lay.append(h);
+  tn={d,lay,h,y,x:0,was:tagTab,sig:homeSig,sec:secKey,ph:q.placeholder,w:$('thome').offsetWidth||1};$('thome').append(lay);h.scrollTop=y;shelvesTo(at);
+  tagTab=k;seg=tabSeg();homeSig='';renderResults();[tn.ph,q.placeholder]=[q.placeholder,tn.ph];hbody.classList.remove('in');hbody.scrollTop=Math.min(52,y);turnX(0)} // the header holds still: a page that was scrolled gets one that starts under the chips
+function turnX(x,ms){const tr=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:'none';tn.x=x;for(const [e,a] of [[tn.lay,x],[hbody,x+tn.d*tn.w]]){e.style.transition=tr;e.style.transform=`translateX(${a}px)`}}
+function turnEnd(go){const t=tn;t.go=go;
+  if(go){q.placeholder=t.ph;track('tag_tab',{tab:tagTab,via:'swipe'});sfx.click();endGhosts();starOnly=false;if(tagTab!=='region')store.set('tagTab',tagTab);
+    const x=hchips.scrollLeft;homeChips();const to=hchips.scrollLeft;if(to!==x&&!RM.matches){hchips.scrollLeft=x;hchips.scrollTo({left:to,behavior:'smooth'})}}
+  if(RM.matches){turnDone();return}
+  void hbody.offsetWidth;turnX(go?-t.d*t.w:0,260);t.t=setTimeout(turnDone,270)}
+function turnDone(){const t=tn;if(!t)return;clearTimeout(t.t);const top=$('htop').style.transform;tn=null;
+  if(!t.go){const at=shelvesAt(t.h);tagTab=t.was;seg=tabSeg();homeSig=t.sig;secKey=t.sec;coverIO.disconnect();hbody.className=t.h.className;hbody.replaceChildren(...t.h.childNodes);shelvesTo(at);seeCovers()}
+  t.lay.remove();hbody.style.transition=hbody.style.transform='';
+  if(!t.go){hbody.scrollTop=t.y;homeNow(true);if(sigNow()!==t.sig&&browsing())renderResults()}
+  htopY();const now=$('htop').style.transform;if(now!==top&&!RM.matches)$('htop').animate([{transform:top},{transform:now}],GLIDE)} // too short to scroll: the search box comes back
+const turnStop=()=>{tw=null;turnDone()}; // something else takes over: at once, without the slide
+const twEnd=e=>{const w=tw;tw=null;if(!w||!w.on||!tn)return;const v=-w.v*tn.d,x=-tn.x*tn.d;turnEnd(e.type==='touchend'&&(v>.4||v>-.4&&x>tn.w*.35))};
+hbody.addEventListener('touchstart',e=>{const t=e.touches[0],s=e.target.closest('.shelf'),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;if(tn&&!tw)turnDone(); // still sliding: it lands, and the next swipe starts from there
+  if(tw&&tw.on)return;tw=searching||slay||e.touches.length>1||s&&s.scrollWidth>s.clientWidth+1||!app&&(t.clientX<20||t.clientX>innerWidth-20)?null:{x:t.clientX,y:t.clientY,lx:t.clientX,lt:performance.now(),v:0,on:false}; // the screen's edges are the browser's, for back and forward
+  if(tw)for(const k of ['touchend','touchcancel'])e.target.addEventListener(k,twEnd,{once:true})},{passive:true});
+$('thome').addEventListener('touchmove',e=>{if(!tw)return;const t=e.touches[0],n=performance.now(),dx=t.clientX-tw.x,dy=t.clientY-tw.y;
+  if(!tw.on){if(Math.hypot(dx,dy)<10)return;const d=dx<0?1:-1,k=chipBy(d);if(Math.abs(dx)<=Math.abs(dy)*1.3||!k||!stations.length||!e.cancelable){tw=null;return}tw.on=true;tw.x=t.clientX;turnOpen(d,k)}
+  if(!tn)return;if(e.cancelable)e.preventDefault();tw.v=(t.clientX-tw.lx)/Math.max(1,n-tw.lt);tw.lx=t.clientX;tw.lt=n;const x=t.clientX-tw.x;turnX(tn.d>0?Math.max(-tn.w,Math.min(0,x)):Math.min(tn.w,Math.max(0,x)))},{passive:false});
 /* the genres of the tuned station's country. it follows the needle to another country, and what's below it doesn't move */
 function fillLand(e){const land=tuned&&tuned.country||'';e._land=land;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(!land)return;
   const gs=facetCounts('genre',{country:[land]}).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);if(gs.length>1)shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land','',e)}
@@ -2776,6 +2803,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.12.0','2026-12-30','Swipe through Browse','*The Genres page swiped away for Moods, and back again',['On a touch screen, swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger'],[]],
   ['2.11.1','2026-12-30','A smoother start in Browse',0,[],['When you left Welle on Browse, the next visit brings the page in gently, one part after another'],['Browse always opens at the top, with the search box and the tiles in view']],
   ['2.11.0','2026-12-30','Visit a station’s website','The station menu open on a phone, with Visit website under Share',['Visit website in the station menu opens the station’s own page in a new tab, while the radio keeps playing'],['On short screens the station menu scrolls, so nothing is cut off']],
   ['2.10.0','2026-12-30','Star a song','Songs in Browse, one of them starred in orange, and a switch between All and Starred',['Tap the star beside a song in Songs to keep it, and see the ones you’ve starred under Starred','Starred songs stay however many you hear after them, and follow you with Keep devices in sync'],['Clearing Songs keeps the starred ones']],

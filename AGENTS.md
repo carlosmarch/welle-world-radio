@@ -51,7 +51,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
-| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.11.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.12.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
 
 ### Map of `index.html`
 
@@ -124,6 +124,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Picked chip** (`.pk`, first in Browse's chips) | Take that tag out; the ⊕ after them (`.psv`) saves the mix | Scroll | — | `Tab` then `Enter` |
 | **Tag cover** (Browse: tile, card or the big card) | Another kind narrows what's tuned, the same kind takes its place, a lit one goes (`tapTag()`). My stations and ready-made mixes tune as they are; lit, they clear (`tuneCard()`). The big card's play button pauses | Scroll the shelf or the page | Tune only this · Save · Share · Hide (`cardMenu()`) | `Tab` then `Enter` |
 | **Tag chips** (`#hchips`) | Show one kind of tag in full (`setTagTab()`, remembered); the chip you're on goes back to All | Scroll | — | `Tab` then `Enter` |
+| **Browse's page** (`#hbody`) | — | Swipe left or right for the next chip or the one before (`turnOpen()`, `turnX()`, `turnEnd()`): the page follows the finger with its neighbour, drawn for real, beside it; a flick or a release past a third goes. A shelf that scrolls keeps its own swipes, a browser keeps the screen's edges, and it's off while searching | — | `Tab` to the chips, then `Enter` |
 | **List rows** (Browse's lists and search) | A station tunes the scale to its list and plays, even after a pause; the deck's list stays shut (`playFrom()`). A tag follows the covers' rule (`tagRow()`) | Scroll | On a station, the station menu: save, share, website, rename, hide (`row()`, `openMenu(s)`); on a tag, its menu; on a saved filter, tune, share, remove (`selMenu()`) | `Tab` then `Enter` |
 | **Song row** (Songs chip) | The song's menu: find on Spotify or Deezer, tune its station, star, copy, remove | Scroll | The same menu | `Tab` then `Enter` |
 | **Star in Songs** (`.star`) | Star the song or take the star off (`starSong()`); under Starred the row goes, with Undo | — | — | `Tab` then `Space` |

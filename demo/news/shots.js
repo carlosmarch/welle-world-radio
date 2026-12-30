@@ -52,6 +52,7 @@ const STILL={
   '1.4.0':[56,async p=>{await browse(p);await chip(p,/^Stations$/);await wait(p,1200)}],
   '1.0.0':[230,async p=>{}]};
 const CLIP={
+  '2.12.0':[104,112,async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500);p.cdp=await p.context().newCDPSession(p)},async(p,i)=>{const t=(type,pts)=>p.cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});for(const [s,a,b] of [[14,330,110],[68,60,280]]){const j=i-s,x=a+(b-a)*(1-Math.cos(Math.min(1,j/22)*Math.PI))/2;if(j===0)await t('touchStart',[{x:a,y:300}]);else if(j>0&&j<=22)await t('touchMove',[{x,y:300}]);else if(j===23)await t('touchEnd',[])}}],
   '1.12.0':[262,120,async p=>{await p.tap('#qplay');await wait(p,1500)},async(p,i)=>{const y=470,m=p.mouse;if(i===12){await m.move(230,y);await m.down()}else if(i>12&&i<50)await m.move(230-70*(1-Math.cos((i-12)/38*Math.PI))/2,y);else if(i===56)await m.up()}],
   '1.10.0':[20,140,null,null,{url:'',store:{}}],
   '1.9.0':[0,96,async p=>{await p.tap('#cog');await wait(p,900);await row(p,'Keep devices');await wait(p,1500);p.cdp=await p.context().newCDPSession(p)},async(p,i)=>{const x=90+230*(1-Math.cos(Math.min(1,(i-22)/30)*Math.PI))/2,t=(type,pts)=>p.cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});if(i===22)await t('touchStart',[{x:90,y:300}]);else if(i>22&&i<=52)await t('touchMove',[{x,y:300}]);else if(i===53)await t('touchEnd',[])}],
@@ -68,7 +69,7 @@ async function shot(b,v,theme){const name=path.join(OUT,`new-${v}-${theme}`),cli
   else{await freeze(p);for(let i=0;i<frames;i++){if(each)await each(p,i);await step(p);await p.screenshot({path:`${T}/${String(i).padStart(4,'0')}.jpg`,type:'jpeg',quality:95,clip:box})}
     if(v==='1.1.0')for(let i=0;i<frames;i++)fs.copyFileSync(`${T}/${String(frames-1-i).padStart(4,'0')}.jpg`,`${T}/${String(frames+i).padStart(4,'0')}.jpg`); // and back the way it came
     ff(['-framerate',''+FPS,'-i',T+'/%04d.jpg','-c:v','libx264','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart',name+'.mp4']);
-    fs.copyFileSync(`${T}/${String(({'1.12.0':80,'1.10.0':50,'1.9.0':40,'1.3.0':40,'1.2.0':30,'1.1.0':72})[v]).padStart(4,'0')}.jpg`,T+'/s.png')}
+    fs.copyFileSync(`${T}/${String(({'2.12.0':28,'1.12.0':80,'1.10.0':50,'1.9.0':40,'1.3.0':40,'1.2.0':30,'1.1.0':72})[v]).padStart(4,'0')}.jpg`,T+'/s.png')}
   ff(['-i',T+'/s.png','-c:v','libwebp','-quality','82',name+'.webp']);fs.rmSync(T,{recursive:true});await p.context().close();console.log(path.basename(name))}
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),all=[...Object.keys(STILL),...Object.keys(CLIP)].filter(v=>!only.length||only.includes(v)),jobs=all.flatMap(v=>['light','dark'].map(t=>[v,t]));
   await Promise.all([0,1,2].map(async()=>{for(let j;j=jobs.shift();)await shot(b,...j).catch(e=>console.error(...j,e.message.slice(0,300)))}));await b.close()})();
