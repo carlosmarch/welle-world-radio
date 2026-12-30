@@ -51,7 +51,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 | `media/` | README images: the brand sheet, the rebuilt feature shots and screenshots from the case study |
 | `demo/` | The page that rebuilds the feature shots in `media/` (`demo.html` with `stage.css`, `lift.json` and `lifted/` from the running app; `welle-demo.html` is a self-contained copy). `demo/news/` is the scene behind the *What's new* clip, and `shots.js`, which takes the releases' pictures. Rerun it when the look changes |
 | `desk0–5.png`, `phone0–5.png` | Reference screenshots of the tour at desktop (1280×800) and phone (390×800) sizes. Use them as visual ground truth. |
-| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.12.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
+| `ios/` | **Native iOS app** in SwiftUI (iOS 17+, must build on Xcode 15.2, see §9), in step with web 2.13.0. A separate app that shares this guide as its spec; `ios/README.md` lists what still differs. |
 
 ### Map of `index.html`
 
@@ -117,7 +117,7 @@ When you add a feature, update the feature list in `README.md` in the same voice
 | **Handle** (`#dgrip`) | Open the deck one stop more (the player, then the list up to the header, `deckStops()`); from the top, close it | Slide up or down a stop at a time | — | — |
 | **Deck list** (`#dlist`: what's tuned, or with nothing tuned the 50 stations each side of what's playing, `nearList()`) | Tune that station; the deck and the filter stay | Scroll; from its top, pull on down to close it: the deck follows the finger, back to the controls | Tune it and open the station menu: save, share, website, rename, hide (`stationHold()`) | `Tab` then `Enter` |
 | **Deck** | Lock (on the map) or Random (in Browse) · previous · play/pause · next · List (opens and closes the deck list) | — | — | `R`, `←`/`→`, `L`, `Enter` |
-| **Cover** (`.dart`, above the deck's controls; `.sart`, beside the name whenever the big one isn't showing) | The song's menu: find on Spotify or Deezer, songs heard (`artMenu()`), while paused too | Slide the deck, as the controls do: down a stop closes it, up a stop opens the list | The same menu | `Tab` then `Enter` |
+| **Cover** (`.dart`, above the deck's controls; `.sart`, beside the name whenever the big one isn't showing) | The small one opens the deck on the big one (`artOpen()`; on a short screen, which has no big one, the menu). The big one opens the song's menu: find on Spotify or Deezer, star, songs heard (`artMenu()`), while paused too | Slide the deck, as the controls do: down a stop closes it, up a stop opens the list | The song's menu, on either | `Tab` then `Enter` |
 | **Map / Browse** | Switch view (remembered, so the next visit opens on it; Browse always opens at its top) | — | — | `V` |
 | **What's tuned** (`#scope`, under the scale on the map) | Clear it | — | — | `Esc` |
 | **Browse's bar** (`.device.slim`: the same panel without scale, pill and Lock) | The name pauses and resumes, as on the map; ⊕ saves; play plays or pauses; the handle opens the deck | Swipe up or down on the name or the handle: the deck, as on the map | Station menu | `V`, `S`, `space` |

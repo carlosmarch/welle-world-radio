@@ -70,11 +70,11 @@ import SwiftUI
             }
             if let img = radio.art, art > 0 {
                 let side = max(0, art - 24)
-                Button { radio.artMenu() } label: { Image(uiImage: img).resizable().scaledToFill().frame(width: side * ds, height: side * ds).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 14)) }
-                    .buttonStyle(Give(to: 0.97)).padding(.top, 6)
+                Image(uiImage: img).resizable().scaledToFill().frame(width: side * ds, height: side * ds).background(Tok.sunk).clipShape(RoundedRectangle(cornerRadius: 14))
+                    .tapHold(shrink: true, { radio.artMenu() }, hold: { radio.artMenu() }).padding(.top, 6)
                     .frame(maxWidth: .infinity).frame(height: art * ds, alignment: .top).clipped()
                     .offset(x: still ? 0 : -(1 - ds) * min(w * 0.38, 400)).opacity(min(1, ds * 4)).allowsHitTesting(lp <= 0.5)
-                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, or see songs heard").accessibilityHidden(lp > 0.5)
+                    .accessibilityLabel("\(radio.artT): find it on Spotify or Deezer, star it, or see songs heard").accessibilityHidden(lp > 0.5)
                     .modifier(DeckSlide())
                     .transition(.opacity)
             }

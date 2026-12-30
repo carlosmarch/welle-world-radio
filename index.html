@@ -1250,20 +1250,24 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input')||sheetOpen|
 /* ---------- the deck: prev · play · next, and the lock ---------- */
 const device=$('device'),deck=$('deck'),dgrip=$('dgrip'),playBtn=$('playBtn'),lockBtn=$('lockBtn'),dlist=$('dlist');
 let col=false,deckH=0,deckL=0,deckOpen=false,deckDrag=false;const DC=106;
-let artA='',artFor=null,artOk=false,artT=''; // the song's cover: which, whose station, whether it has loaded, and its song
+let artA='',artFor=null,artOk=false,artT='',artG=null; // the song's cover: which, whose station, whether it has loaded, its song, and that song as heard, for its star
 const artH=()=>artOk&&innerHeight>=560?Math.round(Math.max(120,Math.min(264,innerHeight*.4-96))):0,deckC=()=>DC+artH(); // none on a short screen; the controls' stop grows by it
 function syncDeck(){paintPlace();homeNow();markDeckList();songsNow();const playing=on&&!paused&&!!tuned;dlist.classList.toggle('live',playing);for(const b of [$('playBtn'),$('qplay')]){if(!b)continue;b.classList.toggle('playing',playing);b.setAttribute('aria-label',playing?'Pause':'Play')}}
 /* kept while paused, so the panel doesn't jump under the finger; it goes with the station or the song */
-function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg)artT=sg;artName();if(a===artA){artFor=s&&s.id;return}
+function syncArt(){const s=tuned,sg=songOf(s),a=sg?song.a||'':paused&&s&&artFor===s.id?artA:'';if(sg){artT=sg;artG=song}artName();if(a===artA){artFor=s&&s.id;return}
   const box=$('dart'),sm=$('sart'),none=()=>{artOk=false;box.hidden=true;box.textContent='';artRoom()};artA=a;artFor=s&&s.id;if(!a){none();return}
   const i=artImg(a,800,()=>{if(artA===a)none()});i.draggable=false;i.onload=()=>{if(artA!==a)return;const b=el('button');b.append(i);b.setAttribute('aria-haspopup','menu');artHold(b);box.replaceChildren(b);sm.replaceChildren(i.cloneNode());artName();box.hidden=false;artOk=true;artRoom()}} // the last cover stays until the next has loaded, and the small one keeps its picture while it shrinks away
-function artHold(b){b.onclick=()=>{if(b._held){b._held=false;return}artMenu()};hold(b,artMenu)}
-function artName(){for(const b of [$('dart').firstChild,$('sart')])if(b)b.setAttribute('aria-label',`${artT}: find it on Spotify or Deezer, or see songs heard`)}
-/* tap the cover: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
-function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT);track('menu_open',{menu:'cover',...stP(s)});
-  showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
-artHold($('sart'));
-function artRoom(){if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
+function artHold(b,tap=artMenu){b.onclick=e=>{const h=b._held&&e.detail;b._held=false;if(!h)tap(e)};hold(b,artMenu)} // detail is 0 for a key, which a hold before it mustn't swallow
+/* tap the small one: the deck opens on the big one, where the next tap opens the menu. a short screen has no big one, so there it's the menu at once */
+function artOpen(e){if(!artH()){artMenu();return}setLevel(1);const b=$('dart').firstChild;if(!e.detail&&b)b.focus({preventScroll:true})} // by keyboard, focus goes along
+function artName(){const n=`${artT}: find it on Spotify or Deezer, star it, or see songs heard`,b=$('dart').firstChild,sm=$('sart'),big=artH()>0;if(b)b.setAttribute('aria-label',n);sm.setAttribute('aria-label',big?`${artT}: show the cover big, with the player controls`:n);if(big)sm.removeAttribute('aria-haspopup');else sm.setAttribute('aria-haspopup','menu')}
+/* tap the big cover, or hold either one: what you can do with the song. it works while paused too, so it goes by the cover's song, not songOf() */
+function artMenu(){const s=tuned;if(!s||!artT)return;const {a,b}=songParts(artT),x=artG&&artG.id===s.id?songRec(s,artG):null;track('menu_open',{menu:'cover',...stP(s)});
+  showMenu(b,a+' · '+s.name,[...songLinks(artT,stP(s)),
+    ...(x?[[x.f?'Remove star':'Star song',()=>{closeMenu();toast(x.f?'Star removed':'Song starred');starSong(x)},'',x.f?'starred':'star']]:[]), // no star in view here, so a toast says it
+    ['Songs heard',()=>{closeMenu();openSongs()},'','songs']])}
+artHold($('sart'),artOpen);
+function artRoom(){artName();if(!deckDrag)placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:deckH,true)}
 function placeDeck(h,animate){if(col){$('dart').inert=false;return}deckH=Math.max(0,h);const dc=deckC(),ds=device.style;ds.setProperty('--dc',dc+'px');ds.setProperty('--da',artH()+'px');const top=deckH>dc?deckStops().pop():0,lp=top>dc?Math.min(1,(deckH-dc)/(top-dc)):0;$('dart').style.setProperty('--ds',1-lp);$('dart').inert=lp>.5;const sp=!artOk?0:artH()?Math.max(1-deckH/dc,lp):1;ds.setProperty('--sp',sp);$('sart').inert=sp<=.5;device.classList.toggle('anim',!!animate);device.style.setProperty('--dy',deckH+'px');win.style.setProperty('--dk',deckH+'px');device.style.setProperty('--dp',Math.min(1,deckH/dc));device.classList.toggle('deckon',deckH>=dc);if(deckH<=dc){if(!deckDrag)dlNear=null}else if(!scope&&!dlNear)markDeckList(true)}
 /* where the deck rests: closed, the player (the cover and the controls), and the list of stations, up to the header */
 function deckStops(){const dc=deckC();if(dlist.hidden)return [0,dc];const c=document.querySelector('.searching #bq')||document.querySelector('.ctl');return [0,dc,Math.max(dc,device.getBoundingClientRect().top-(c?c.getBoundingClientRect().bottom+8:8))]}
@@ -1306,7 +1310,7 @@ function setLevel(l,quiet){if(col)return;const S=deckStops();l=Math.max(0,Math.m
   device.addEventListener('pointerup',up);device.addEventListener('pointercancel',up);
   device.addEventListener('click',e=>{if(ate){ate=false;e.preventDefault();e.stopPropagation()}},true)}
 function tapGrip(){const n=deckStops().length;setLevel(deckL>=n-1?0:deckL+1)} // each tap opens one stop more; from the top, it closes
-addEventListener('resize',()=>placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false));
+addEventListener('resize',()=>{placeDeck(deckL?deckStops()[Math.min(deckL,deckStops().length-1)]:0,false);artName()});
 /* the deck lists what's on the scale, in its order: all of what's tuned, or with nothing tuned the stations around the needle. a tap tunes like next/previous do, and the deck and the filter stay put */
 let dlKey='',dlNow=null;
 /* a tuned filter can list thousands: a cover is made when its row first comes near, and moves along when the rows are built anew, so it doesn't blink */
@@ -1675,6 +1679,7 @@ function songRow(x,now){const b=el('button','row'+(now?' now':'')),t=el('span','
   b.setAttribute('aria-haspopup','menu');const m=()=>songMenu(x);b.onclick=()=>{if(b._held){b._held=false;return}m()};hold(b,m);return b}
 /* a star is on the song you heard then, not on every time it played. the one playing isn't kept until 20 s in: a star keeps it at once */
 let starOnly=false;const songAt=x=>{const k=songKey(x);return songs.find(y=>songKey(y)===k)};
+const songRec=(s,g)=>songs.find(x=>sameSong(x,s.id,g.t)&&g.at-x.t<36e5)||{...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{}),...(g.g?{g:g.g}:{})}; // the one playing as the list has it, or as it would be kept
 function starSong(x){let y=songAt(x);const on=!(y&&y.f);if(!y){y=x;y.f=1;songLast.set(y.s,y);songs=songSet([y,...songs])}else if(on)y.f=1;else delete y.f;
   store.set('songs',songs);track('song_star',{station_id:x.s,starred:on});if(on)sfx.save();else sfx.unsave();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   const k=x.s+x.t,kb=document.activeElement&&document.activeElement.dataset.star===k;if(browsing()&&inList()&&seg==='songs')renderResults(); // keyboard focus stays on the same star, or goes to the first one left
@@ -1683,7 +1688,7 @@ function starSong(x){let y=songAt(x);const on=!(y&&y.f);if(!y){y=x;y.f=1;songLas
 function starRow(x,now){const w=el('div','frow'),c=el('button','sck star'),on=!!x.f;c.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.star+'</svg>';c.dataset.star=x.s+x.t;
   c.setAttribute('aria-pressed',String(on));c.setAttribute('aria-label',`Star ${x.b}`);c.onclick=()=>starSong(x);w.append(songRow(x,now),c);return w}
 function vSongs(term){songSig=songNowKey();const only=starOnly&&!term,words=term?term.split(/\s+/):[],hit=x=>{const h=norm(x.a+' '+x.b+' '+songSt(x));return(!only||x.f)&&words.every(w=>h.includes(w))};
-  const g=songOf(tuned),kept=g?songs.find(x=>sameSong(x,tuned.id,g)&&song.at-x.t<36e5):null,cur=g?kept||{...songParts(g),s:tuned.id,n:tuned.orig||tuned.name,t:song.at,...(song.a?{c:song.a}:{}),...(song.g?{g:song.g}:{})}:null;let day='',n=0;
+  const cur=songOf(tuned)?songRec(tuned,song):null;let day='',n=0;
   if(cur&&hit(cur)){sec('Now');results.append(starRow(cur,true));n++}
   for(const x of songs){if(x===cur||!hit(x))continue;const d=SDAY(x.t);if(d!==day){day=d;sec(d)}results.append(starRow(x));n++}
   if(!n)results.append(el('div','empty',term?'No matches.':only?'No starred songs yet. Tap the star beside a song to keep it here.':'No songs yet. Songs you hear are kept here, when the station says what’s playing.'))}
@@ -2803,6 +2808,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
   ['2.12.0','2026-12-30','Swipe through Browse','*The Genres page swiped away for Moods, and back again',['On a touch screen, swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger'],[]],
   ['2.11.1','2026-12-30','A smoother start in Browse',0,[],['When you left Welle on Browse, the next visit brings the page in gently, one part after another'],['Browse always opens at the top, with the search box and the tiles in view']],
   ['2.11.0','2026-12-30','Visit a station’s website','The station menu open on a phone, with Visit website under Share',['Visit website in the station menu opens the station’s own page in a new tab, while the radio keeps playing'],['On short screens the station menu scrolls, so nothing is cut off']],
