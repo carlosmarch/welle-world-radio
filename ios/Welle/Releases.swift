@@ -7,7 +7,7 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
-        Release(version: "2.5.2", date: "2026-12-30", title: "Covers in Stations", picture: "Popular stations in Browse, each with a cover that marks where it is in orange",
+        Release(version: "2.5.3", date: "2026-12-30", title: "Covers in Stations", picture: "Popular stations in Browse, each with a cover that marks where it is in orange",
                 better: ["In Stations and in search every station has its cover, with the orange bars on the one playing"]),
         Release(version: "2.4.0", date: "2026-12-29", title: "Pick up on another device",
                 new: ["With Keep devices in sync on, open Welle while another device plays and carry on with Play here; the other one pauses"], better: ["The Sync screen shows what each device is playing"]),
