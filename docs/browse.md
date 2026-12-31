@@ -11,7 +11,7 @@ Browse finds stations by everything except place, which is the map's job. In the
 | Block | How it works | Code |
 | --- | --- | --- |
 | **Search** | Tags first (at most 5), then stations on this device (at most 100). After a 0.4 s pause it asks all of Radio Browser and lists what's new under *More stations*. Picking a station tunes the scale to everything the search shows. An empty box shows recent searches. It scrolls away with the page; while searching it sits at the top of the screen, in the header's place, until *Cancel* (*Done* once something is picked), and dragging the results puts the keyboard away, and pulling them down from the top closes the search | `enterSearch()`, `vSearch()`, `vFar()`, `farSearch()`, `htopY()` |
-| **Chips** | Picked tags first, each with a ×, then one ⊕ that saves the mix, then the kinds: All, My stations, Songs, Stations, Genres, Moods, Decades, Topics, Languages, Countries, Regions (only with a country picked). The chip you're on goes back to All. By touch, swiping the page left or right goes to the next chip or the one before; a shelf that scrolls keeps its own swipes | `HTABS`, `homeChips()`, `setTagTab()`, `turnOpen()`, `turnEnd()` |
+| **Chips** | Picked tags first, each with a ×, then one ⊕ that saves the mix, then how many stations it has, which opens them in the deck's list (not in the column, where it's always open), then the kinds: All, My stations, Songs, Stations, Genres, Moods, Decades, Topics, Languages, Countries, Regions (only with a country picked). The chip you're on goes back to All. By touch, swiping the page left or right goes to the next chip or the one before; a shelf that scrolls keeps its own swipes | `HTABS`, `homeChips()`, `pickN()`, `showList()`, `setTagTab()`, `turnOpen()`, `turnEnd()` |
 | **Bar** | What's playing, with save and play; the handle opens the deck. From 1100px wide the player is a column instead | `slimNow()`, `setCol()` |
 
 *My stations*, *Songs* and *Stations* are lists of rows (`drawList()`). *Stations* has Popular, Trending, Nearby and Near you, a hundred each. *Songs* has All and Starred (`starOnly`), with a star on every row (`starRow()`). The other chips show one kind of tag as a grid of up to 120 covers (`fillSec()`).
@@ -36,8 +36,8 @@ Drawn by `renderHome()`, in this order. From 900px wide, blocks 3, 4 and 7 show 
 
 | On | Tap | Long-press |
 | --- | --- | --- |
-| **A tag** | Another kind narrows the mix, the same kind swaps, a lit one goes. A mix with no stations starts over with the tapped tag (`tapTag()`) | Tune, save, share, hide |
-| **My stations, or a mix** | Tunes as it is; lit, it clears (`tuneCard()`) | Tune, save or remove, share (nothing on My stations) |
+| **A tag** | Another kind narrows the mix, the same kind swaps, a lit one goes. A mix with no stations starts over with the tapped tag (`tapTag()`) | Tune, show stations, save, share, hide |
+| **My stations, or a mix** | Tunes as it is; lit, it clears (`tuneCard()`) | Tune, show stations, save or remove, share (nothing on My stations) |
 | **A station** | Plays, and the scale becomes that shelf's list; the one playing pauses (`playFrom()`) | The station menu |
 | **A song** | Opens its menu | The same |
 

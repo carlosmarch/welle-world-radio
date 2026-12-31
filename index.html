@@ -436,6 +436,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .hchips .pill[hidden]{display:none}
 .hbody{overflow-anchor:none}:is(.asec,.lsec,.nsec):empty{display:none}.fresh{animation:onbIn .5s ease var(--f,0ms) backwards}.asec .empty{padding:12px 0}
 .hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:light-dark(#fdf1ea,#2a201b);color:var(--or)}.hchips .pk .x{color:inherit}.hchips .psv{margin:-4px 4px -4px -8px}
+.hchips .psn{display:flex;align-items:center;gap:7px;margin-right:4px;font-variant-numeric:tabular-nums}.psn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pcol .hchips .psn{display:none} /* in the column the list is always open */
 .hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
 .hbody.list .seg{margin:8px 12px 0}
@@ -1143,7 +1144,7 @@ let locked=false,peek=null,lockFlashT=0; // locked: the needle browses (peek) wh
 const anchor=()=>locked&&peek&&list.includes(peek)?peek:tuned;
 function rebuildBand(quiet,also){
   if(!stations.length||!W)return;
-  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;deckList();const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderHome();paintBand();return}
+  if(mode==='tags'){buildGroups();list=groups.flatMap(g=>g.list);lastIdx=-1;deckList();pickN();const a=anchor(),i=a?list.indexOf(a):-1;pos=i>=0?i:clampPos(pos);renderHome();paintBand();return}
   const P=proj(),cx=P.c.x,rel=x=>x-cx+nearOff(x,cx); // west to east from the centre of the view, across the date line too
   let v=scope?scope.list.slice(0,400):stations.filter(s=>{const p=spot(s,P);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H});
   if(v.length>400)v=v.slice(0,400);
@@ -1583,6 +1584,7 @@ function toggleSel(o){const i=selIndex(o),label=selLabel(o);
 function selMenu(z){track('menu_open',{menu:'saved_filter'});const n=selCount(z.pick);
   showMenu(selLabel(z.pick),`Saved filter · ${nst(n)}`,[
     [`Tune ${nst(n)}`,()=>{closeMenu();tunePick(z.pick)},'','tune'],
+    ...(col?[]:[['Show stations',e=>{closeMenu();showList(z.pick,'menu',e)},'','list']]),
     ['Share',()=>{closeMenu();share(null,z.pick)},'','share'],
     ['Remove from My stations',()=>{closeMenu();toggleSel(z.pick)},'warn',true]])}
 /* hidden tags: any genre, mood, era, topic, language, country or region can be kept out of the lists */
@@ -1742,7 +1744,7 @@ function vList(k,term){
   const lp=listPool(k),lk=k+':'+lp.map(s=>s.id).join(','),ok=k+':'+out.map(s=>s.id).join(','); // the tab's whole list, or just the matches when a search reaches past it
   for(const s of out)results.append(crow(s,()=>playFrom(s,'list',lp.includes(s)?lk:ok,LISTS[k])))}
 /* settings: who Welle is, appearance, what you've hidden, help and links. Hidden lists open on their own screens so this stays short */
-const ICO={site:FICO.country,hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+const ICO={site:FICO.country,list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',hide:'<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.9 4.1M6.1 6.1A13.4 13.4 0 0 0 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   news:'<path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
   tour:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -2134,7 +2136,7 @@ function tuneCard(o,shelf){if(cardKey(o)===nowKey()){sfx.click();track('scope_cl
   if(o==='saved')tuneSaved();else{for(const [f] of FACETS)for(const v of arr(o[f]))nowLike(f,v,4);nowGo(1);keepLately(o);tunePick(o)}
   if(!on)powerUp();else if(was&&paused)togglePause()}
 function cardMenu(o){if(o==='saved')return;track('menu_open',{menu:'tag_card'});const isS=selIndex(o)>=0,lab=cardName(o),fv=FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v])),it=[
-    [`Tune ${lab}`,()=>{closeMenu();if(cardKey(o)!==nowKey())tuneCard(o,'menu')},'','tune'],[isS?'Remove from My stations':'Save to My stations',()=>{closeMenu();toggleSel(o)},'',isS],['Share',()=>{closeMenu();share(null,o)},'','share']];
+    [`Tune ${lab}`,()=>{closeMenu();if(cardKey(o)!==nowKey())tuneCard(o,'menu')},'','tune'],...(col?[]:[['Show stations',e=>{closeMenu();showList(o,'menu',e)},'','list']]),[isS?'Remove from My stations':'Save to My stations',()=>{closeMenu();toggleSel(o)},'',isS],['Share',()=>{closeMenu();share(null,o)},'','share']];
   if(fv.length===1)it.push(['Hide this tag',()=>{closeMenu();hideTag(...fv[0])},'warn','hide']);
   showMenu(lab,(fv.length===1?FNAME[fv[0][0]]+' · ':'')+nst(selCount(o)),it)}
 function wire(b,o,shelf){const fv=o==='saved'?[]:FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v]));b._key=cardKey(o);if(fv.length===1)b._fv=fv[0];else if(fv.length)b._mix=o;b.dataset.card='';b.onclick=()=>{if(b._held){b._held=false;return}if(b._fv)tapTag(...b._fv,shelf,b);else tuneCard(o,shelf)};hold(b,()=>cardMenu(o));return b}
@@ -2238,12 +2240,16 @@ function featCard(o){const e=el('div','feat'),m=wire(el('button','fmain'),o,'fea
   sv.append(saveIco(false));sv.onclick=()=>{toggleSel(o);if(selIndex(o)>=0){sv.firstChild.classList.add('pop');burst(sv)}};e._sel=o;pl.innerHTML=$('qplay').innerHTML;pl.onclick=()=>{if(e.classList.contains('now'))togglePause();else tapTag(...m._fv,'feature',m)};
   bar.append(el('small',null,'Mostly '+topLands(o)),sv,pl);e._key=cardKey(o);e._fv=m._fv;e.append(m,cover(o),t,bar);return e}
 function setTagTab(k){turnStop();if(k===tagTab)return;track('tag_tab',{tab:k});sfx.click();endGhosts();starOnly=false;tagTab=k;seg=tabSeg();if(k!=='region')store.set('tagTab',k);homeSig='';hbody.scrollTop=0;haltMotion();rebuildBand()}
-/* what you've picked comes first, each with its ×, and one ⊕ that saves the mix; then the kinds of tag */
-function homeChips(){if(tn&&!tn.go)return;const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv'))b.remove();
+/* what's behind a tag: the deck's own list, opened in one go, so there's no second list of the same stations. from a menu it tunes the tag first */
+function showList(o,from,e){track('tag_stations',{filter:cardName(o),from});if(cardKey(o)!==nowKey())tuneCard(o,'menu');setLevel(2);if(!e.detail&&!col){const b=dlist.querySelector('.now')||dlist.firstChild;if(b)b.focus({preventScroll:true})}} // by keyboard, focus goes along
+function pickN(b=hchips.querySelector('.psn')){if(!b||!scope||scope.kind!=='pick')return;const n=nst(scope.list.length);b.lastChild.textContent=n;b.setAttribute('aria-label',`Show ${n}: ${scope.label}`)}
+/* what you've picked comes first, each with its ×, then one ⊕ that saves the mix and how many stations it has, which opens them; then the kinds of tag */
+function homeChips(){if(tn&&!tn.go)return;const x=hchips.scrollLeft,kb=document.activeElement,hf=kb&&kb.classList.contains('pk');for(const b of hchips.querySelectorAll('.pk,.psv,.psn'))b.remove();
   if(!hchips.firstChild)for(const [k,l] of HTABS){const b=el('button','pill',l);b.dataset.k=k;b.onclick=()=>setTagTab(k===tagTab?'all':k);hchips.append(b)} // the chip you're on lets go: back to All
   for(const b of hchips.children){b.setAttribute('aria-pressed',b.dataset.k===tagTab?'true':'false');b.hidden=b.dataset.k==='region'&&!pick.country}
   const ps=inList()?[]:FACETS.flatMap(([f])=>arr(pick[f]).map(v=>{const n=cardName({[f]:[v]}),b=el('button','pill pk');b.append(el('span',null,n),el('span','x','×'));b.setAttribute('aria-label','Remove '+n);b.onclick=()=>tapTag(f,v,'chip');return b}));
-  if(ps.length){const o=clonePick(pick),y=selIndex(o)>=0,l=selLabel(o),sv=el('button','sbtn psv');sv.append(saveIco(y));sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${l} from My stations`:`Save ${l} to My stations`);sv.onclick=()=>{toggleSel(o);const n=hchips.querySelector('.psv');if(n&&selIndex(o)>=0){n.firstChild.classList.add('pop');burst(n)}};ps.push(sv)}
+  if(ps.length){const o=clonePick(pick),y=selIndex(o)>=0,l=selLabel(o),sv=el('button','sbtn psv');sv.append(saveIco(y));sv.setAttribute('aria-pressed',y?'true':'false');sv.setAttribute('aria-label',y?`Remove ${l} from My stations`:`Save ${l} to My stations`);sv.onclick=()=>{toggleSel(o);const n=hchips.querySelector('.psv');if(n&&selIndex(o)>=0){n.firstChild.classList.add('pop');burst(n)}};ps.push(sv);
+    const ls=el('button','pill psn');ls.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO.list+'</svg><span></span>';ls.onclick=e=>showList(o,'chip',e);ps.push(ls);pickN(ls)}
   hchips.prepend(...ps);hchips.scrollLeft=x;if(hf)(ps[0]||hchips.querySelector('[aria-pressed=true]')).focus({preventScroll:true});if(ps.length&&tagTab==='all'){hchips.scrollLeft=0;return} // your picks in full, from the first
   
   const a=hchips.querySelector('[aria-pressed=true]');if(a){const l=a.offsetLeft-16,r=a.offsetLeft+a.offsetWidth+16;if(l<hchips.scrollLeft)hchips.scrollLeft=l;else if(r>hchips.scrollLeft+hchips.clientWidth)hchips.scrollLeft=r-hchips.clientWidth}}
@@ -2867,6 +2873,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.15.0','2026-12-31','See a tag’s stations','Jazz and France picked in Browse, with a button beside them that says how many stations there are',['Pick a tag in Browse and a button beside it says how many stations it has. Tap it to open them as a list','Show stations in the menu of a tag or a saved filter does the same'],[]],
   ['2.14.0','2026-12-31','Browse follows you as you listen',0,['For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds','Star a song and stations like it come up under Because you starred'],['Half of For you follows this moment, and half what you like over time']],
   ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
   ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
