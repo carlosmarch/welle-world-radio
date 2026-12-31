@@ -106,7 +106,7 @@ The whole app is one static page that runs in the browser, and sound comes strai
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="media/how-it-works-dark.webp">
-<img src="media/how-it-works-light.webp" alt="Diagram of how Welle works. Netlify, Radio Browser, the station streams and Deezer feed the app in the browser: interface, station list, player, song line, live sync, storage and play counter. The app talks to the workers welle-sync, welle-plays and welle-now, and to Google Analytics. Other browsers and the iOS app use the same three workers.">
+<img src="media/how-it-works-light.webp" alt="Diagram of how Welle works. Cloudflare, Radio Browser, the station streams and Deezer feed the app in the browser: interface, station list, player, song line, live sync, storage and play counter. The app talks to the workers welle-sync, welle-plays and welle-now, and to Google Analytics. Other browsers and the iOS app use the same three workers.">
 </picture>
 
 ## Data

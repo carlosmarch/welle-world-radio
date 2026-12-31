@@ -2410,7 +2410,9 @@ function openMenu(s=tuned){if(!s)return;track('menu_open',{menu:'station',...stP
 menuBg.addEventListener('click',closeMenu);
 /* share: a link that opens Welle on the station, inside the filter you're tuned to. Nothing personal travels: My stations and custom names stay here */
 const tunedPick=()=>{if(!scope||scope.kind!=='pick')return null;try{return normPick(JSON.parse(scope.key))}catch(e){return null}};
-function shareUrl(s,o){const u=new URL(location.pathname,location.origin);if(s&&!sample)u.searchParams.set('station',s.id);
+/* what links point at: an app installed from the old address stays there (see the move, in <head>), but sends people to the new one */
+const SITE=location.origin==='https://welle-radio.netlify.app'?'https://welleradio.app':location.origin;
+function shareUrl(s,o){const u=new URL(location.pathname,SITE);if(s&&!sample)u.searchParams.set('station',s.id);
   for(const [f] of FACETS)for(const v of arr(o&&o[f]))u.searchParams.append(f,v);return u.href}
 async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s,o),lab=o?selLabel(o):'',what=s?(s.orig||s.name)+(lab?' · '+lab:''):lab||'Welle'; /* neither: the radio itself */
   track('share',{content_type:s?'station':o?'filter':'app',...(s?stP(s):{}),filter:lab||undefined});sfx.click();
@@ -2418,8 +2420,8 @@ async function share(s,o){o=o&&Object.keys(o).length?o:null;const url=shareUrl(s
   try{await navigator.clipboard.writeText(url);track('share_done',{method:'copy'});toast(`Link copied · ${what}`)}catch(e){toast('Couldn’t copy the link. Try again from the menu')}}
 /* a shared link: tune its filter, fly to its station, then tidy the address bar. Sound still waits for a tap */
 /* the address bar follows the station and the tuned filter, so the browser's own share button and copy link send it too */
-let urlT=0;let shareT=0;function syncUrl(){if(sheetOpen&&view().v==='settings'){clearTimeout(shareT);shareT=setTimeout(()=>{if(sheetOpen&&view().v==='settings'&&!sheet.classList.contains('paging'))renderResults()},300)} /* the player stays at hand in Settings, so what Share offers can change under it */clearTimeout(urlT);urlT=setTimeout(()=>{if(sample||!stations.length)return;const u=tuned?shareUrl(tuned,tunedPick()):location.origin+location.pathname;
-  try{if(u!==location.href.split('#')[0])history.replaceState(history.state,'',u.replace(location.origin,'')+location.hash)}catch(e){}},600)}
+let urlT=0;let shareT=0;function syncUrl(){if(sheetOpen&&view().v==='settings'){clearTimeout(shareT);shareT=setTimeout(()=>{if(sheetOpen&&view().v==='settings'&&!sheet.classList.contains('paging'))renderResults()},300)} /* the player stays at hand in Settings, so what Share offers can change under it */clearTimeout(urlT);urlT=setTimeout(()=>{if(sample||!stations.length)return;const u=(tuned?shareUrl(tuned,tunedPick()):SITE+location.pathname).replace(SITE,'');
+  try{if(u!==location.pathname+location.search)history.replaceState(history.state,'',u+location.hash)}catch(e){}},600)}
 let viaShare=false; /* opened from a shared link: the station comes first, the tour can wait for the next visit */
 async function openShared(){const ps=new URLSearchParams(location.search);if(!ps.toString())return;const o={};
   for(const [f] of FACETS){const a=ps.getAll(f).filter(Boolean);if(a.length)o[f]=a}
@@ -2453,7 +2455,7 @@ async function packSync(){const b=new TextEncoder().encode(JSON.stringify({v:2,s
 async function unpackSync(t){const b=b64u.dec(t.slice(1)),d=JSON.parse(new TextDecoder().decode(t[0]==='z'?await pipe(b,DecompressionStream):b));
   if(d&&d.v===1)return {s:arr(d.saved).map(z=>z&&z.id),old:new Map(arr(d.saved).concat(arr(d.hidden)).filter(z=>z&&z.id).map(z=>[z.id,z])),f:arr(d.sels),n:d.names,h:arr(d.hidden).map(z=>z&&z.id),t:arr(d.htags).map(h=>h&&[h.f,h.v])}; /* the first links carried whole stations */
   if(d&&d.v===2)return {...d,old:new Map()};throw 0}
-const syncUrlNow=async()=>location.origin+location.pathname+'#sync='+await packSync();
+const syncUrlNow=async()=>SITE+location.pathname+'#sync='+await packSync();
 async function shareSync(){sfx.click();const url=await syncUrlNow(),p={stations:saved.length,filters:sels.length};track('sync_link',p);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync link',text:'Open on your other device to add My stations to Welle there\n'+url});track('sync_link_done',{...p,method:'system'})}catch(e){}return}
   try{await navigator.clipboard.writeText(url);track('sync_link_done',{...p,method:'copy'});toast('Sync link copied · open it on your other device')}catch(e){toast('Couldn’t copy the sync link. Try again')}}
@@ -2627,7 +2629,7 @@ async function syncStartOver(){if(!SY)return;sfx.click();track('sync_reset');con
 /* the rarer actions wait behind ⋯, so the screen is about your devices */
 function syncMenu(){track('menu_open',{menu:'sync'});showMenu('This device','Your stations and songs stay here either way',[
   ['Stop syncing on this device',()=>{closeMenu();syncOff()},'','off'],['Start over',()=>{closeMenu();syncStartOver()},'','sync']])}
-const pairUrl=()=>location.origin+location.pathname+'#pair='+SY.code;
+const pairUrl=()=>SITE+location.pathname+'#pair='+SY.code;
 async function sharePair(){sfx.click();const url=pairUrl();track('sync_pair_link');
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Welle sync',text:'Open on your other device to keep Welle in sync\n'+url})}catch(e){}return}
   try{await navigator.clipboard.writeText(url);toast('Pairing link copied · open it on your other device')}catch(e){toast('Couldn’t copy the pairing link. Try again')}}
@@ -2886,6 +2888,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.14.2','2026-12-31','Links to the new address',0,[],['Links you share or pair with from a Welle installed from the old address now open welleradio.app']],
   ['2.14.1','2026-12-31','A new address',0,[],['Welle now lives at welleradio.app. Coming from the old address, your stations, songs and settings come along']],
   ['2.14.0','2026-12-31','Browse follows you as you listen',0,['For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds','Star a song and stations like it come up under Because you starred'],['Half of For you follows this moment, and half what you like over time']],
   ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
