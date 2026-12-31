@@ -3,7 +3,7 @@ import SwiftUI
 /* what's new: the latest additions, kept in settings, with every release under them. people who already know welle hear of them once, on a card (Announcement). for the next one rewrite top, add its card and raise the number, as in the web app */
 enum News {
     static let number = 2
-    static func media(_ f: String) -> URL? { URL(string: "https://welle-radio.netlify.app/media/" + f) }
+    static func media(_ f: String) -> URL? { URL(string: "https://welleradio.app/media/" + f) }
 }
 @MainActor struct NewsView: View {
     @Environment(Radio.self) private var radio

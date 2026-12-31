@@ -3,7 +3,7 @@
    the app is served from this folder under its real address, so the workers answer. analytics and covers of real records are blocked, and streams are replaced by silence.
    clips run on a clock of their own, one step a frame, so they are smooth however slow the machine is */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),crypto=require('crypto'),{spawnSync}=require('child_process');
-const ROOT=path.join(__dirname,'../..'),OUT=path.resolve(process.argv[2]||path.join(ROOT,'media')),only=process.argv.slice(3),CACHE=process.env.CACHE||fs.mkdtempSync('/tmp/welle-'),HOST='https://welle-radio.netlify.app/';
+const ROOT=path.join(__dirname,'../..'),OUT=path.resolve(process.argv[2]||path.join(ROOT,'media')),only=process.argv.slice(3),CACHE=process.env.CACHE||fs.mkdtempSync('/tmp/welle-'),HOST='https://welleradio.app/';
 const W=390,H=560,FPS=30,CH=300,ST='cf0140f1-6299-4841-8e2d-3acd95a93eb0'; // ABC Lounge, Paris. a picture is CH px of the phone's height
 const MIME={html:'text/html',svg:'image/svg+xml',png:'image/png',webp:'image/webp',mp4:'video/mp4',webmanifest:'application/json'};
 const wav=(()=>{const n=8000*120,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.writeUInt32LE(36+n,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(8000,28);b.writeUInt16LE(1,32);b.writeUInt16LE(8,34);b.write('data',36);b.writeUInt32LE(n,40);return b})();

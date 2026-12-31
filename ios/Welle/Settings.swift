@@ -129,7 +129,7 @@ extension Radio {
             row("tour", "Take the tour", "A quick look at how Welle works", end: "chevron") { radio.closeSettings(); radio.startTour() }
 
             Sec("About")
-            row("sys", "Design system", "Brand, colour, type and components", end: "out") { go("https://welle-radio.netlify.app/system.html") }
+            row("sys", "Design system", "Brand, colour, type and components", end: "out") { go("https://welleradio.app/system.html") }
             row("github", "Star on GitHub", "Welle is open source", end: "out") { go("https://github.com/carlosmarch/welle-world-radio") }
             row("data", "Station data", "From Radio Browser, the free open directory", end: "out") { go("https://www.radio-browser.info/") }
         }

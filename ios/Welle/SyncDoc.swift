@@ -141,7 +141,7 @@ struct SyncBox {
     static func random(_ n: Int) -> String { b64((0..<n).map { _ in UInt8.random(in: 0...255) }) } // swift's own generator is the system's secure one
     private static let pair = Rx(#"#pair=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])"#)
     static func code(in t: String) -> String? { pair.groups(t)?[1] }
-    static func link(_ code: String) -> String { "https://welle-radio.netlify.app/#pair=" + code }
+    static func link(_ code: String) -> String { "https://welleradio.app/#pair=" + code }
 
     static func b64<D: Sequence>(_ d: D) -> String where D.Element == UInt8 { Data(d).base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
     static func unb64<S: StringProtocol>(_ t: S) -> Data? {

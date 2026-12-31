@@ -279,12 +279,12 @@ extension Radio {
 
     /* ---------- share: a link that opens welle on the station, inside the filter you're tuned to. nothing personal travels: my stations and your own names stay here ---------- */
     static func link(_ s: Station?, _ o: Pick?) -> String {
-        var c = URLComponents(string: "https://welle-radio.netlify.app/")!
+        var c = URLComponents(string: "https://welleradio.app/")!
         var q: [URLQueryItem] = s.map { [URLQueryItem(name: "station", value: $0.id)] } ?? []
         q += o?.tags.map { URLQueryItem(name: $0.f.rawValue, value: $0.v) } ?? []
         if !q.isEmpty { c.queryItems = q }
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").replacingOccurrences(of: "%20", with: "+")
-        return c.string ?? "https://welle-radio.netlify.app/"
+        return c.string ?? "https://welleradio.app/"
     }
     static func shareText(_ s: Station?, _ o: Pick?) -> (title: String, text: String) {
         let o = o?.isEmpty == false ? o : nil, what = [s?.orig, o?.label].compactMap { $0 }.joined(separator: " · ")
