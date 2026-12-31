@@ -306,7 +306,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td>≤ 460px</td><td>The status line beside the wordmark hides</td></tr>
     <tr><td>≤ 640px</td><td>Name 21px, scale 84px tall, a deeper foot (44px) so swipes clear the home gesture; the pill under the scale sits inside it</td></tr>
     <tr><td>≥ 900px</td><td>The sheet becomes a 420px panel on the right, sliding in from the side</td></tr>
-    <tr><td>≥ 1100px, and 560px tall</td><td>The player becomes a 380px column on the right: cover, name, controls and the scale's list. The scale stays under the map, and the sheet opens beside the column</td></tr>
+    <tr><td>≥ 1100px, and 560px tall</td><td>The player becomes a column on the right, 380px and up to 720px by dragging its edge: cover, name, controls and the scale's list. The scale stays under the map, and the sheet opens beside the column</td></tr>
     <tr><td>Always</td><td>Player max 960px, sheet content about 640px, Browse the full width of its area, gutters <code>max(4vw,16px)</code>, safe areas respected</td></tr>
   </table></div>
 </section>
@@ -363,7 +363,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
       <button class="pbtn list"><span class="cap">List</span><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
     </div></div>
   </div>
-  <p class="note">Shown locked with the needle on another station: the lock is orange, carries a play badge and reads <b>Tune</b>. In Browse, Random takes its spot. List opens the scale as a list, and is grey while open. In the column beside the map (≥ 1100px) the list is always there, so Random takes List's spot, and with no song's cover <code>.pcover</code> shows where the station is.</p>
+  <p class="note">Shown locked with the needle on another station: the lock is orange, carries a play badge and reads <b>Tune</b>. In Browse, Random takes its spot. List opens the scale as a list, and is grey while open. In the column beside the map (≥ 1100px) the list is always there, so Random takes List's spot, and with no song's cover <code>.pcover</code> shows where the station is. Its edge (<code>.cgrip</code>) has the handle's bar, upright: drag it for a wider player.</p>
 
   <h3>Header controls · <code>.views .fbtn</code></h3>
   <div class="stage">
@@ -532,6 +532,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
     <tr><td><b>⊕ Save</b></td><td>Toggle My stations</td><td>—</td><td>—</td><td><kbd>S</kbd></td></tr>
     <tr><td><b>Play</b></td><td>Play · pause</td><td>—</td><td>—</td><td><kbd>space</kbd></td></tr>
     <tr><td><b>Handle</b></td><td>Open the deck one stop more · from the top, close</td><td>Slide up · down a stop</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Column's edge</b></td><td>Double-click: back to 380px</td><td>Make the player wider or narrower</td><td>—</td><td><kbd>←</kbd><kbd>→</kbd> while focused</td></tr>
     <tr><td><b>Deck list</b></td><td>Tune that station · the list stays</td><td>Scroll · from its top, pull down to close</td><td>—</td><td>—</td></tr>
     <tr><td><b>Deck</b></td><td>Lock on the map, Random in Browse · previous · play · next · list</td><td>—</td><td>—</td><td><kbd>R</kbd><kbd>←</kbd><kbd>→</kbd><kbd>L</kbd><kbd>Enter</kbd></td></tr>
     <tr><td><b>Map / Browse</b></td><td>Switch view</td><td>—</td><td>—</td><td><kbd>V</kbd></td></tr>
