@@ -1,6 +1,9 @@
 # the site: this folder as static files, at https://welleradio.app. cloudflare runs `npx wrangler deploy` here on every push to main; there is no build step
 name = "welle-world-radio"
 compatibility_date = "2026-12-17"
+# one address only: stations are kept per address, so a second copy of the site would split them
+workers_dev = false
+preview_urls = false
 
 [assets]
 directory = "."
