@@ -2,7 +2,7 @@ import SwiftUI
 import CoreLocation
 
 /* browse: what there is to hear, on one page. your lists, the search and a shelf for each kind of tag. a tap turns the scale into that tag, worldwide.
-   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the orange disc from cover to cover */
+   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the orange disc from cover to cover. three blocks follow what you do (follow) */
 @MainActor @Observable final class Browse {
     enum Tab: String, Codable, CaseIterable {
         case all, mine, songs, stations, genre, mood, era, topic, lang, country, region
@@ -110,20 +110,12 @@ import CoreLocation
         let mine: [Tag] = likes.sorted { a, b in a.n != b.n ? a.n > b.n : a.i < b.i }.map { $0.t }
         for t in mine { add(Pick(t.f, t.v)) } // what you like, most first
         for i in 0..<3 { for f in [Facet.genre, .country, .mood] { let v = vals(f); if i < v.count { add(Pick(f, v[i].v)) } } } // a first visit starts on the biggest ones
-        if !mine.isEmpty { p.you = r.taste.forYou(S, saved: r.savedIDs, hidden: r.htSet, tagged: [Facet.genre, .mood, .era, .topic].contains { !my[$0]!.isEmpty }) }
-        let g = my[.genre]!, day = Int(Date().timeIntervalSince1970 / 86400)
-        let g0 = r.pick[.genre].first ?? (g.isEmpty ? nil : g[day % min(3, g.count)]) ?? r.tuned.flatMap { r.groupOf[$0.id] }.map { r.groups[$0].t }.flatMap { $0.isEmpty ? nil : $0 } ?? vals(.genre).first?.v
-        if let g0 {
-            let k = Tags.kin(g0, S, hidden: r.htSet).prefix(13).map { Card(pick: Pick(Facet.kind($0.v), $0.v), count: $0.c) }
-            if k.count > 2 { p.like = Txt.title(g0); p.feat = k[0]; p.lands = lands(k[0].pick); p.kin = Array(k.dropFirst()) }
-        }
+        p.you = forYou(by)
+        nearKin(&p, by)
         p.popular = Array(pool(.popular).prefix(14));
         let up = pool(.trending)
         p.trending = Array(up.prefix(14)); p.rising = up.count
-        for x in r.songs.prefix(20) { // the last song you kept that leads somewhere
-            let l = Tags.like(x, src: r.byId[x.s], S, saved: r.savedIDs, hidden: r.htSet)
-            if l.count > 2 { p.heard = x; p.alike = l; break }
-        }
+        lastSong(&p)
         p.land = r.tuned?.country ?? ""
         p.air = onAir(p.land)
         let fav = Set(r.taste.o), kindsInOrder: [Facet] = [.mood, .genre, .era, .country, .region, .lang, .topic]
@@ -132,6 +124,64 @@ import CoreLocation
         page = p
         fill(p.order)
         recount()
+        r.momentDue = .distantFuture; r.momentAt = Date()
+    }
+
+    /* ---------- the three blocks that follow what you do ---------- */
+    enum Live { case you, song, kin }
+    private func forYou(_ by: [Facet: Tally]) -> [Station] {
+        let r = radio!, n = r.stations.count
+        func some(_ f: Facet) -> Bool { !r.taste.tops(f, by[f]!, n).isEmpty }
+        let tagged = [Facet.genre, .mood, .era, .topic].contains(where: some), mine = tagged || some(.country) || some(.lang)
+        let here = r.scope?.key.hasPrefix("you:") == true ? nil : r.tuned
+        return r.taste.forYou(r.stations, saved: r.savedIDs, hidden: r.htSet, mine: mine, tagged: tagged, moment: r.moment, here: here)
+    }
+    /* the genre picked, else the strongest right now, else one of your top three by day, else the one playing, else the biggest */
+    private func nearKin(_ p: inout Page, _ by: [Facet: Tally]) {
+        let r = radio!, S = r.stations, g = r.taste.tops(.genre, by[.genre]!, S.count), day = Int(Date().timeIntervalSince1970 / 86400)
+        let now = r.moment.top(by[.genre]!, S.count, hidden: r.htSet)
+        let mine: String? = g.isEmpty ? nil : g[day % min(3, g.count)]
+        let playing: String? = r.tuned.flatMap { r.groupOf[$0.id] }.map { r.groups[$0].t }.flatMap { $0.isEmpty ? nil : $0 }
+        let big: String? = by[.genre]!.ranked.first { $0.c > 1 && !Words.generic.contains($0.v) }?.v
+        guard let g0 = r.pick[.genre].first ?? now ?? mine ?? playing ?? big else { return }
+        let k = Tags.kin(g0, S, hidden: r.htSet).prefix(13).map { Card(pick: Pick(Facet.kind($0.v), $0.v), count: $0.c) }
+        if k.count > 2 { p.like = Txt.title(g0); p.feat = k[0]; p.lands = lands(k[0].pick); p.kin = Array(k.dropFirst()) }
+    }
+    /* the last song you kept that leads somewhere. one you just starred leads until a newer song comes on */
+    private func lastSong(_ p: inout Page) {
+        let r = radio!
+        var l = Array(r.songs.prefix(20))
+        if let z = r.moment.star, let x = r.songs.first(where: { $0.key == z.key }), x.f == 1 {
+            let newer = l.first.map { $0.key != x.key && $0.t > z.at } ?? false
+            if !newer { l.insert(x, at: 0) }
+        }
+        for x in l {
+            let a = Tags.like(x, src: r.byId[x.s], r.stations, saved: r.savedIDs, hidden: r.htSet)
+            if a.count > 2 { p.heard = x; p.alike = a; return }
+        }
+    }
+    @ObservationIgnored private var lastTap: (at: Live, t: Date)?
+    /* drawn again while you look, one card fading into the next where it stands. nothing moves under the finger: they wait while you touch or scroll, and one you just tapped in waits 10 s.
+       a block that wasn't there comes in the next time the page is drawn, so nothing is pushed down. false: it's still due */
+    func follow() {
+        let r = radio!, now = Date()
+        guard r.mode == .tags, r.stage == .live, r.active, !isList, tab == .all, turn == nil, !leaving, !sig.isEmpty, !r.stations.isEmpty else { return }
+        guard r.menu == nil, r.settings.isEmpty, r.sharing == nil, !r.fingerDown, now.timeIntervalSince(r.touchedAt) > 1.2 else { return }
+        func waits(_ b: Live) -> Bool { if let z = lastTap, z.at == b { return now.timeIntervalSince(z.t) < 10 }; return false }
+        let by = Tags.counts(r.stations, hidden: r.htSet)
+        var p = page
+        if p.you.count > 4, !waits(.you) {
+            var l = forYou(by)
+            if l.count > 4 {
+                if let t = r.tuned, let i = p.you.prefix(14).firstIndex(of: t) { l.removeAll { $0 == t }; l.insert(t, at: min(i, l.count)) } // the one playing keeps its place
+                p.you = Array(l.prefix(100))
+            }
+        }
+        if p.heard != nil, !waits(.song) { lastSong(&p) }
+        if p.feat != nil, !waits(.kin) { nearKin(&p, by) }
+        withAnimation(.easeOut(duration: r.still ? 0.2 : 0.5)) { page = p; recount() }
+        r.momentAt = now
+        r.momentDue = waits(.you) || waits(.song) || waits(.kin) ? now.addingTimeInterval(2) : .distantFuture
     }
     /* the genres of the tuned station's country. it follows the needle to another country */
     private func onAir(_ c: String) -> [Card] {
@@ -276,7 +326,8 @@ import CoreLocation
             o[.region] = c.isEmpty ? [] : o[.region].filter(ok.contains)
         }
         if !lit, !r.stations.contains(where: { o.fits($0) }) { o = Pick(t.f, t.v) }
-        if !lit { picked = true }
+        if !lit { picked = true; r.moment.like(t.f, t.v, 4); r.momentGo(true) }
+        if shelf == nil, let f = page.feat, f.pick.has(t) || page.kin.contains(where: { $0.pick.has(t) }) { lastTap = (at: .kin, t: Date()) }
         r.tones.click(); r.touchedAt = Date()
         tapped = shelf
         if o.isEmpty { r.setScope(nil) } else { r.setScope(.pick, key: o.key, label: o.label, pick: o) }
@@ -305,7 +356,7 @@ import CoreLocation
         r.tones.click()
         switch c {
         case .mine: if isNow(c) { r.setScope(nil); return }; r.tuneSaved()
-        case .pick(let o): if r.scope?.kind == .pick, r.pick.key == o.key { r.setScope(nil); return }; keep(o); r.tune(o)
+        case .pick(let o): if r.scope?.kind == .pick, r.pick.key == o.key { r.setScope(nil); return }; r.moment.like(o, 4); r.momentGo(true); keep(o); r.tune(o)
         case .spot: return
         }
         wake(was)
@@ -316,6 +367,7 @@ import CoreLocation
     func holdCard(_ c: CoverOf) { if case .pick(let o) = c { radio.cardMenu(o) } }
     /* a station's card: a tap tunes the scale to its list, as from the list itself; on the one playing it pauses */
     func tapStation(_ s: Station, _ l: Lists) {
+        if l == .you { lastTap = (at: .you, t: Date()) }
         if radio.tuned == s { radio.togglePause(); return }
         radio.tones.click()
         let p = pool(l)
@@ -326,6 +378,7 @@ import CoreLocation
     func heardGone() { if let x = page.heard, !radio.songs.contains(where: { $0.key == x.key }) { stale() } }
     func tapAlike(_ s: Station) {
         guard let x = page.heard else { return }
+        lastTap = (at: .song, t: Date())
         if radio.tuned == s { radio.togglePause(); return }
         radio.tones.click()
         radio.playFrom(s, .list, key: "song:" + page.alike.map(\.id).joined(separator: ","), label: "Like \(x.b)")

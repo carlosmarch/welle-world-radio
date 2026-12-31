@@ -140,17 +140,45 @@ struct Taste: Codable {
         }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }.map(\.0)
     }
 
-    /* for you: stations that share the tags you like, rarer ones counting for more (up to a point), leaving out what you've saved or already know.
-       at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
-    func forYou(_ stations: [Station], saved: Set<String>, hidden: Set<Tag>, tagged: Bool) -> [Station] {
+    /* for you: the first seven follow right now, the next seven what you like over time, and the rest take turns. here: the station playing, which right now leaves out */
+    func forYou(_ stations: [Station], saved: Set<String>, hidden: Set<Tag>, mine: Bool, tagged: Bool, moment: Moment = Moment(), here: Station? = nil, now: Double = Date().timeIntervalSince1970) -> [Station] {
         guard !stations.isEmpty else { return [] }
-        let all = Double(stations.count)
-        var n: [String: Int] = [:], w: [String: Double] = [:]
+        var n: [String: Int] = [:]
         for s in stations { for x in s.tags { n[x, default: 0] += 1 } }
-        let off = Set(hidden.map(\.key))
-        for k in t.keys where !off.contains(k) { w[k] = liked(k).squareRoot() * (k.hasPrefix("country|") || k.hasPrefix("lang|") ? 0.6 : 1) }
+        var leave = saved.union(moment.out)
+        if let here { leave.insert(here.id) }
+        var b: [Station] = []
+        if mine {
+            var p: [String: Double] = [:]
+            for k in t.keys { p[k] = liked(k, now: now) }
+            b = rank(p, stations, n, leave: leave, hidden: hidden, tagged: tagged)
+        }
+        guard moment.on(now) else { return b }
+        var p: [String: Double] = [:], tag = false
+        for k in moment.t.keys {
+            let x = moment.points(k, now)
+            p[k] = x
+            if x >= 0.2, !k.hasPrefix("country|"), !k.hasPrefix("lang|"), !k.hasPrefix("region|") { tag = true }
+        }
+        let a = rank(p, stations, n, leave: leave, hidden: hidden, tagged: tag)
+        var out = Array(a.prefix(7)), seen = Set(out.map(\.id))
+        func add(_ s: Station) { if seen.insert(s.id).inserted { out.append(s) } }
+        let need = out.count + 7
+        for s in b { if out.count >= need { break }; add(s) }
+        for i in 0..<100 { if i < a.count { add(a[i]) }; if i < b.count { add(b[i]) } }
+        return Array(out.prefix(100))
+    }
+    /* stations that share the tags with points, rarer ones counting for more (up to a point), leaving out what you've saved, already know or just left.
+       at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
+    private func rank(_ points: [String: Double], _ stations: [Station], _ n: [String: Int], leave: Set<String>, hidden: Set<Tag>, tagged: Bool) -> [Station] {
+        let all = Double(stations.count), off = Set(hidden.map(\.key))
+        var w: [String: Double] = [:]
+        for (k, p) in points where !off.contains(k) {
+            let far = k.hasPrefix("country|") || k.hasPrefix("lang|"), root = abs(p).squareRoot()
+            w[k] = (p < 0 ? -root : root) * (far ? 0.6 : 1)
+        }
         var out: [(s: Station, lead: String, p: Double)] = []
-        for (i, s) in stations.enumerated() where !saved.contains(s.id) && (h[s.id]?.p ?? 0) < 5 && s.name.utf16.count <= 60 { // a name that long is stuffed with search words
+        for (i, s) in stations.enumerated() where !leave.contains(s.id) && (h[s.id]?.p ?? 0) < 5 && s.name.utf16.count <= 60 { // a name that long is stuffed with search words
             var sum = 0.0, lead = "", lw = 0.0
             for (j, x) in s.tags.enumerated() {
                 guard let y = w[s.kinds[j].rawValue + "|" + x] else { continue }
@@ -158,13 +186,13 @@ struct Taste: Codable {
                 sum += z
                 if z > lw { lw = z; lead = x }
             }
-            let cw = w["country|" + s.country] ?? 0, lg = s.langs.map { w["lang|" + $0] ?? 0 }.max() ?? 0
+            let cw = w["country|" + s.country] ?? 0, lg = Swift.max(0, s.langs.map { w["lang|" + $0] ?? 0 }.max() ?? 0)
             if lead.isEmpty { // a place or a language alone counts only while there's no tag to go by
-                if tagged || (cw == 0 && lg == 0) { continue }
+                if tagged || (cw <= 0 && lg == 0) { continue }
                 lead = cw > lg ? "country" : "lang"
             }
             sum = sum / Double(Swift.max(1, s.tags.count)).squareRoot() + cw + lg
-            out.append((s, lead, sum * (1 - 0.5 * Double(i) / all))) // the list runs from the most played, so of two alike the better known comes first
+            if sum > 0 { out.append((s, lead, sum * (1 - 0.5 * Double(i) / all))) } // the list runs from the most played, so of two alike the better known comes first
         }
         let order = out.enumerated().sorted { $0.element.p != $1.element.p ? $0.element.p > $1.element.p : $0.offset < $1.offset }.map(\.element)
         var pick: [Station] = [], rest: [Station] = [], c: [String: Int] = [:]
@@ -173,5 +201,63 @@ struct Taste: Codable {
             if c[o.lead, default: 0] < 4 * (1 + pick.count / 14) { c[o.lead, default: 0] += 1; pick.append(o.s) } else { rest.append(o.s) }
         }
         return Array((pick + rest).prefix(100))
+    }
+}
+
+/* right now: what you've done in the last minutes, beside what you like over time. a star, a save or a tag you tap counts at once, listening from 20 s and then every minute, a song's genre from 20 s, and leaving a station within 20 s counts against it.
+   points halve every 10 minutes and live only in memory, so every visit starts from what you like over time. the same numbers as the web app's */
+struct Moment {
+    static let half = 600.0
+    private(set) var t: [String: Taste.Mark] = [:]
+    var out = Set<String>()                      // stations you just left: not in for you again this visit
+    private var gave: [String: Double] = [:]     // stars and saves that count, and when; 0 for one taken off that was from before
+    var star: (key: String, at: Date)?           // the song you starred last
+    private var genre = ""
+
+    func points(_ k: String, _ now: Double) -> Double { t[k].map { $0.p * pow(0.5, (now - $0.at) / Moment.half) } ?? 0 }
+    func on(_ now: Double) -> Bool { t.keys.contains { points($0, now) >= 0.2 } }
+    mutating func like(_ f: Facet, _ v: String, _ n: Double, now: Double = Date().timeIntervalSince1970) {
+        guard !v.isEmpty, !Words.generic.contains(v) else { return }
+        let k = f.rawValue + "|" + v, w = Swift.max(-4, points(k, now) + n)
+        t[k] = abs(w) > 0.05 ? Taste.Mark(p: w, at: now) : nil
+    }
+    /* not: tags that aren't to blame */
+    mutating func like(_ s: Station, _ n: Double, not: Set<String> = [], now: Double = Date().timeIntervalSince1970) {
+        let m = n / Double(Swift.max(1, s.tags.count)).squareRoot()
+        for (i, x) in s.tags.enumerated() where !not.contains(s.kinds[i].rawValue + "|" + x) { like(s.kinds[i], x, m, now: now) }
+        if !not.contains("country|" + s.country) { like(.country, s.country, n * 0.5, now: now) }
+        for l in s.langs where !not.contains("lang|" + l) { like(.lang, l, n * 0.5, now: now) }
+    }
+    mutating func like(_ o: Pick, _ n: Double) { for x in o.tags { like(x.f, x.v, n) } }
+    /* a song says more about its genre than about the station that played it; without a genre the station stands in. src: that station, when it counts too */
+    mutating func song(_ g: Int?, _ src: Station?, _ n: Double, now: Double = Date().timeIntervalSince1970) {
+        let l = g.flatMap { Words.deezer[$0] } ?? []
+        for x in l { like(Facet.kind(x), x, n / Double(l.count).squareRoot(), now: now) }
+        if let src { like(src, l.isEmpty ? n : n * 0.3, now: now) }
+    }
+    /* a star or a save, and taking it back: undoing one leaves things as they were, and removing an old one says nothing about now */
+    mutating func gift(_ k: String, _ on: Bool, now: Double = Date().timeIntervalSince1970, _ add: (inout Moment, Double) -> Void) {
+        let was = gave[k]
+        if on {
+            if was == 0 { gave[k] = nil; return }
+            gave[k] = now; add(&self, 10)
+        } else if let was, was > 0 {
+            gave[k] = nil; add(&self, -10 * pow(0.5, (now - was) / Moment.half))
+        } else { gave[k] = 0 }
+    }
+    /* the genre you're on right now. another has to be clearly ahead to take its place, so two alike don't keep swapping */
+    mutating func top(_ all: Tally, _ stations: Int, hidden: Set<Tag>, now: Double = Date().timeIntervalSince1970) -> String? {
+        var l: [(v: String, p: Double)] = []
+        for k in t.keys where k.hasPrefix("genre|") {
+            let v = String(k.dropFirst(6)), p = points(k, now)
+            guard p >= 0.4, !hidden.contains(Tag(f: .genre, v: v)), let n = all[v], Double(n) > Swift.max(1, Double(stations) / 700) else { continue }
+            l.append((v: v, p: p * log(Double(n))))
+        }
+        l.sort { a, b in a.p != b.p ? a.p > b.p : a.v < b.v }
+        guard let first = l.first else { genre = ""; return nil }
+        let was = l.first { $0.v == genre }
+        if let was, was.p >= first.p * 0.75 { return genre }
+        genre = first.v
+        return genre
     }
 }

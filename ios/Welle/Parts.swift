@@ -433,7 +433,7 @@ struct Clip: UIViewRepresentable {
 
 /* hears that a finger came down anywhere, and takes nothing from whoever it was meant for */
 struct TouchSpy: UIViewRepresentable {
-    let heard: () -> Void
+    let heard: (UITouch?) -> Void
     func makeUIView(context: Context) -> Ear { let v = Ear(); v.isUserInteractionEnabled = false; v.spy.heard = heard; return v }
     func updateUIView(_ v: Ear, context: Context) { v.spy.heard = heard }
     final class Ear: UIView {
@@ -441,8 +441,8 @@ struct TouchSpy: UIViewRepresentable {
         override func didMoveToWindow() { super.didMoveToWindow(); spy.view?.removeGestureRecognizer(spy); window?.addGestureRecognizer(spy) }
     }
     final class Spy: UIGestureRecognizer {
-        var heard: (() -> Void)?
+        var heard: ((UITouch?) -> Void)?
         override init(target: Any?, action: Selector?) { super.init(target: target, action: action); cancelsTouchesInView = false; delaysTouchesEnded = false }
-        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { heard?(); state = .failed }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { heard?(touches.first); state = .failed }
     }
 }
