@@ -165,18 +165,33 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 
 **Your tags** (`tops(facet)`) have at least 3 points, aren't hidden, aren't just a number (*1930*) and are on more than one in 700 stations. They're ordered by points × ln(stations with the tag), so a tag that leads somewhere beats a rare one.
 
-**What they shape**, each time the page is drawn and never under the finger:
+**Right now** (`nowT`, `nowLike()`, `nowSt()`, `nowSong()`) is a second set of points beside these, for the last minutes. It halves every 10 minutes (`NHALF`) and lives only in memory, so each visit starts from what you like over time.
+
+| What you do | Points now | Where |
+| --- | --- | --- |
+| Star a song | +10 to its genre and +3 to its station, or +10 to the station when the genre isn't known | `starSong()` |
+| Save a station | +10 | `toggleSave()` |
+| Tap a tag or a ready-made mix | +4 to each tag | `tapTag()`, `tuneCard()` |
+| Hear a song for 20 s | +2 to its genre | the 1 s clock after `nowGo()` |
+| Stay on a station | +1 at 20 s, then every minute | the same clock |
+| Leave a station that sounded for 3 to 20 s | −2, but not to the tags you have tuned, and it leaves *For you* for the visit | `nowLeft()` |
+
+Station and genre points are shared out as above, and a tag never goes under −4. Undo takes back what a star or a save gave (`nowGift()`). Passing over stations, pausing and a stream that fails aren't skips. A star gives nothing over time yet.
+
+**What they shape**, each time the page is drawn:
 
 - **Tiles:** My stations, the last 3 of `lately`, 2 saved filters, then your tags (up to 3 of each kind but region) by points, then the biggest tags, up to 6.
-- ***More like …*:** the genre picked, else one of your top 3 genres, by day, else the one playing.
+- ***More like …*:** the genre picked, else the strongest right now (`nowGenre()`; another has to be clearly ahead to take over), else one of your top 3 genres, by day, else the one playing.
 - **Shelves of tags:** the kinds you picked from in onboarding come first (`taste.o`), so the order holds still from visit to visit. In each: what's picked, then up to 4 of yours, then the rest by size.
-- **For you** (`forYou()`), once you have a tag and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
+- **For you** (`forYou()`, `rankYou()`): of the 14, the first 7 follow right now and the rest what you like over time. With nothing learned right now, all follow the latter. It shows once you have a tag and at least 5 stations fit. It leaves out saved stations, ones heard for 5 minutes or more, and names over 60 characters (stuffed with search words). Every other station with a tag you like scores:
 
   `(Σ √points × ln(all stations ÷ stations with the tag)) ÷ √(number of tags) + 0.6 × √(country points) + 0.6 × √(best language's points)`
 
   A tag's rarity stops counting below one station in 60, and the score falls by up to half towards the least played, so of two alike the better known comes first. When all you have is a country or a language, stations that match those are enough. At most 4 of every 14 lean on the same tag. The shelf shows 14; tapping one tunes the scale to all 100.
 
-*Start suggestions over* in Settings (`forgetTaste()`) clears it, with Undo. To tune the feel, change the points here and in the code together.
+**The live blocks** (`NOWB`: *For you*, the song you heard, *More like …*) are also drawn again while you look (`nowDraw()`): within a second or so of a star, a save, a tap or a skip, and at most every 20 s for what you hear. Nothing moves under the finger: a block waits while the page is touched or scrolled, while it's pointed at, and for 10 s after a tap in it. New cards fade in where the old ones were (`nowPut()`, `.fresh`), the station playing keeps its place, and a block that wasn't there comes in only out of view.
+
+*Start suggestions over* in Settings (`forgetTaste()`) clears both, with Undo. To tune the feel, change the points here and in the code together.
 
 ### Browse: mixing, layout and covers
 
@@ -184,13 +199,13 @@ Browse shapes itself by what you do. Everything is worked out in the browser and
 
 **The bar.** In Browse the bottom panel is one slim bar (`.device.slim`, set by `slimNow()`): the scale, the pill and Lock are the map's. The handle and the deck work as on the map, stops and list included (`setLevel()`), and the page gets room to scroll clear of it (`--dk`). Going to Browse closes the deck, so the page is in view, and turns Lock off, since it's about the scale. `setMode()` also measures the map again and keeps its centre, because the panel changes height.
 
-On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *Because you heard* (below), *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular stations (`stCard()`, on a cover of where each one is, `spotGrid()`), the *Trending* band (`riseBand()`: the 14 rising fastest on wide covers, `drawWide()`, each with the plays of the day before struck out beside the latest, from Radio Browser's `clickcount` and `clicktrend`; its round arrow opens the full list), *Rarely heard* (below), the genres of the tuned station's country (`fillLand()`, which follows the needle to another country, `landNow()`), and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change; a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the needle.
+On the **All** chip, `renderHome()` lays out `#hbody` under the chips (`HTABS`): six tiles (My stations, `lately`, saved filters, then your tags, then the biggest), *For you*, *Because you heard* (below), *More like …* (`kin()`: tags on the same stations, weighed against how common they are; the first is the big card, `featCard()`), the popular stations (`stCard()`, on a cover of where each one is, `spotGrid()`), the *Trending* band (`riseBand()`: the 14 rising fastest on wide covers, `drawWide()`, each with the plays of the day before struck out beside the latest, from Radio Browser's `clickcount` and `clicktrend`; its round arrow opens the full list), *Rarely heard* (below), the genres of the tuned station's country (`fillLand()`, which follows the needle to another country, `landNow()`), and a shelf per kind of tag (`shelfOf()`, `card()`). A card is a filter, tuned through `setScope('pick', …)`, so the scope pill, the deck's list, sharing and saving all work the same everywhere. The page is drawn when the view opens and when the tags change, and three blocks follow what you do (§4 *Taste*, *The live blocks*); a tap only redraws the shelves of tags around it (`mixNow()`), and `homeNow()` moves the needle.
 
 **Two by two.** From 900px (`side`) *Because you heard*, *More like …* and *Rarely heard* show a pair side by side (`.two`): two songs by different artists over different stations, two genres each with its big card and shelf, two rare stations. Both halves are always drawn and the second is hidden by CSS below that, so a phone keeps the first; one alone takes the full width.
 
 **Rarely heard** (`rareCard()`, `rareBox()`, `fetchRare()`, `rareShow()`, `rareNow()`) shows a little-played station on a wide cover, with *Another* and play. The list a device loads is the most played, so these come from the rest of Radio Browser: 300 at random, asked for once a visit when the card comes near, less the ones that failed their last check, have more than 3 plays in a day, were never played or were played in the last 6 hours. `RCREED` leaves out church stations with a wider net than `creed()`, since untagged ones are common there. Playing one adds them all to the map and tunes the scale to them (`rare:<ids>`), and the card last played follows the scale (`rareC`), the two never showing the same station (`rareAt`); *Another* plays the next only if one is playing. Without an answer, or with sample stations, there's no card.
 
-**Because you heard** (`songCard()`, `songBox()`, `likeSong()`) takes the last song kept that leads to at least three stations, and shows its cover over three of them, from three countries when it can; a tap tunes the scale to up to a hundred (`song:<ids>`, *Like <title>*). The genre comes with the song (`g`, `SGEN` turns Deezer's numbers into tags here); without one, the genres of the station that played it stand in. The song opens its menu. It's worked out on the device, and the title never goes to analytics or into a link. Removing the song takes the card away (`heardGone()`).
+**Because you heard** (`songCard()`, `songBox()`, `likeSong()`) takes the song you just starred, until a newer one comes on, or else the last song kept that leads to at least three stations (a starred one reads *Because you starred*), and shows its cover over three of them, from three countries when it can; a tap tunes the scale to up to a hundred (`song:<ids>`, *Like <title>*). The genre comes with the song (`g`, `SGEN` turns Deezer's numbers into tags here); without one, the genres of the station that played it stand in. The song opens its menu. It's worked out on the device, and the title never goes to analytics or into a link. Removing the song takes the card away (`heardGone()`).
 
 **Covers** (`drawCover()`) are the speaker grille with its dots sized to draw the tag, on canvas. The same tag always gets the same cover: `hseed()` turns its name into the numbers that vary it, and puts about one in four on ink instead of the sunk surface.
 

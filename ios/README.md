@@ -42,6 +42,7 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **What's new** loads its pictures and clips from the website.
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
+- **Browse following the moment** (web 2.14.0) isn’t in the app yet: there *For you*, *Because you heard* and *More like …* go by what you like over time and change when the page is drawn. *Because you starred* isn’t either.
 - **Two by two** in Browse (web 2.8.2) is for wide windows; the app shows one song, one genre and one rare station at a time, on an iPad too.
 - The design system opens in Safari.
 - **Pick up on another device:** a station that only plays over `http` can be picked up in the app but isn't offered in the web app.

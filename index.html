@@ -51,13 +51,13 @@ window.track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
 window.stP=s=>s?{station_id:s.id,station_name:s.orig||s.name,country:s.country||'',station_tag:(s.tags||[])[0]||''}:{};
 /* listening time counts only while sound is coming out: buffering and stalls stop the clock. the radio plays on in the background,
    where phones often kill a page without pagehide, so time heard so far is sent whenever the page is hidden and every 15 min */
-window.listen={s:null,ms:0,t:0};
+window.listen={s:null,ms:0,t:0,sum:0}; // sum: what was already sent of this stretch
 const lsNow=()=>listen.ms+(listen.t?Date.now()-listen.t:0);
 window.listenFlush=(end,min)=>{const st=listen.s;if(!st)return;const sec=Math.round(lsNow()/1000);if(sec<(min??5))return;
-  listen.ms=0;if(listen.t)listen.t=Date.now();window.heardFor&&heardFor(st,sec);track('station_listen',{...stP(st),listen_seconds:sec,value:sec,listen_end:end,transport_type:'beacon'})};
-window.listenStart=s=>{if(!s)return;if(listen.s!==s){listenStop('change');listen.s=s;listen.ms=0}if(!listen.t)listen.t=Date.now()};
+  listen.sum+=lsNow();listen.ms=0;if(listen.t)listen.t=Date.now();window.heardFor&&heardFor(st,sec);track('station_listen',{...stP(st),listen_seconds:sec,value:sec,listen_end:end,transport_type:'beacon'})};
+window.listenStart=s=>{if(!s)return;if(listen.s!==s){listenStop('change');listen.s=s;listen.ms=listen.sum=0}if(!listen.t)listen.t=Date.now()};
 window.listenHold=()=>{if(listen.t){listen.ms+=Date.now()-listen.t;listen.t=0}};
-window.listenStop=end=>{if(!listen.s)return;listenHold();listenFlush(end||'stop');listen.s=null;listen.ms=0};
+window.listenStop=end=>{if(!listen.s)return;listenHold();if(end==='change'&&window.nowLeft)nowLeft(listen.s,(listen.sum+listen.ms)/1000);listenFlush(end||'stop');listen.s=null;listen.ms=0};
 addEventListener('pagehide',()=>listenFlush('close',1));
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')listenFlush('background',1)});
 setInterval(()=>{if(lsNow()>=9e5)listenFlush('ongoing')},6e4);
@@ -434,7 +434,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .hbody{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:var(--top) var(--hg) calc(40px + var(--dk,0px));scroll-padding-top:var(--top);scrollbar-width:none;
   -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
 .hchips .pill[hidden]{display:none}
-.hbody{overflow-anchor:none}:is(.asec,.lsec):empty{display:none}.asec .empty{padding:12px 0}
+.hbody{overflow-anchor:none}:is(.asec,.lsec,.nsec):empty{display:none}.fresh{animation:onbIn .5s ease var(--f,0ms) backwards}.asec .empty{padding:12px 0}
 .hchips .pk{display:flex;align-items:center;gap:6px;padding-right:11px;border-color:transparent;background:light-dark(#fdf1ea,#2a201b);color:var(--or)}.hchips .pk .x{color:inherit}.hchips .psv{margin:-4px 4px -4px -8px}
 .hbody.list{padding-left:calc(var(--hg) - 12px);padding-right:calc(var(--hg) - 12px)}
 .hbody.list .hsec{margin:4px 12px 0;min-height:44px;gap:8px}
@@ -508,7 +508,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
   .two .shelf{margin:0;padding:4px 0;scroll-padding:0}.two .shelf .hcard{width:calc((100% - 28px)/3)}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
 .pre .hbody.in>*{animation:none} /* a visit that starts here: the parts rise one after another as the page comes in, not before */
-@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.tile,.hcard,.rgo,.rnext{transition:none}.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:onbIn .2s ease}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active,.rnext:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.fresh{animation:onbIn .2s ease}.tile,.hcard,.rgo,.rnext{transition:none}.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:onbIn .2s ease}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active,.rnext:active{transform:none}}
 /* desktop: the sheet becomes a panel on the right, sliding in from the side */
 @media(min-width:900px){
   .sheet{left:auto;top:12px;right:12px;width:420px;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:20px;overflow:hidden;padding-top:0;transform:translateX(calc(100% + 40px));box-shadow:0 18px 50px rgba(0,0,0,.18);--g:16px}
@@ -1405,7 +1405,7 @@ const savedOf=s=>({id:s.id,name:s.name,country:s.country,state:s.state,url:s.url
 /* tuned to My stations: the scale follows the list as it changes */
 function savedScope(){if(scope&&scope.kind==='saved'){const keep=tuned;const st=listStations('saved');if(st.length){scope.list=st;scope.ids=new Set(st.map(s=>s.id));scope.qt=d3.quadtree(st,s=>s.x,s=>s.y);$('scopeN').textContent='· '+st.length.toLocaleString();rebuildBand()}else setScope(null);tuned=keep}}
 function toggleSave(s=tuned,via){if(!s)return;const i=saved.findIndex(x=>x.id===s.id),was=i>=0;
-  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(s))}likeSt(s,was?-10:10);
+  if(was){saved.splice(i,1);sfx.unsave()}else{sfx.save();saved.unshift(savedOf(s))}likeSt(s,was?-10:10);nowGift(s.id,!was,n=>nowSt(s,n),s);
   store.set('saved',saved);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   savedScope();setTuned(tuned);syncSave(true);draw();paintBand();renderSaved();
   track(was?'station_unsave':'station_save',{...stP(s),...(via?{via}:{})});
@@ -1695,7 +1695,7 @@ function songRow(x,now){const b=el('button','row'+(now?' now':'')),t=el('span','
 /* a star is on the song you heard then, not on every time it played. the one playing isn't kept until 20 s in: a star keeps it at once */
 let starOnly=false;const songAt=x=>{const k=songKey(x);return songs.find(y=>songKey(y)===k)};
 const songRec=(s,g)=>songs.find(x=>sameSong(x,s.id,g.t)&&g.at-x.t<36e5)||{...songParts(g.t),s:s.id,n:s.orig||s.name,t:g.at,...(g.a?{c:g.a}:{}),...(g.g?{g:g.g}:{})}; // the one playing as the list has it, or as it would be kept
-function starSong(x){let y=songAt(x);const on=!(y&&y.f);if(!y){y=x;y.f=1;songLast.set(y.s,y);songs=songSet([y,...songs])}else if(on)y.f=1;else delete y.f;
+function starSong(x){let y=songAt(x);const on=!(y&&y.f);if(!y){y=x;y.f=1;songLast.set(y.s,y);songs=songSet([y,...songs])}else if(on)y.f=1;else delete y.f;nowStar=on?{x:y,t:Date.now()}:null;nowGift(songKey(y),on,n=>nowSong(y,n),byId.get(y.s));
   store.set('songs',songs);track('song_star',{station_id:x.s,starred:on});if(on)sfx.save();else sfx.unsave();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   const k=x.s+x.t,kb=document.activeElement&&document.activeElement.dataset.star===k;if(browsing()&&inList()&&seg==='songs')renderResults(); // keyboard focus stays on the same star, or goes to the first one left
   const all=[...results.querySelectorAll('.star')],b=all.find(e=>e.dataset.star===k);if(kb){const f=b||all[0];if(f)f.focus({preventScroll:true})}if(b&&on)b.firstChild.classList.add('pop');
@@ -2085,28 +2085,53 @@ function likeFound(term,s){const ws=new Set([term,...term.split(/\s+/)]);for(con
 window.heardFor=(s,sec)=>{if(sec<20)return;const m=Math.min(20,sec/60),h=(taste.h[s.id]||0)+m;delete taste.h[s.id];taste.h[s.id]=+h.toFixed(1);likeSt(byId.get(s.id)||s,m)};
 /* your tags of a kind, best first. ones hardly any station has would lead nowhere, so wider tags weigh more */
 const tops=f=>{const m=new Map(facetCounts(f,{}));return Object.keys(taste.t).filter(k=>k.startsWith(f+'|')).map(k=>[k.slice(f.length+1),liked(k)]).filter(([v,w])=>w>=3&&m.get(v)>Math.max(1,stations.length/700)&&!/^\d+$/.test(v)).map(([v,w])=>[v,w*Math.log(m.get(v))]).sort((a,b)=>b[1]-a[1]).map(([v])=>v)};
-/* For you: stations that share the tags you like, rarer ones counting for more (up to a point), leaving out what you've saved or already know. at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
-function forYou(){const n=new Map(),w=new Map(),mine=new Set(saved.map(z=>z.id));for(const s of stations)for(const t of s.tags||[])n.set(t,(n.get(t)||0)+1);
-  for(const k in taste.t){const f=k.slice(0,k.indexOf('|'));if(!htSet.has(k))w.set(k,Math.sqrt(liked(k))*(f==='country'||f==='lang'?.6:1))}
-  const tagged=['genre','mood','era','topic'].some(f=>tops(f).length),out=[];stations.forEach((s,i)=>{if(mine.has(s.id)||(taste.h[s.id]||0)>=5||s.name.length>60)return; // a name that long is stuffed with search words
+/* right now: what you've done in the last minutes, beside what you like over time. a star, a save or a tag you tap counts at once, listening from 20 s and then every minute, a song's genre from 20 s, and leaving a station within 20 s counts against it.
+   points halve every 10 minutes and live only in memory, so every visit starts from what you like over time */
+const NHALF=6e5,nowT=new Map(),nowGave=new Map(),nowOut=new Set();let nowS=null,nowStar=null,nowDue=Infinity,nowAt=0,nowBusyAt=0,nowTap=null,nowDown=false;
+const nowPts=k=>{const z=nowT.get(k);return z?z[0]*.5**((Date.now()-z[1])/NHALF):0},nowOn=()=>[...nowT.keys()].some(k=>nowPts(k)>=.2);
+function nowLike(f,v,n){if(!v||GENERIC.has(v))return;const k=f+'|'+v,w=Math.max(-4,nowPts(k)+n);if(Math.abs(w)>.05)nowT.set(k,[w,Date.now()]);else nowT.delete(k)}
+function nowSt(s,n,not){const m=n/Math.sqrt(Math.max(1,(s.tags||[]).length)),add=(f,v,x)=>{if(!not||!not.has(f+'|'+v))nowLike(f,v,x)};for(const t of s.tags||[])add(kindOf(t),t,m);add('country',s.country,n*.5);for(const l of s.langs||[])add('lang',l,n*.5)}
+/* a song says more about its genre than about the station that played it; without a genre the station stands in */
+function nowSong(x,n,alone){const g=SGEN[x.g]||[],s=byId.get(x.s);for(const t of g)nowLike(kindOf(t),t,n/Math.sqrt(g.length));if(s&&!alone)nowSt(s,g.length?n*.3:n)}
+/* a star or a save, and taking it back: undoing one leaves things as they were, and removing an old one says nothing about now */
+function nowGift(k,on,fn,s){const z=nowGave.get(k);if(on&&nowS&&s&&nowS.s.id===s.id)nowS.good=true;nowGo(1);if(on){if(z===0){nowGave.delete(k);return}nowGave.set(k,Date.now());fn(10)}else if(z){nowGave.delete(k);fn(-10*.5**((Date.now()-z)/NHALF))}else nowGave.set(k,0)}
+/* you moved on. passing over stations isn't leaving one, so it has to have sounded for 3 s; and the tags you tuned aren't to blame, since you're still looking among them */
+window.nowLeft=(s,sec)=>{const z=nowS;nowS=null;if(!z||z.s!==s||z.good||live===s.id||sec<3||sec>=20||saved.some(x=>x.id===s.id))return;nowOut.add(s.id);nowSt(s,-2,z.not);nowGo(1)};
+const nowGo=fast=>{nowDue=Math.min(nowDue,fast?Date.now():Math.max(Date.now(),nowAt+2e4))}; // what you do shows at once, what you hear at most every 20 s
+setInterval(()=>{const s=listen.s;if(s){if(!nowS||nowS.s!==s)nowS={s,n:0,not:new Set(FACETS.flatMap(([f])=>arr(pick[f]).map(v=>f+'|'+v)))};
+    const sec=(listen.sum+lsNow())/1000,n=sec<20?0:1+Math.floor(sec/60);if(n>nowS.n){nowSt(byId.get(s.id)||s,Math.min(10,n-nowS.n));nowS.n=n;nowGo()} // a phone may hold the clock back in the background: it catches up here
+    if(song&&song.id===s.id&&!song.nw&&Date.now()-song.at>=2e4){if(song.g){song.nw=true;nowSong({g:song.g,s:s.id},2,1)}if(!song.nh){song.nh=true;nowGo()}}}else nowS=null; // the card follows a song without a genre too
+  if(Date.now()>=nowDue)nowDraw()},1000);
+/* For you: stations that share the tags you like, rarer ones counting for more (up to a point), leaving out what you've saved, already know or just left. at most a quarter of what shows leans on the same tag, so one habit doesn't fill it */
+function rankYou(pts,n){const w=new Map(),mine=new Set(saved.map(z=>z.id)),here=scope&&scope.key.startsWith('you:')?null:tuned;
+  for(const [k,p] of pts){const f=k.slice(0,k.indexOf('|'));if(!htSet.has(k))w.set(k,Math.sign(p)*Math.sqrt(Math.abs(p))*(f==='country'||f==='lang'?.6:1))}
+  return tagged=>{const out=[];stations.forEach((s,i)=>{if(mine.has(s.id)||nowOut.has(s.id)||s===here||(taste.h[s.id]||0)>=5||s.name.length>60)return; // a name that long is stuffed with search words
     let sum=0,lead='',lw=0;
     for(const t of s.tags||[]){const z=(w.get(kindOf(t)+'|'+t)||0)*Math.log(stations.length/Math.max(n.get(t),stations.length/60));sum+=z;if(z>lw){lw=z;lead=t}}
-    const cw=w.get('country|'+s.country)||0,lg=Math.max(0,...(s.langs||[]).map(l=>w.get('lang|'+l)||0));if(!lead){if(tagged||!cw&&!lg)return;lead=cw>lg?'country':'lang'} // a place or a language alone counts only while there's no tag to go by
-    sum=sum/Math.sqrt(Math.max(1,(s.tags||[]).length))+cw+lg;out.push({s,lead,p:sum*(1-.5*i/stations.length)})}); // the list runs from the most played, so of two alike the better known comes first
+    const cw=w.get('country|'+s.country)||0,lg=Math.max(0,...(s.langs||[]).map(l=>w.get('lang|'+l)||0));if(!lead){if(tagged||cw<=0&&!lg)return;lead=cw>lg?'country':'lang'} // a place or a language alone counts only while there's no tag to go by
+    sum=sum/Math.sqrt(Math.max(1,(s.tags||[]).length))+cw+lg;if(sum>0)out.push({s,lead,p:sum*(1-.5*i/stations.length)})}); // the list runs from the most played, so of two alike the better known comes first
   out.sort((a,b)=>b.p-a.p);const pickd=[],rest=[],c={};for(const o of out){if(pickd.length>=100)break;const lim=4*(1+Math.floor(pickd.length/14));if((c[o.lead]||0)<lim){c[o.lead]=(c[o.lead]||0)+1;pickd.push(o.s)}else rest.push(o.s)}
-  return[...pickd,...rest].slice(0,100)}
-function forgetTaste(){const was=taste;track('taste_reset');sfx.unsave();unseeded=false;taste={t:{},h:{}};store.set('taste',taste);homeSig='';renderResults();toast('Suggestions start over',()=>{taste=was;store.set('taste',taste);homeSig='';renderResults()})}
+  return[...pickd,...rest].slice(0,100)}}
+/* the first seven follow right now, the next seven what you like over time, and the rest take turns */
+function forYou(){const n=new Map(),KS=['genre','mood','era','topic'];for(const s of stations)for(const t of s.tags||[])n.set(t,(n.get(t)||0)+1);
+  const mine=KS.some(f=>tops(f).length),b=mine||['country','lang'].some(f=>tops(f).length)?rankYou(Object.keys(taste.t).map(k=>[k,liked(k)]),n)(mine):[];if(!nowOn())return b;
+  const p=[...nowT.keys()].map(k=>[k,nowPts(k)]),a=rankYou(p,n)(p.some(([k,x])=>x>=.2&&KS.includes(k.slice(0,k.indexOf('|'))))),out=new Set(a.slice(0,7)),need=out.size+7;
+  for(const s of b){if(out.size>=need)break;out.add(s)}for(let i=0;i<100;i++){if(a[i])out.add(a[i]);if(b[i])out.add(b[i])}return[...out].slice(0,100)}
+/* the genre you're on right now. another has to be clearly ahead to take its place, so two alike don't keep swapping */
+let nowG='';function nowGenre(){const m=new Map(facetCounts('genre',{})),l=[...nowT.keys()].filter(k=>k.startsWith('genre|')&&!htSet.has(k)).map(k=>[k.slice(6),nowPts(k)]).filter(([v,p])=>p>=.4&&m.get(v)>Math.max(1,stations.length/700)).map(([v,p])=>[v,p*Math.log(m.get(v))]).sort((a,b)=>b[1]-a[1]),was=l.find(z=>z[0]===nowG);
+  return nowG=!l.length?'':was&&was[1]>=l[0][1]*.75?nowG:l[0][0]}
+function forgetTaste(){const was=taste,wn=[...nowT],wo=[...nowOut],ws=nowStar;nowT.clear();nowOut.clear();nowGave.clear();nowStar=null;track('taste_reset');sfx.unsave();unseeded=false;taste={t:{},h:{}};store.set('taste',taste);homeSig='';renderResults();toast('Suggestions start over',()=>{taste=was;for(const [k,z] of wn)nowT.set(k,z);for(const k of wo)nowOut.add(k);nowStar=ws;store.set('taste',taste);homeSig='';renderResults()})}
 /* one rule for every cover: a tag of another kind narrows what's tuned, one of the same kind takes its place, and a lit one goes. a mix nothing plays starts over with the tag you tapped */
 let addT=0,latT=0;
 function tapTag(f,v,shelf,b){const lit=has(f,v),was=paused;if(!lit)searchDone();let o=clonePick(pick);if(lit)o[f]=o[f].filter(x=>x!==v);else o[f]=[v];o=normPick(o);if(f==='country')pruneRegions(o);if(!lit&&!selCount(o))o={[f]:[v]};
-  track(lit?'filter_remove':'filter_add',{facet:f,value:String(v),shelf});sfx.click();via='tags';tapB=b;const some=Object.keys(o).length;
+  track(lit?'filter_remove':'filter_add',{facet:f,value:String(v),shelf});sfx.click();if(!lit){nowLike(f,v,4);nowGo(1)}via='tags';tapB=b;const some=Object.keys(o).length;
   if(some)setScope('pick',JSON.stringify(o),selLabel(o));else setScope(null);tapB=null;
   clearTimeout(addT);clearTimeout(latT);if(some){addT=setTimeout(()=>pickMore(o,true),700);latT=setTimeout(()=>{if(tunedKey()===selKey(o))keepLately(o)},4000)} // the rest of its stations once the tapping pauses; lately keeps only what you stay with
   if(!lit){if(!on)powerUp();else if(was&&paused)togglePause()}}
 /* My stations and ready-made mixes tune as they are; lit, a tap lets go of them */
 function tuneCard(o,shelf){if(cardKey(o)===nowKey()){sfx.click();track('scope_clear');setScope(null);return}
   track('tag_card_tap',{tag:cardName(o),shelf});sfx.click();const was=paused;via='tags';
-  if(o==='saved')tuneSaved();else{keepLately(o);tunePick(o)}
+  if(o==='saved')tuneSaved();else{for(const [f] of FACETS)for(const v of arr(o[f]))nowLike(f,v,4);nowGo(1);keepLately(o);tunePick(o)}
   if(!on)powerUp();else if(was&&paused)togglePause()}
 function cardMenu(o){if(o==='saved')return;track('menu_open',{menu:'tag_card'});const isS=selIndex(o)>=0,lab=cardName(o),fv=FACETS.flatMap(([f])=>arr(o[f]).map(v=>[f,v])),it=[
     [`Tune ${lab}`,()=>{closeMenu();if(cardKey(o)!==nowKey())tuneCard(o,'menu')},'','tune'],[isS?'Remove from My stations':'Save to My stations',()=>{closeMenu();toggleSel(o)},'',isS],['Share',()=>{closeMenu();share(null,o)},'','share']];
@@ -2197,10 +2222,11 @@ function likeSong(x){const src=byId.get(x.s),gs=s=>(s.tags||[]).filter(t=>kindOf
     let p=hit?6:0;for(const t of g)if(own.has(t))p+=Math.log(stations.length/n.get(t));p/=Math.sqrt(Math.max(1,(s.tags||[]).length));if(src){if(s.country===src.country)p+=.3;if((s.langs||[]).some(l=>(src.langs||[]).includes(l)))p+=.3}
     out.push({s,p:p*(1-.5*i/stations.length)})});
   out.sort((a,b)=>b.p-a.p);const top=[],rest=[],c=new Set();for(const {s} of out.slice(0,100))if(top.length<3&&!c.has(s.country)){c.add(s.country);top.push(s)}else rest.push(s);return[...top,...rest]} // the three on the card come from three countries
-function songCard(){heardX=[];if(sample)return;const two=el('div','two'),no=new Set();
-  for(const x of songs.slice(0,20)){if(heardX.some(y=>y.a===x.a))continue;const l=likeSong(x),o=l.filter(s=>!no.has(s.id));if(o.length<3)continue;heardX.push(x);for(const s of o.slice(0,3))no.add(s.id);two.append(songBox(x,o));if(heardX.length>1)break} // the second is by someone else and leads elsewhere
-  if(heardX.length)hbody.append(two)}
-function songBox(x,l){const e=el('section','msg'),h=songRow(x),t=h.querySelector('.t');h.querySelector('.n').remove();delete h.dataset.song;t.prepend(el('small',null,'Because you heard'));t.lastChild.textContent=x.a;e.setAttribute('aria-label',`Because you heard ${x.b}`);e.append(h);
+function songCard(old=[]){heardX=[];if(sample)return[];const out=[],no=new Set(),st=nowStar&&songAt(nowStar.x),l=songs.slice(0,20);if(st&&st.f&&!(l[0]&&l[0]!==st&&l[0].t>nowStar.t))l.unshift(st); // one you just starred leads until a newer song comes on
+  for(const x of l){if(heardX.some(y=>y.a===x.a))continue;const l=likeSong(x),o=l.filter(s=>!no.has(s.id));if(o.length<3)continue;heardX.push(x);for(const s of o.slice(0,3))no.add(s.id); // the second is by someone else and leads elsewhere
+    const k=[songKey(x),x.f,x.c,...o.slice(0,3).map(s=>s.id)].join();out.push(old.find(e=>e._k===k)||Object.assign(songBox(x,o),{_k:k}));if(out.length>1)break}
+  return out}
+function songBox(x,l){const e=el('section','msg'),h=songRow(x),t=h.querySelector('.t');h.querySelector('.n').remove();delete h.dataset.song;const y=x.f?'Because you starred':'Because you heard';t.prepend(el('small',null,y));t.lastChild.textContent=x.a;e.setAttribute('aria-label',y+' '+x.b);e._x=x;e.append(h);
   const k='song:'+l.map(s=>s.id).join(',');for(const s of l.slice(0,3))e.append(crow(s,()=>{if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k,'Like '+x.b)}));return e}
 function heardGone(){if(heardX.some(x=>!songs.some(y=>songKey(y)===songKey(x)))){homeSig='';kept=null;if(browsing()&&!inList())renderResults()}} // its song was removed, here or on another device
 /* tags that turn up on the same stations, weighed so the ones that go with everything don't always win */
@@ -2251,6 +2277,30 @@ $('thome').addEventListener('touchmove',e=>{if(!tw)return;const t=e.touches[0],n
 function fillLand(e){const land=tuned&&tuned.country||'';e._land=land;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(!land)return;
   const gs=facetCounts('genre',{country:[land]}).filter(([v,c])=>c>1&&!GENERIC.has(v)).slice(0,12);if(gs.length>1)shelfOf(landName(land)+' on the air',gs.map(([v,c])=>card({genre:[v],country:[land]},c,'country_genres',title(v),{genre:[v]})),'land','',e)}
 function landNow(){const e=hbody.querySelector('.lsec');if(!e||!tuned||e._land===(tuned.country||''))return;const n=e.nextElementSibling,y=n&&n.getBoundingClientRect().top,above=(e.firstChild?e.getBoundingClientRect().top:y)<hbody.getBoundingClientRect().top;fillLand(e);if(n&&above)hbody.scrollTop+=n.getBoundingClientRect().top-y} // while empty it's out of the layout and has no place of its own, so the next one's counts
+/* the three blocks that follow what you do: For you, the song you heard and More like …. each fills its box, and drawn again keeps every card that stays, so only the new ones fade in, in the places the old ones had */
+const NOWB={you(e){const l=forYou(),s=e.querySelector('.shelf');if(l.length<5){if(!s)youPool=[];return}
+    if(!s){youPool=l;shelfOf('For you',l.slice(0,14).map(s=>stCard(s,'you')),'you','',e);return}
+    const old=[...s.children],i=tuned?old.findIndex(b=>b._sid===tuned.id):-1;if(i>=0){const st=byId.get(tuned.id)||tuned,j=l.findIndex(z=>z.id===st.id);if(j>=0)l.splice(j,1);l.splice(i,0,st)} // the one playing keeps its place
+    youPool=l.slice(0,100);nowPut(s,old,youPool.slice(0,14).map(z=>old.find(b=>b._sid===z.id)||stCard(z,'you')))},
+  song(e){const two=e.firstChild,old=two?[...two.children]:[],l=songCard(old);if(!l.length){if(two)heardX=old.map(b=>b._x);return}if(two)nowPut(two,old,l);else{const d=el('div','two');d.append(...l);e.append(d)}},
+  kin(e){const two=e.firstChild,old=two?[...two.children]:[],l=kinCards(old);if(!l.length)return;if(two){const at=old.map(b=>b.querySelector('.shelf').scrollLeft);nowPut(two,old,l);l.forEach((b,i)=>{const k=old.indexOf(b);b.querySelector('.shelf').scrollLeft=k<0?0:at[k]})}else{const d=el('div','two');d.append(...l);e.append(d)}}};
+function nowPut(box,old,l){if(l.length===old.length&&l.every((b,i)=>b===old[i]))return;for(const b of old)if(!l.includes(b))for(const c of b.querySelectorAll('.cvr'))coverIO.unobserve(c);
+  const x=box.scrollLeft;l.forEach((b,i)=>{b.classList.remove('fresh');if(b!==old[i]){b.style.setProperty('--f',Math.min(i*30,240)+'ms');b.classList.add('fresh');b.onanimationend=ev=>{if(ev.target===b)b.classList.remove('fresh')}}});box.replaceChildren(...l);box.scrollLeft=x}
+function kinCards(old){const g1=nowGenre(),mg=tops('genre'),big=homeVals('genre'),day=Math.floor(Date.now()/864e5),n3=Math.min(3,mg.length),one=t=>({[kindOf(t)]:[t]}),fs=new Set(),out=[];
+  for(const g of new Set([arr(pick.genre)[0],g1,...mg.slice(0,n3).map((_,i)=>mg[(day+i)%n3]),tuned&&(groups[tagOf.get(tuned.id)]||{}).t,...big.slice(0,6).map(z=>z[0])])){if(!g||fs.has(g))continue; // one genre, and on wide screens a second beside it with another big card
+    const kn=kin(g).slice(0,13),i=kn.findIndex(([t])=>!fs.has(t));if(kn.length<3||i<0){if(out.length)continue;break}const [f]=kn.splice(i,1);fs.add(g).add(f[0]);
+    const k=g+'|'+f[0]+'|'+out.length,had=old.find(b=>b._k===k);if(had)out.push(had);else{
+      const e=el('div'),h=el('div','hsec'),s=el('div','shelf'),t='More like '+title(g);e._k=k;h.append(el('h2',null,t),...shelfGo(s,t));s.dataset.shelf='kin'+out.length;s.style.marginTop='14px';s.append(...kn.map(([t,c])=>card(one(t),c,'more_like')));e.append(h,featCard(one(f[0])),s);out.push(e)}if(out.length>1)break}
+  return out}
+/* nothing moves under the finger: a block waits while it's touched, scrolled, pointed at or was just tapped, and one that wasn't there comes in only where you aren't looking */
+for(const k of ['touchstart','touchend','touchcancel'])document.addEventListener(k,e=>{nowDown=e.touches.length>0;nowBusyAt=Date.now()},{capture:true,passive:true});
+for(const k of ['scroll','wheel','pointerdown','keydown','click'])hbody.addEventListener(k,e=>{nowBusyAt=Date.now();if(k==='click'&&e.target.closest('button'))nowTap={e:e.target.closest('.nsec'),t:Date.now()}},{capture:true,passive:true});
+function nowDraw(){if(!browsing()||inList()||tagTab!=='all'||tn||slay||homeWait||document.hidden||nowDown||menu.classList.contains('show')||Date.now()-nowBusyAt<1200||homeSig!==sigNow())return; // it stays due, and is tried again a second later
+  let left=false,done=false;const box=hbody.getBoundingClientRect(),fine=matchMedia('(hover:hover)').matches;for(const e of hbody.querySelectorAll('.nsec')){
+    if(fine&&e.matches(':hover')||e.querySelector(':focus-visible')||nowTap&&nowTap.e===e&&Date.now()-nowTap.t<1e4){left=true;continue}
+    const n=e.nextElementSibling,none=!e.firstChild,y=n.getBoundingClientRect().top,at=none?y:e.getBoundingClientRect().top;if(none&&at>=box.top&&at<box.bottom)continue;
+    NOWB[e.dataset.n](e);done=true;if(at<box.top)hbody.scrollTop+=n.getBoundingClientRect().top-y}
+  if(done){nowAt=Date.now();addCounts();homeNow(true)}nowDue=left?Date.now()+2000:Infinity}
 let homeWait=false; // at the start the page is drawn once, when everything is in place: a second time would cut its entrance short
 function renderHome(){if(homeWait)return;if(Math.abs(stations.length-homeN)>homeN*.3)homeN=stations.length;const sig=sigNow();if(sig===homeSig)return homeNow();if(!stations.length||!browsing())return;if(inList())return drawList();q.placeholder='What do you want to listen to?';
   const o=kept;kept=null;if(o&&o.sig===sig){homeSig=sig;secKey=o.sec;coverIO.disconnect();hbody.className='hbody';hbody.replaceChildren(...o.n);hbody.scrollTop=0;for(const [e,x] of o.at)e.scrollLeft=x;homeChips();htopY();seeCovers();return homeNow(true)} // drawn again only when the tags themselves change, never for the few stations a tuned filter fetches
@@ -2262,13 +2312,7 @@ function renderHome(){if(homeWait)return;if(Math.abs(stations.length-homeN)>home
     seedTaste();const my=Object.fromEntries(['genre','mood','country','era','lang','topic'].map(f=>[f,tops(f)])),mine=Object.keys(my).flatMap(f=>my[f].slice(0,3).map(v=>[f,v])).sort((a,b)=>liked(b.join('|'))-liked(a.join('|')));for(const [f,v] of mine)add({[f]:[v]}); // then what you like, most first
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
-    youPool=mine.length?forYou():[];if(youPool.length>4)shelfOf('For you',youPool.slice(0,14).map(s=>stCard(s,'you')),'you');
-    songCard();
-    const day=Math.floor(Date.now()/864e5),n3=Math.min(3,my.genre.length),one=t=>({[kindOf(t)]:[t]}),two=el('div','two'),fs=new Set();
-    for(const g of new Set([arr(pick.genre)[0],...my.genre.slice(0,n3).map((_,i)=>my.genre[(day+i)%n3]),tuned&&(groups[tagOf.get(tuned.id)]||{}).t,...by.genre.slice(0,6).map(z=>z[0])])){if(!g||fs.has(g))continue; // one genre, and on wide screens a second beside it with another big card
-      const kn=kin(g).slice(0,13),i=kn.findIndex(([t])=>!fs.has(t));if(kn.length<3||i<0){if(fs.size)continue;break}const [f]=kn.splice(i,1);fs.add(g).add(f[0]);
-      const e=el('div'),h=el('div','hsec'),s=el('div','shelf'),t='More like '+title(g);h.append(el('h2',null,t),...shelfGo(s,t));s.dataset.shelf='kin'+two.children.length;s.style.marginTop='14px';s.append(...kn.map(([t,c])=>card(one(t),c,'more_like')));e.append(h,featCard(one(f[0])),s);two.append(e);if(two.children.length>1)break}
-    if(two.firstChild)hbody.append(two);
+    for(const k in NOWB){const e=el('div','nsec');e.dataset.n=k;hbody.append(e);NOWB[k](e)}nowDue=Infinity;nowAt=Date.now();
     shelfOf('Popular stations',listPool('popular').slice(0,14).map(s=>stCard(s,'popular')),'popular',()=>{stSeg='popular';setTagTab('stations')});riseBand();rareCard();
     {const e=el('div','lsec');hbody.append(e);fillLand(e)}
     const fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1;secs(['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)));addCounts()} // the kinds you picked in onboarding come first
@@ -2823,6 +2867,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.14.0','2026-12-31','Browse follows you as you listen',0,['For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds','Star a song and stations like it come up under Because you starred'],['Half of For you follows this moment, and half what you like over time']],
   ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
   ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
   ['2.12.0','2026-12-30','Swipe through Browse','*The Genres page swiped away for Moods, and back again',['On a touch screen, swipe the Browse page left or right to go from one chip to the next: All, My stations, Songs, Stations, Genres and on. The page follows your finger'],[]],

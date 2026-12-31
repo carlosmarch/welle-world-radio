@@ -23,9 +23,9 @@ Drawn by `renderHome()`, in this order. From 900px wide, blocks 3, 4 and 7 show 
 | # | Block | What fills it | Shown when | Code |
 | --- | --- | --- | --- | --- |
 | 1 | **Tiles** | Up to 6: My stations, the last 3 mixes, 2 saved filters, your top tags, then the biggest genres, countries and moods | Always | `renderHome()` |
-| 2 | **For you** | 14 of up to 100 stations that share tags you like. Leaves out saved ones and ones heard for 5 minutes or more | You have a liked tag and at least 5 stations fit | `forYou()` |
-| 3 | **Because you heard** | The latest of your last 20 songs that leads somewhere, over 3 stations like it, from three countries when it can | A song leads to at least 3 stations; not with sample stations | `songCard()`, `likeSong()` |
-| 4 | **More like …** | A big card and a shelf of tags found on the same stations as one genre: the one picked, else one of your top 3 by day, else the one playing, else the biggest | At least 3 related tags | `kin()`, `featCard()` |
+| 2 | **For you** | 14 of up to 100 stations: 7 that fit the last minutes, then 7 that share tags you like over time. Leaves out saved ones, ones you just left and ones heard for 5 minutes or more | You have a liked tag and at least 5 stations fit | `forYou()`, `rankYou()` |
+| 3 | **Because you heard** | The song you just starred, else the latest of your last 20 that leads somewhere (*Because you starred* when it has a star), over 3 stations like it, from three countries when it can | A song leads to at least 3 stations; not with sample stations | `songCard()`, `likeSong()` |
+| 4 | **More like …** | A big card and a shelf of tags found on the same stations as one genre: the one picked, else the strongest right now, else one of your top 3 by day, else the one playing, else the biggest | At least 3 related tags | `kinCards()`, `kin()`, `featCard()` |
 | 5 | **Popular stations** | The 14 most played | At least 2 | `stCard()` |
 | 6 | **Trending** | The 14 that gained most plays on the day before, with that day's count struck out | At least 2 are rising | `riseBand()`, `trendPool()` |
 | 7 | **Rarely heard** | One little-played station at a time, from 300 random ones, asked for when the card comes near. *Another* moves on | Radio Browser answers; not with sample stations | `rareCard()`, `fetchRare()` |
@@ -45,7 +45,7 @@ After a tag tap, the shelf under the finger stays as it is while the others are 
 
 ## What it learns from
 
-Saving, listening, picking from a search, staying on a mix and onboarding all give points to tags. Points halve every 30 days, and a tag counts as yours from 3. They shape the tiles, *For you*, *More like …* and the front of each shelf of tags. They never leave the device. The points are listed in `AGENTS.md` §4 *Taste*.
+Saving, listening, picking from a search, staying on a mix and onboarding all give points to tags. Points halve every 30 days, and a tag counts as yours from 3. They shape the tiles, *For you*, *More like …* and the front of each shelf of tags. They never leave the device. A second set of points, for the last minutes, halves every 10 minutes and is gone when Welle closes. The points are listed in `AGENTS.md` §4 *Taste*.
 
 ## Covers
 
@@ -55,7 +55,9 @@ Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`
 
 The page is drawn when you come to Browse or change chip, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Leaving a search puts back the page as it was (`kept`). Otherwise a tap only updates the tag shelves, the counts and the lit covers, and *[Country] on the air* when the country changes (`homeNow()`).
 
+Blocks 2, 3 and 4 also change while you look (`NOWB`, `nowDraw()`): at once after a star, a save, a tap or a skip, and at most every 20 s for what you hear. They wait while you touch, scroll or point at them.
+
 ## Worth a look
 
-1. ***More like …* holds still.** It's worked out only when the page is drawn, so it doesn't follow the needle until you come back to Browse. That keeps the page from moving under the finger.
+1. **A block that isn't there yet waits.** *Because you heard* comes in only when its place is out of view, or the next time the page is drawn, so nothing is pushed down while you look.
 2. **The tags start far down.** Up to eight blocks come before the first shelf of tags, though the chips are a shortcut.
