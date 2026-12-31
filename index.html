@@ -877,7 +877,7 @@ new MutationObserver(readColors).observe(document.documentElement,{attributes:tr
 
 /* ---------- map ---------- */
 const zoom=d3.zoom().scaleExtent([.5,90]).on('start',e=>{if(e.sourceEvent){if(intro)intro.stop(true);mapDragging=true;via='map';fm.k=T.k}}).on('zoom',e=>{T=e.transform;draw();if(e.sourceEvent){userMoved=true;if(anim)haltMotion();if(!flying)followMap()}else if(!flying&&mapNudge)followMap();if(!flying)requestTune()})
-  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}if(!intro)store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
+  .on('end',()=>{if(mapDragging){mapDragging=false;staticOff()}if(!intro&&!easeIn)store.set('view',viewCenter());const gl=globeAmt()>.5;if(gl!==inGlobe){inGlobe=gl;if(gl&&!flying)track('globe_open',{zoom:+T.k.toFixed(2)})}if(userMoved){userMoved=false;rebuildBand();settleMap()}});
 const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
 function viewCenter(){return{x:wrapX((W/2-T.x)/T.k),y:(H/2-T.y)/T.k,k:T.k}}
 /* the world wraps west to east: the map repeats, the globe spins without an edge */
@@ -1134,7 +1134,7 @@ document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.clos
 ro.onclick=()=>{if(lpFired){lpFired=false;return}togglePause()};
 let flyTok=0,fly=null; // fly: where a flight is headed, so a resize mid-flight (the sheet closing) can start it again rather than cut it short
 function flyTo(s,k,rebuild,again){
-  if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(T.k,k||0),sx=s.x+nearOff(s.x,rawX()); // the nearest copy of the world: the short way round
+  if(!s)return;const tok=++flyTok;flying=true;fly={s,k,rebuild};if(!again)setTuned(s);const kk=Math.max(easeIn?easeIn.k:T.k,k||0),sx=s.x+nearOff(s.x,rawX());if(easeIn)easeIn.stop(true); // the nearest copy of the world: the short way round
   s={x:sx,y:s.y};
   if(mode==='tags'){sel.interrupt();sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk));flying=false;if(rebuild)rebuildBand();else syncBand();return}
   sel.transition().duration(700).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(W/2-s.x*kk,H/2-s.y*kk).scale(kk))
@@ -1142,6 +1142,12 @@ function flyTo(s,k,rebuild,again){
 }
 /* coming back: one move from the loader to your last station. as the loader fades, a small globe fades in already turning west to east; it zooms in as it turns, the spin settling as the zoom takes over (so it never races across the flat map), and the controls rise in on the way down. touch the map, the scale or a key and it stops where it is */
 let intro=null;
+/* from Browse to the map: it fades in from a little further out and settles at the zoom you left, over the station playing. only the zoom moves, so the scale can turn meanwhile (through centreOn: translateTo would pull it to the equator while it's further out); a hand on the map stops it */
+let easeIn=null;
+function arriveMap(){if(!W)return;const ms=RM.matches?200:450;for(const e of [cv,band])e.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-out'});if(RM.matches||flying)return;
+  const k1=T.k,at=k=>{const f=flying,x=rawX(),y=viewCenter().y;flying=true;sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k));flying=f};
+  const t=d3.timer(e=>{if(mapDragging||flying)return easeIn.stop(true);const p=Math.min(1,e/800);if(p<1)at(k1*(.6+.4*d3.easeCubicOut(p)));else easeIn.stop()});
+  easeIn={k:k1,stop:cut=>{t.stop();if(!cut)at(k1);easeIn=null;store.set('view',viewCenter())}};at(k1*.6)}
 function homeIn(){if(mode!=='map'||RM.matches||!W)return;const v=viewCenter(),k0=zoom.scaleExtent()[0],ks=k0*.5,tok=++flyTok,body=document.body.classList;let x1=rawX(),y1=v.y,k1=Math.max(v.k,k0),shown=false;const x0=x1-BW*.4,y0=y1+(BH*.48-y1)*.6;
   const at=(x,y,k)=>{sel.call(zoom.transform,d3.zoomIdentity.translate(W/2-x*k,H/2-y*k).scale(k))},dur=4200,S=.72,Z=.08,ui=.42,ease=d3.easeCubicInOut,ps=d3.easeSinOut; // spin over the first 72%, zoom from 8% to the end, the controls from 42%
   const show=()=>{if(!shown&&!body.contains('booting')){shown=true;enterApp()}};
@@ -1253,11 +1259,11 @@ function loop(now){
   if(!cam)cam=viewCenter();const map=mode==='map',tp=pointAt(pos,cam.x);
   if(map){const far=Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k>W,ease=1-Math.exp(-dt/(RM.matches?1:far?160:70));
     cam.x+=(tp.x-cam.x)*ease;cam.y+=(tp.y-cam.y)*ease;
-    flying=true;sel.call(zoom.translateTo,cam.x,cam.y);flying=false}
+    flying=true;if(easeIn)centreOn(cam);else sel.call(zoom.translateTo,cam.x,cam.y);flying=false}
   paintBand();
   const settled=!drag&&!wheeling&&target!=null&&pos===target&&(!map||Math.hypot(tp.x-cam.x,tp.y-cam.y)*T.k<.4);
   if(settled&&reband){reband=false;if(mode==='map'&&!scope)rebuildBand()} // after a random spin the scale holds what's on screen again
-  if(settled){win.classList.remove('sliding');staticOff();if(map){flying=true;sel.call(zoom.translateTo,tp.x,tp.y);flying=false}target=null;vel=0;cam=null;syncBand();if(map)store.set('view',viewCenter())}
+  if(settled){win.classList.remove('sliding');staticOff();if(map){flying=true;if(easeIn)centreOn(tp);else sel.call(zoom.translateTo,tp.x,tp.y);flying=false}target=null;vel=0;cam=null;syncBand();if(map)store.set('view',viewCenter())}
   else anim=requestAnimationFrame(loop);
 }
 function bandStep(d){if(!list.length)return;via='scale';powerUp();vel=0;target=idxAt((target??pos)+d);kick()}
@@ -1988,14 +1994,14 @@ function buildGroups(){
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
-function setMode(m){turnStop();if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
+function setMode(m){turnStop();if(easeIn)easeIn.stop();const back=m==='map'&&m!==mode;if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
   if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());
   if(c){resize();centreOn(c)} // the panel's height changed: the map keeps its centre
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.m===mode?'true':'false');
   band.setAttribute('aria-label',mode==='tags'?'Tuning scale: stations grouped by tag, biggest tags first':'Tuning scale: stations in view, ordered west to east');
   if(mode==='map'&&tuned){centreOn(tuned);store.set('view',viewCenter())}
-  if(mode==='tags'){homeSig='';hbody.scrollTop=0}kept=null;rebuildBand();draw();if(tuned)setTuned(tuned)}
+  if(mode==='tags'){homeSig='';hbody.scrollTop=0}kept=null;rebuildBand();draw();if(tuned)setTuned(tuned);if(back)arriveMap()}
 for(const b of $('views').children)b.onclick=()=>{if(b.dataset.m===mode)return;sfx.click();setMode(b.dataset.m)};
 
 /* ---------- the tags home ----------
@@ -2911,7 +2917,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
-  ['2.15.0','2026-12-31','A wider player',0,['On a computer, drag the edge between the map and the player to make the player wider. Double-click it to go back'],['The cover grows with it, and Welle remembers the width']],
+  ['2.15.0','2026-12-31','A wider player',0,['On a computer, drag the edge between the map and the player to make the player wider. Double-click it to go back'],['The cover grows with it, and Welle remembers the width','Going from Browse to the map, the map eases in over the station playing']],
   ['2.14.2','2026-12-31','Links to the new address',0,[],['Links you share or pair with from a Welle installed from the old address now open welleradio.app']],
   ['2.14.1','2026-12-31','A new address',0,[],['Welle now lives at welleradio.app. Coming from the old address, your stations, songs and settings come along']],
   ['2.14.0','2026-12-31','Browse follows you as you listen',0,['For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds','Star a song and stations like it come up under Because you starred'],['Half of For you follows this moment, and half what you like over time']],
