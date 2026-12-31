@@ -5,7 +5,7 @@ compatibility_date = "2025-01-01"
 
 [vars]
 # the sites allowed to call it, and the iOS app, comma-separated; "*" allows any
-ALLOW_ORIGIN = "https://welle-radio.netlify.app,app://radio.welle.app"
+ALLOW_ORIGIN = "https://welleradio.app,https://welle-radio.netlify.app,app://radio.welle.app"
 
 # it sees which station is asked about, so it keeps no logs
 [observability]

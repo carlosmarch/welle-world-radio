@@ -1,0 +1,10 @@
+# the site: this folder as static files, at https://welleradio.app. cloudflare runs `npx wrangler deploy` here on every push to main; there is no build step
+name = "welle-world-radio"
+compatibility_date = "2026-12-17"
+
+[assets]
+directory = "."
+
+# plain files, so there's nothing to log
+[observability]
+enabled = false

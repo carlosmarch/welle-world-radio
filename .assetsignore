@@ -1,0 +1,9 @@
+# not part of the site
+.git
+.wrangler
+node_modules
+wrangler.toml
+ios
+sync
+now
+plays

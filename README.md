@@ -4,7 +4,7 @@ A minimal web radio built on a map. Thousands of live stations, one control: a t
 
 *Welle* (German for "wave", pronounced **VEL-uh**) is a Braun radio reduced to its tuning scale. You see the world through its speaker grille: a dotted map of stations, one long scale of bars and a single orange needle. It has no accounts or ads. It's one static page, and what you save stays in your browser, unless you turn on sync, which keeps it encrypted so only your devices can read it.
 
-**[Listen at welle-radio.netlify.app](https://welle-radio.netlify.app/)** · [Case study](https://carlosmarch.es/playground/welle) · [Design system](https://welle-radio.netlify.app/system.html)
+**[Listen at welleradio.app](https://welleradio.app/)** · [Case study](https://carlosmarch.es/playground/welle) · [Design system](https://welleradio.app/system.html)
 
 ![The Welle brand: the app icon, a short orange needle over a row of ticks that fade towards the edges; the favicon on a light and a dark tab; five colours (Body #FFFFFF, Land #CFCDC7, Ink #1D1D1B, Night #161616 and Signal #EF5A1F); Inter Tight in four sizes; and the readout and scale in light and dark](media/brand.webp)
 
@@ -123,7 +123,7 @@ It's a single static page with no build step.
 
 - **Locally:** open `index.html` in a browser.
 - **Deploy:** drag the folder onto [Netlify Drop](https://app.netlify.com/drop), or serve it from any static host (GitHub Pages works too).
-- **Sync service (optional):** live sync needs the small Cloudflare Worker in `sync/`. From that folder run `npx wrangler deploy` (a free Cloudflare account is enough), then set `window.SYNC_API` near the top of `index.html` to the address it prints, such as `https://welle-sync.you.workers.dev`. Set `ALLOW_ORIGIN` in `sync/wrangler.toml` to your site's origin if you want to keep other sites off it. The live one runs at `https://welle-sync.carlosmarchinfo.workers.dev` and only answers `https://welle-radio.netlify.app`. To test locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and point `window.SYNC_API` at `http://127.0.0.1:8787`.
+- **Sync service (optional):** live sync needs the small Cloudflare Worker in `sync/`. From that folder run `npx wrangler deploy` (a free Cloudflare account is enough), then set `window.SYNC_API` near the top of `index.html` to the address it prints, such as `https://welle-sync.you.workers.dev`. Set `ALLOW_ORIGIN` in `sync/wrangler.toml` to your site's origin if you want to keep other sites off it. The live one runs at `https://welle-sync.carlosmarchinfo.workers.dev` and only answers `https://welleradio.app` and the old `https://welle-radio.netlify.app`. To test locally, run `npx wrangler dev --var ALLOW_ORIGIN:*` in `sync/` and point `window.SYNC_API` at `http://127.0.0.1:8787`.
 - **Song service (optional):** the song line needs the Cloudflare Worker in `now/`. Deploy it the same way from that folder, set `window.NOW_API` to its address and `ALLOW_ORIGIN` in `now/wrangler.toml` to your site. An empty `NOW_API` turns the song line off.
 - **Play counter (optional):** the Cloudflare Worker in `plays/` counts how often each station is played in Welle. After 20 seconds of listening the app tells it the station, at most once a day for each, and it stores only the station, the day and the count, for 35 days. Nothing about who listened is kept. Deploy it from that folder in the same way and set `window.PLAYS_API` to its address; empty turns counting off.
 

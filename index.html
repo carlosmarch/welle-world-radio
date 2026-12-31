@@ -9,15 +9,15 @@
 <meta property="og:site_name" content="Welle">
 <meta property="og:title" content="Welle — world radio">
 <meta property="og:description" content="Thousands of live radio stations from around the world on one dial. Tune west to east across a map.">
-<meta property="og:url" content="https://welle-radio.netlify.app/">
-<meta property="og:image" content="https://welle-radio.netlify.app/og-image.png">
+<meta property="og:url" content="https://welleradio.app/">
+<meta property="og:image" content="https://welleradio.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A dotted world map of radio stations above a tuning scale with an orange needle, and the name Welle">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Welle — world radio">
 <meta name="twitter:description" content="Thousands of live radio stations from around the world on one dial.">
-<meta name="twitter:image" content="https://welle-radio.netlify.app/og-image.png">
+<meta name="twitter:image" content="https://welleradio.app/og-image.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,6 +26,25 @@
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Welle">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+/* the move from netlify to welleradio.app. My stations, songs and settings belong to an address, so the old one sends them along, after the #, which never reaches a server.
+   an installed app stays where it is: leaving its address would put a browser bar over it */
+{const OLD='https://welle-radio.netlify.app',NEW='https://welleradio.app',ls=localStorage,P='welle.',enc=t=>{let b='';for(const c of new TextEncoder().encode(t))b+=String.fromCharCode(c);return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+if(location.origin===OLD&&top===self&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){let h=location.hash;
+  try{const d={};for(let i=0;i<ls.length;i++){const k=ls.key(i);if(k.startsWith(P)&&!/\.(moved|syncBase|syncVer)$/.test(k))d[k.slice(P.length)]=ls.getItem(k)} // sync works its base out again
+    if(Object.keys(d).length){let i=ls.getItem(P+'moved');if(!i)ls.setItem(P+'moved',i=JSON.stringify(Math.random().toString(36).slice(2)));h='#move='+enc(JSON.stringify({i,h,d}))}}catch(e){}
+  document.documentElement.style.visibility='hidden';location.replace(NEW+location.pathname+location.search+h)}
+/* only the old address may hand things over: a made-up link could slip in someone else's sync code. each device's are taken once, so what's removed here stays removed */
+else if(location.hash.startsWith('#move=')){let h='';
+  try{const m=JSON.parse(dec(location.hash.slice(6)));h=/^#(pair|sync)=|^#demo$/.test(m.h)?m.h:'';
+    if(document.referrer.startsWith(OLD+'/')&&ls.getItem(P+'moved')!==m.i){const id={saved:z=>z.id,hidden:z=>z.id,htags:z=>z.f+'|'+z.v,sels:z=>JSON.stringify(z.pick),songs:z=>z.s+'|'+z.t};
+      for(const k in m.d){const was=ls.getItem(P+k);let v=m.d[k];if(was!=null&&was!=='null'){const a=JSON.parse(was),b=JSON.parse(v);
+          if(id[k]){const have=new Set(a.map(id[k]));v=JSON.stringify([...a,...b.filter(z=>!have.has(id[k](z)))])}else if(k==='names')v=JSON.stringify({...b,...a});else if(k==='toured'||k==='onboarded')v=JSON.stringify(a||b);else continue}
+        ls.setItem(P+k,v)}
+      ls.setItem(P+'moved',m.i)}}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search+h)}}
+</script>
 <script>
 /* the theme, set before the first paint: an installed iOS app draws its own status bar, and picks its colour as the page starts.
    the bar follows the phone, not the page, so a dark Welle asks for the black one; a light one leaves the tag out */
@@ -2867,6 +2886,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.14.1','2026-12-31','A new address',0,[],['Welle now lives at welleradio.app. Coming from the old address, your stations, songs and settings come along']],
   ['2.14.0','2026-12-31','Browse follows you as you listen',0,['For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds','Star a song and stations like it come up under Because you starred'],['Half of For you follows this moment, and half what you like over time']],
   ['2.13.1','2026-12-30','Read the whole line',0,[],['When the song or place under the station’s name is too long to fit, it slides along once to show the rest']],
   ['2.13.0','2026-12-30','Star a song from its cover',0,['Star song in the cover’s menu keeps the song playing in Songs, under Starred'],['Tap the small cover beside the station’s name to open the player on the big one. Tap that, or hold either, for the song’s menu']],
