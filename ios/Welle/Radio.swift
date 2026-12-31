@@ -120,6 +120,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     @ObservationIgnored var heardT: Date?
     @ObservationIgnored var heardMs = 0.0
     @ObservationIgnored var heardS: Station?
+    @ObservationIgnored var heardAll = 0.0 // and what of this stretch was already counted
     @ObservationIgnored var countTask: Task<Void, Never>?
     @ObservationIgnored var countS: String?
     var pops = 0                   // the play buttons spring once for each
@@ -156,6 +157,17 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     var theme: Theme = Store.get("theme", Theme.auto) { didSet { Store.set("theme", theme); if tuned != nil { describe() } } }
     @ObservationIgnored var htSet: Set<Tag> = []
     @ObservationIgnored var unseeded = false
+    /* right now, and when browse follows it: at once for what you do, at most every 20 s for what you hear */
+    struct Stay { let s: Station, not: Set<String>; var n = 0, good = false } // the station you're on, the tags tuned then, and the minutes counted
+    @ObservationIgnored var moment = Moment()
+    @ObservationIgnored var momentDue = Date.distantFuture
+    @ObservationIgnored var momentAt = Date.distantPast
+    @ObservationIgnored var stay: Stay?
+    @ObservationIgnored private var songSeen: (at: Date, genre: Bool)?
+    @ObservationIgnored private var clock: Task<Void, Never>?
+    @ObservationIgnored weak var finger: UITouch?
+    var fingerDown: Bool { guard let p = finger?.phase else { return false }; return p == .began || p == .moved || p == .stationary }
+    var active: Bool { UIApplication.shared.applicationState == .active }
     var ghosts: [Station] = []     // unchecked in my stations, kept in the list until you leave it
     @ObservationIgnored var ghostOrder: [String] = [] // the order the list had when the first one went
 
@@ -210,6 +222,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         player.onBack = { [weak self] in if let r = self, r.on, !r.paused, let t = r.tuned { r.play(t) } }
         player.onState = { [weak self] s in self?.sounded(s) }
         player.onTitle = { [weak self] t in self?.streamTitle(t) }
+        clock = Task { @MainActor [weak self] in while !Task.isCancelled { try? await Task.sleep(for: .seconds(1)); self?.tick() } }
     }
 
     /* ---------- the start ---------- */
@@ -332,6 +345,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         playTask?.cancel()
         live = s.id
         sync.pickup.off(8)
+        if heardS?.id != s.id { left() }
         songStop(); listenStop()
         player.play(s.url)
         RadioBrowser.click(s.id)
@@ -342,7 +356,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         switch st {
         case .playing:
             guard !paused, let s = live.flatMap({ byId[$0] }) else { return }
-            if heardS != s { listenStop(); heardS = s; heardMs = 0 }
+            if heardS != s { listenStop(); heardS = s; heardMs = 0; heardAll = 0 }
             if heardT == nil { heardT = Date() }
             songStart(s)
             sync.pickup.on(s)
@@ -354,7 +368,31 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     }
     /* listening counts only while sound comes out; it feeds the suggestions, here on the phone */
     private func listenHold() { if let t = heardT { heardMs += Date().timeIntervalSince(t); heardT = nil } }
-    func listenStop() { listenHold(); if let s = heardS { learn { $0.heard(s, self.heardMs) } }; heardS = nil; heardMs = 0 }
+    func listenStop() { listenHold(); if let s = heardS { learn { $0.heard(s, self.heardMs) } }; heardS = nil; heardMs = 0; heardAll = 0; stay = nil }
+    /* ---------- right now ---------- */
+    private var heardSec: Double { heardAll + heardMs + (heardT.map { Date().timeIntervalSince($0) } ?? 0) }
+    func momentGo(_ fast: Bool = false) {
+        let now = Date(), next = momentAt.addingTimeInterval(20)
+        momentDue = min(momentDue, fast || next < now ? now : next)
+    }
+    /* you moved on. passing over stations isn't leaving one, so it has to have sounded for 3 s; and the tags you tuned aren't to blame, since you're still looking among them */
+    private func left() {
+        let sec = heardSec
+        guard let z = stay, z.s == heardS, !z.good, sec >= 3, sec < 20, !isSaved(z.s) else { return }
+        moment.out.insert(z.s.id); moment.like(z.s, -2, not: z.not); momentGo(true)
+    }
+    private func tick() {
+        if let s = heardS {
+            if stay?.s != s { stay = Stay(s: s, not: Set(pick.tags.map(\.key))) }
+            let sec = heardSec, n = sec < 20 ? 0 : 1 + Int(sec / 60), had = stay?.n ?? 0
+            if n > had { moment.like(s, Double(min(10, n - had))); stay?.n = n; momentGo() }
+            if let g = song, g.id == s.id, Date().timeIntervalSince(g.at) >= 20 {
+                if songSeen?.at != g.at { songSeen = (at: g.at, genre: false); momentGo() } // the card follows a song without a genre too
+                if g.g > 0, songSeen?.genre == false { songSeen?.genre = true; moment.song(g.g, nil, 2); momentGo() }
+            }
+        }
+        if Date() >= momentDue { browse.follow() }
+    }
     /* twenty seconds on a station is a play. one you've left by then isn't */
     private func countPlay(_ s: Station) {
         guard countS != s.id else { return }
@@ -366,7 +404,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
             if r.live == s.id, !r.paused, r.player.state == .playing { await Plays.count(s.id) }
         }
     }
-    func listenFlush() { guard let s = heardS else { return }; listenHold(); if heardMs >= 20 { let m = heardMs; heardMs = 0; learn { $0.heard(s, m) } }; if player.state == .playing { heardT = Date() } }
+    func listenFlush() { guard let s = heardS else { return }; listenHold(); if heardMs >= 20 { let m = heardMs; heardAll += m; heardMs = 0; learn { $0.heard(s, m) } }; if player.state == .playing { heardT = Date() } }
 
     func powerUp() {
         touchedAt = Date()

@@ -150,11 +150,12 @@ struct Deeper: Shape {
             if b.tab == .all {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
                 if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
-                if let x = p.heard, p.alike.count > 2 { HeardCard(song: x, alike: p.alike).modifier(Enter(i: 2, go: b.opened)) }
+                if let x = p.heard, p.alike.count > 2 { Swap(id: HeardID(song: x, l: p.alike.prefix(3).map(\.id))) { HeardCard(song: x, alike: p.alike) }.modifier(Enter(i: 2, go: b.opened)) }
                 if let f = p.feat {
-                    Head("More like " + p.like).modifier(Enter(i: 2, go: b.opened))
-                    Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading).modifier(Enter(i: 3, go: b.opened))
-                    shelf(p.kin).padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
+                    let id = p.like + "|" + f.id
+                    Swap(id: p.like) { Head("More like " + p.like) }.modifier(Enter(i: 2, go: b.opened))
+                    Swap(id: id) { Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading) }.modifier(Enter(i: 3, go: b.opened))
+                    Swap(id: id) { shelf(p.kin) }.padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
                 }
                 if p.popular.count > 1 { stations("Popular stations", p.popular, .popular) { b.show(.popular) }.modifier(Enter(i: 5, go: b.opened)) }
                 if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
@@ -178,9 +179,20 @@ struct Deeper: Shape {
     }
     private func shelf(_ c: [Browse.Card], _ f: Facet? = nil) -> some View { Shelf(g: g) { ForEach(c) { TagCard(card: $0, shelf: f, size: w >= 852 ? 168 : 148) } } }
     private func stations(_ t: String, _ l: [Station], _ k: Browse.Lists, all: (() -> Void)?) -> some View {
-        VStack(alignment: .leading, spacing: 0) { Head(t, all: all); Shelf(g: g) { ForEach(l.prefix(14)) { StationCard(s: $0, list: k, size: w >= 852 ? 168 : 148) } } }
+        let l = Array(l.prefix(14)), size: CGFloat = w >= 852 ? 168 : 148
+        return VStack(alignment: .leading, spacing: 0) {
+            Head(t, all: all)
+            Shelf(g: g) { ForEach(l.indices, id: \.self) { i in if i < l.count { Swap(id: l[i].id) { StationCard(s: l[i], list: k, size: size) } } } } // by place, not by station: a new one fades in where the old one was
+        }
     }
 }
+/* one thing gives way to another in the same place */
+@MainActor struct Swap<I: Hashable, C: View>: View {
+    let id: I
+    @ViewBuilder let content: C
+    var body: some View { ZStack(alignment: .topLeading) { content.id(id).transition(.opacity) } }
+}
+struct HeardID: Hashable { let song: Song, l: [String] }
 /* the page comes in from a little below, one part after another */
 @MainActor struct Enter: ViewModifier {
     let i: Int, go: Int
@@ -296,12 +308,13 @@ struct Deeper: Shape {
 @MainActor struct HeardCard: View {
     @Environment(Radio.self) private var radio
     let song: Song, alike: [Station]
+    private var why: String { song.f == 1 ? "Because you starred" : "Because you heard" }
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 SongCover(id: song.c, size: 84, radius: 10, ground: Tok.sunk2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Because you heard").font(.inter(13)).foregroundStyle(Tok.mute)
+                    Text(why).font(.inter(13)).foregroundStyle(Tok.mute)
                     Text(song.b).font(.inter(18, .semibold)).tracking(-0.18).foregroundStyle(Tok.ink)
                     Text(song.a).font(.inter(13)).foregroundStyle(Tok.mute)
                 }.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
@@ -312,7 +325,7 @@ struct Deeper: Shape {
             }
         }
         .padding(EdgeInsets(top: 8, leading: 4, bottom: 6, trailing: 4)).background(Tok.sunk, in: RoundedRectangle(cornerRadius: 20)).frame(maxWidth: 560, alignment: .leading).padding(.top, 28)
-        .accessibilityElement(children: .contain).accessibilityLabel("Because you heard \(song.b)")
+        .accessibilityElement(children: .contain).accessibilityLabel(why + " " + song.b)
     }
 }
 

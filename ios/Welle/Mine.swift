@@ -48,6 +48,9 @@ extension Radio {
         let was = isSaved(s)
         if was { saved.removeAll { $0.id == s.id }; tones.unsave() } else { saved.insert(s, at: 0); tones.save() }
         learn { $0.like(s, was ? -10 : 10) }
+        if !was, stay?.s == s { stay?.good = true }
+        moment.gift(s.id, !was) { $0.like(s, $1) }
+        momentGo(true)
         keepSaved(); thud.impactOccurred(); savedScope(); browse.refresh()
         tell(was ? "Removed from My stations" : "Added to My stations") { [weak self] in if self?.isSaved(s) == !was { self?.toggleSave(s) } }
     }
@@ -157,9 +160,9 @@ extension Radio {
         Task { await fetch(ids) }
     }
     func forgetTaste() {
-        let was = taste
-        tones.unsave(); unseeded = false; taste = Taste(); Store.set("taste", taste); browse.stale()
-        tell("Suggestions start over") { [weak self] in self?.taste = was; Store.set("taste", was); self?.browse.stale() }
+        let was = taste, now = moment
+        tones.unsave(); unseeded = false; taste = Taste(); moment = Moment(); Store.set("taste", taste); browse.stale()
+        tell("Suggestions start over") { [weak self] in self?.taste = was; self?.moment = now; Store.set("taste", was); self?.browse.stale() }
     }
 
     /* ---------- menus ---------- */
@@ -242,7 +245,12 @@ extension Radio {
         if was == nil { songLast[y.s] = y }
         if on { tones.save() } else { tones.unsave() }
         thud.impactOccurred()
+        let src = byId[y.s]
+        if on, stay?.s.id == y.s { stay?.good = true }
+        moment.star = on ? (key: y.key, at: Date()) : nil
+        moment.gift(y.key, on) { $0.song(y.g, src, $1) }
         setSongs(songs.filter { $0.key != y.key } + [y])
+        momentGo(true)
         guard !on, browse.tab == .songs, browse.starOnly, !browse.searching else { return }
         tell("Star removed") { [weak self] in guard let r = self, r.songAt(y)?.f != 1 else { return }; r.star(y) } // among the starred its row goes, so it needs a way back
     }

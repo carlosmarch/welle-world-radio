@@ -7,6 +7,10 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.14.0", date: "2026-12-31", title: "Browse follows you as you listen",
+                new: ["For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds",
+                      "Star a song and stations like it come up under Because you starred"],
+                better: ["Half of For you follows this moment, and half what you like over time"]),
         Release(version: "2.13.1", date: "2026-12-30", title: "Read the whole line",
                 better: ["When the song or place under the station’s name is too long to fit, it slides along once to show the rest"]),
         Release(version: "2.13.0", date: "2026-12-30", title: "Star a song from its cover",
