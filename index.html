@@ -176,6 +176,9 @@ button:focus-visible,.band:focus-visible{outline:2px solid var(--or);outline-off
 .dlist{flex:1 1 0;min-height:0;width:100%;max-width:960px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
   -webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 16px),transparent)}
 .dlist[hidden]{display:none}
+/* with a mouse, one thin mark over the edge of whatever is scrolling, gone a moment later (showBar), in place of the browser's bars, which can take up room for good */
+.sbar{position:fixed;left:0;top:0;z-index:40;width:4px;border-radius:2px;background:var(--mute);opacity:0;pointer-events:none;transition:opacity .3s}.sbar.on{opacity:.6;transition-duration:.12s}
+@media (hover:hover) and (pointer:fine){:is(.dlist,.results,.menu,.obody,.nbody,.ann){scrollbar-width:none}:is(.dlist,.results,.menu,.obody,.nbody,.ann)::-webkit-scrollbar{display:none}}
 .dlist::before,.dlist::after{content:'';display:block;height:6px}.dlist::after{height:14px}
 .inner{max-width:960px;margin:0 auto;display:grid;gap:14px}
 .readout{transition:opacity .15s;display:grid;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
@@ -693,6 +696,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 </div>
 <div class="scrim gone" id="scrim"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sbar" id="sbar" aria-hidden="true"></div>
 <div class="menuBg" id="menuBg"></div>
 <div class="menu" id="menu" role="menu" aria-hidden="true"></div>
 <div class="sheet gone" id="sheet" role="dialog" aria-label="Settings" aria-hidden="true">
@@ -2012,6 +2016,12 @@ let tagTab=store.get('tagTab','all'),homeSig='',homeKey='',homeN=0;const tabOk=k
 let stSeg='popular'; // which list the Stations chip shows
 const tabSeg=()=>tagTab==='stations'?stSeg:tagTab==='mine'||tagTab==='songs'?tagTab:'all',inList=()=>searching||tabSeg()!=='all',sigNow=()=>[searching?'search':tagTab,homeN,sample,hiddenTags.length,!!tuned].join('|');
 let lately=store.get('lately',[]).map(normPick).filter(o=>Object.keys(o).length); // the last tags tuned from here, newest first
+/* the scroll mark: only for a wheel or trackpad, so a list that follows the needle by itself shows nothing. below a header that lies over the page, it starts where the page does */
+let sbT=0,sbW=0,sbE=null;const sbar=$('sbar'),MOUSE=matchMedia('(hover:hover) and (pointer:fine)');
+function showBar(e){const t=e.target,n=performance.now();if(!MOUSE.matches||n-sbW>400||!t.getBoundingClientRect||!t.contains(sbE))return;const H=t.scrollHeight,h=t.clientHeight;if(H<h+2)return;
+  const r=t.getBoundingClientRect(),a=(parseFloat(getComputedStyle(t).scrollPaddingTop)||0)+6,room=h-a-6,len=Math.max(28,room*h/H),k=Math.max(0,Math.min(1,t.scrollTop/(H-h)));
+  sbar.style.height=len+'px';sbar.style.transform=`translate(${r.right-7}px,${r.top+a+(room-len)*k}px)`;sbar.classList.add('on');clearTimeout(sbT);sbT=setTimeout(()=>sbar.classList.remove('on'),700)}
+addEventListener('wheel',e=>{sbW=performance.now();sbE=e.target},{passive:true,capture:true});document.addEventListener('scroll',showBar,{passive:true,capture:true});
 const hbody=$('hbody'),hchips=$('hchips'),homeVals=(f,o={},m=1)=>facetCounts(f,o).filter(([v,c])=>c>m&&!GENERIC.has(v));
 const hseed=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return((Math.imul(h,1540483477)>>>0)/4294967296)};
 /* covers. each kind of tag has its own way of filling the grille: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
@@ -2917,6 +2927,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.15.1','2026-12-31','Scrollbars out of the way',0,[],['On a computer, lists no longer keep a scrollbar beside them. A thin mark shows where you are while you scroll, then fades']],
   ['2.15.0','2026-12-31','A wider player',0,['On a computer, drag the edge between the map and the player to make the player wider. Double-click it to go back'],['The cover grows with it, and Welle remembers the width','Going from Browse to the map, the map eases in over the station playing']],
   ['2.14.2','2026-12-31','Links to the new address',0,[],['Links you share or pair with from a Welle installed from the old address now open welleradio.app']],
   ['2.14.1','2026-12-31','A new address',0,[],['Welle now lives at welleradio.app. Coming from the old address, your stations, songs and settings come along']],
