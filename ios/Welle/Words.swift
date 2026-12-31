@@ -36,11 +36,13 @@ enum Words {
         "The Democratic Republic Of The Congo": "DR Congo",
         "The Lao Peoples Democratic Republic": "Laos"]
 
-    /* christian stations are left out of welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel. one you saved yourself stays in my stations */
+    /* christian and islamic stations are left out of welle, by name and by tag. christmas music stays, and so does a mixed station that only lists some gospel, or islam beside its music. one you saved yourself stays in my stations */
     static let creed = Rx(#" (?:christ|christian(?!sand|sund|shavn)\w*|christlich\w*|chretien\w*|kristiligt?|kristen|cristian[ao]s?|cristao?|cristaos|crestin\w*|catholi\w+|catoli\w+|cattolic\w+|katholi\w+|katoli\w+|worship|evangeli\w+|iglesia|igreja|eglise|chiesa|kirkkoradio|jesus (?:is|christ|alive|radio)|(?:de|con) jesus|jesucristo\w*|yeshua|cristo rey|bible|ebible|biblias?|biblica|adventist\w*|baptist\w*|pentecost\w*|maranatha|radio mar(?:ia|yja)|maria radio|sancta maria|vatican\w*|ewtn|bbn|k ?love|air ?1|ortodox\w*|orthodox church|ancient faith|adoracion|alabanza|louvor|praise|православ\w*|христиан\S*|bendicion|true life in god|god s blessing|sermonaudio|hour of prayer|voice of zion|adora a dios|radio (?:mater|kolbe|trinitas|fe angola|notre dame)|villa immacolata|hope fm kenya|cielos abiertos|good news today|良友\S*) "#)
-    /* the rest of the catalogue has many church stations without a tag to tell. here a wider net costs nothing: there's always another station */
-    static let rareCreed = Rx(#" (?:ipda|jesus|jehova|yahweh|adonai|emm?anuel|gott|dios|deus|god|lord|savior|saviour|faith|fe|grace|gracia|salvacion|salvation|heaven|cielo|spirit|espiritu|espirito|holy|santo|sacred|sagrad[ao]|bless\w*|church|chapel|ministr(?:y|ies)|ministerios?|mision|missao|kingdom|zion|sion|shalom|manantial|esperan[zc]a|vida|life|hope|cross|calvar[yi]\w*|redeem\w*|redencion|prayer|oracion|palabra|word|relevant|moody|rejoice|psalms?|salmos?|trinity|betel|bethel|ebenezer|el shaddai|elim|rhema|logos|horeb|sinai|apostol\w*|prophet\w*|profet\w*|glory|gloria|hosanna|all?eluia|aleluya|assembleia|asamblea|rccg|3abn|light|luz|joy|divina|bibel\w*|biblic\w*|parish|parroquia) "#)
+    /* the rest of the catalogue has many church and mosque stations without a tag to tell. here a wider net costs nothing: there's always another station */
+    static let rareCreed = Rx(#" (?:ipda|jesus|jehova|yahweh|adonai|emm?anuel|gott|dios|deus|god|lord|savior|saviour|faith|fe|grace|gracia|salvacion|salvation|heaven|cielo|spirit|espiritu|espirito|holy|santo|sacred|sagrad[ao]|bless\w*|church|chapel|ministr(?:y|ies)|ministerios?|mision|missao|kingdom|zion|sion|shalom|manantial|esperan[zc]a|vida|life|hope|cross|calvar[yi]\w*|redeem\w*|redencion|prayer|oracion|palabra|word|relevant|moody|rejoice|psalms?|salmos?|trinity|betel|bethel|ebenezer|el shaddai|elim|rhema|logos|horeb|sinai|apostol\w*|prophet\w*|profet\w*|glory|gloria|hosanna|all?eluia|aleluya|assembleia|asamblea|rccg|3abn|light|luz|joy|divina|bibel\w*|biblic\w*|parish|parroquia|noor|nur|iman|eman|imaan|huda|hidayah?|rahmah?|taqwa|taw?h[ei]+d|tawhid|sheikh|shaikh|sala+m|darus\w*|furqan|hikmah|rodja) "#)
     static let secular = Rx(#" (?:blues|rock|country|bluegrass|swing|folk|jazz|pop|rnb|r b|soul|funk|reggae|hits|oldies|dance|hip hop|afrobeats?|news|sertanejo|classical) "#)
+    static let umma = Rx(#" (?:islam(?!abad)\w*|izlam|muslim\w*|moslem\w*|musulman\w*|musliman\w*|(?:al ?)?(?:quran|qoran|coran|kuran)\w*|al ?koran|koran(?! 88)|(?:qur|kur) an|sunnah|sunnat|sunni|shia|salaf\w*|ilmussalaf|hadith|hadis|tafs[ie]e?r|tilawat?|tajweed|mur[ao]tt?al|ruqyah?|da ?k?wah|masjid|mosque|mosquee|moschee|ummah|allah|allahu|adhan|athan|awwab|nasheeds?|nasyid|anasheed|ilahi|sholawat|diyanet|khutbah?|minshawi|tablaoui|noor al eman|suara al iman|radio bir|القرا\S*|قرا ن\S*|قران\S*|القاري|اسلام\S*|الاسلام\S*|ا سلام\S*|الا سلام\S*|السن[ةه]|الحديث|التلاو\S*|تفسير|الرقي\S*|الشيخ|العفاسي|سراج الدين|ислам\S*|мусульм\S*|коран\S*) "#)
+    static let mixed = Rx(#" (?:blues|rock|country|folk|jazz|pop|rnb|r b|soul|funk|reggae|hits|oldies|dance|hip hop|afrobeats?|bollywood|variety|arabic music) "#)
 
     /* what a station plays, read from its name when it comes without tags. the most telling come first, and four are enough */
     static let tell: [(String, Rx)] = [
@@ -94,7 +96,6 @@ enum Words {
         ("ambient", #"ambient"#),
         ("instrumental", #"instrumentals?"#),
         ("christmas", #"christmas(?! island)|xmas|weihnacht\w*|navidad"#),
-        ("islam", #"quran|qur an|koran|coran|islam\w*|القرا\S*"#),
         ("religious", #"kirtan|gurbani|bhakti|devotional|gurdwara"#),
         ("sports", #"sports?|deportes|deportiv\w+|futbol|football|esportes?|espn"#),
         ("news", #"news|noticias|nachrichten|novosti|новости|notizie"#),
