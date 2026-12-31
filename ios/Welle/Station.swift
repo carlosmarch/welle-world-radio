@@ -51,13 +51,14 @@ enum Txt {
     }
     static func creed(_ name: String, _ tags: String) -> Bool {
         let n = flat(name), t = flat(tags)
+        if Words.umma.hit(n) || (Words.umma.hit(t) && (faith.hit(t) || !Words.mixed.hit(t))) { return true }
         if other.hit(t + n) { return false }
         if Words.creed.hit(n) || n.contains(" gospel ") { return true }
         if xmas.hit(n) || t.contains(" community access ") { return false }
         return Words.creed.hit(t) || t.contains(" orthodox ") || (t.contains(" gospel ") && !Words.secular.hit(t))
     }
-    private static let other = Rx(#" (?:islam\w*|quran|jewish|torah|hebrew) "#), xmas = Rx(#" (?:christmas|xmas|weihnacht\w*|navidad) "#)
-    static func secular(_ tags: [String]) -> [String] { tags.filter { !Words.creed.hit(flat($0)) } }
+    private static let other = Rx(#" (?:jewish|torah|hebrew) "#), faith = Rx(#" religi\w* "#), xmas = Rx(#" (?:christmas|xmas|weihnacht\w*|navidad) "#)
+    static func secular(_ tags: [String]) -> [String] { tags.filter { !Words.creed.hit(flat($0)) && !Words.umma.hit(flat($0)) } }
     static func tell(_ name: String) -> [String] {
         let n = ["little rock", "round rock", "good news"].reduce(flat(name)) { $0.replacingOccurrences(of: $1, with: "") }
         var out: [String] = []
