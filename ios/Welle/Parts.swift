@@ -408,7 +408,7 @@ struct ScrollSpy: UIViewRepresentable {
     }
 }
 
-/* a silent clip that plays round and round while it's on screen */
+/* a silent clip that plays round and round while it's on screen. it's fetched whole and played from a file: AVPlayer only takes a video from a server that sends it in parts, and the site's doesn't */
 struct Clip: UIViewRepresentable {
     let url: URL
     func makeUIView(context: Context) -> Screen { let v = Screen(); v.isUserInteractionEnabled = false; v.show(url); return v }
@@ -416,10 +416,25 @@ struct Clip: UIViewRepresentable {
     static func dismantleUIView(_ v: Screen, coordinator: ()) { v.end() }
     final class Screen: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
-        private var player: AVQueuePlayer?, loop: AVPlayerLooper?, url: URL?
+        private var player: AVQueuePlayer?, loop: AVPlayerLooper?, url: URL?, fetch: Task<Void, Never>?
         func show(_ u: URL) {
             guard u != url else { return }
             url = u
+            fetch?.cancel()
+            fetch = Task { @MainActor [weak self] in
+                guard let file = await Screen.file(u), !Task.isCancelled else { return }
+                self?.play(file)
+            }
+        }
+        private static func file(_ u: URL) async -> URL? {
+            let dir = FileManager.default.temporaryDirectory
+            let f = dir.appendingPathComponent(u.lastPathComponent)
+            guard let (data, res) = try? await URLSession.shared.data(from: u) else { return nil }
+            guard (res as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            do { try data.write(to: f, options: .atomic) } catch { return nil }
+            return f
+        }
+        private func play(_ u: URL) {
             let p = AVQueuePlayer()
             p.isMuted = true; p.preventsDisplaySleepDuringVideoPlayback = false
             loop = AVPlayerLooper(player: p, templateItem: AVPlayerItem(url: u))
@@ -427,7 +442,7 @@ struct Clip: UIViewRepresentable {
             l.player = p; l.videoGravity = .resizeAspectFill
             player = p; p.play()
         }
-        func end() { player?.pause(); loop?.disableLooping(); loop = nil; player = nil }
+        func end() { fetch?.cancel(); player?.pause(); loop?.disableLooping(); loop = nil; player = nil }
     }
 }
 
