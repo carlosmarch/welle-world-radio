@@ -148,24 +148,26 @@ struct Deeper: Shape {
         let b = radio.browse, p = b.page
         VStack(alignment: .leading, spacing: 0) {
             if b.tab == .all {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
-                if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
-                if let x = p.heard, p.alike.count > 2 { Swap(id: HeardID(song: x, l: p.alike.prefix(3).map(\.id))) { HeardCard(song: x, alike: p.alike) }.modifier(Enter(i: 2, go: b.opened)) }
-                if let f = p.feat {
-                    let id = p.like + "|" + f.id
-                    Swap(id: p.like) { Head("More like " + p.like) }.modifier(Enter(i: 2, go: b.opened))
-                    Swap(id: id) { Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading) }.modifier(Enter(i: 3, go: b.opened))
-                    Swap(id: id) { shelf(p.kin) }.padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
+                Group {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
+                    if !p.played.isEmpty { stations("Last heard", p.played, .played, all: nil).modifier(Enter(i: 1, go: b.opened)) }
+                    if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
+                    if let x = p.heard, p.alike.count > 2 { Swap(id: HeardID(song: x, l: p.alike.prefix(3).map(\.id))) { HeardCard(song: x, alike: p.alike) }.modifier(Enter(i: 2, go: b.opened)) }
+                    if let d = b.dawn, p.dawn.count > 1 { DawnBand(at: d, list: p.dawn, g: g, size: w >= 852 ? 168 : 148).modifier(Enter(i: 3, go: b.opened)) }
+                    kinds(Array(p.order.prefix(1)), b) // one shelf of tags this high up, so they aren't all at the end
                 }
-                if p.popular.count > 1 { stations("Popular stations", p.popular, .popular) { b.show(.popular) }.modifier(Enter(i: 5, go: b.opened)) }
-                if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
-                if b.rares?.isEmpty != true { RareCard().modifier(Enter(i: 7, go: b.opened)) }
-                if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(Facet.land(p.land) + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
-                ForEach(p.order, id: \.self) { f in
-                    if let s = b.secs[f], !s.cards.isEmpty {
-                        let t = Browse.Tab(rawValue: f.rawValue)!
-                        VStack(alignment: .leading, spacing: 0) { Head(t.name, all: s.total > 14 ? { b.go(t) } : nil); shelf(s.cards, f) }.modifier(Enter(i: 8, go: b.opened))
+                Group {
+                    if let f = p.feat {
+                        let id = p.like + "|" + f.id
+                        Swap(id: p.like) { Head("More like " + p.like) }.modifier(Enter(i: 2, go: b.opened))
+                        Swap(id: id) { Feature(card: f, lands: p.lands).frame(maxWidth: w >= 852 ? 560 : .infinity, alignment: .leading) }.modifier(Enter(i: 3, go: b.opened))
+                        Swap(id: id) { shelf(p.kin) }.padding(.top, 14).modifier(Enter(i: 4, go: b.opened))
                     }
+                    if p.popular.count > 7 { QuickPicks(list: p.popular, g: g, wide: w + 2 * g).modifier(Enter(i: 5, go: b.opened)) }
+                    if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
+                    if b.rares?.isEmpty != true { RareCard().modifier(Enter(i: 7, go: b.opened)) }
+                    if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(Facet.land(p.land) + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
+                    kinds(Array(p.order.dropFirst()), b)
                 }
             } else if let f = b.tab.facet, let s = b.secs[f] {
                 Head(s.total > 0 ? "\(s.total.formatted()) \(s.total == 1 ? f.name.lowercased() : b.tab.name.lowercased())" : b.tab.name, above: 4).modifier(Enter(i: 0, go: b.opened))
@@ -177,13 +179,103 @@ struct Deeper: Shape {
             }
         }
     }
+    private func kinds(_ fs: [Facet], _ b: Browse) -> some View {
+        ForEach(fs, id: \.self) { f in
+            if let s = b.secs[f], !s.cards.isEmpty {
+                let t = Browse.Tab(rawValue: f.rawValue)!
+                VStack(alignment: .leading, spacing: 0) { Head(t.name, all: s.total > 14 ? { b.go(t) } : nil); shelf(s.cards, f) }.modifier(Enter(i: 8, go: b.opened))
+            }
+        }
+    }
     private func shelf(_ c: [Browse.Card], _ f: Facet? = nil) -> some View { Shelf(g: g) { ForEach(c) { TagCard(card: $0, shelf: f, size: w >= 852 ? 168 : 148) } } }
+    /* when you heard it, then where it is: the land can be cut short, the time can't */
+    private func heardAt(_ s: Station) -> String {
+        if radio.playing, radio.tuned == s { return "now · " + s.land }
+        guard let z = radio.played.first(where: { $0.s.id == s.id }) else { return s.land }
+        return Sync.ago(z.t) + " · " + s.land
+    }
     private func stations(_ t: String, _ l: [Station], _ k: Browse.Lists, all: (() -> Void)?) -> some View {
         let l = Array(l.prefix(14)), size: CGFloat = w >= 852 ? 168 : 148
         return VStack(alignment: .leading, spacing: 0) {
             Head(t, all: all)
-            Shelf(g: g) { ForEach(l.indices, id: \.self) { i in if i < l.count { Swap(id: l[i].id) { StationCard(s: l[i], list: k, size: size) } } } } // by place, not by station: a new one fades in where the old one was
+            Shelf(g: g) { ForEach(l.indices, id: \.self) { i in if i < l.count { Swap(id: l[i].id) { StationCard(s: l[i], list: k, size: size, sub: k == .played ? heardAt(l[i]) : nil) } } } } // by place, not by station: a new one fades in where the old one was
         }
+    }
+}
+/* popular, four rows at a time, so more names fit a screen than covers would. the next four show at the edge */
+@MainActor struct QuickPicks: View {
+    @Environment(Radio.self) private var radio
+    let list: [Station], g: CGFloat, wide: CGFloat
+    var body: some View {
+        let b = radio.browse, size: CGFloat = min(322, wide * 0.82)
+        VStack(alignment: .leading, spacing: 0) {
+            Head("Popular stations") { b.show(.popular) }
+            Shelf(g: g, inset: 12, gap: 8) { // a row has 12 of its own on each side
+                ForEach(0..<(list.count / 4), id: \.self) { i in column(i).frame(width: size) }
+            }
+        }
+    }
+    private func column(_ i: Int) -> some View {
+        let l = Array(list.dropFirst(i * 4).prefix(4))
+        return VStack(spacing: 0) {
+            ForEach(l) { s in StationRow(s: s, cover: true, go: { radio.browse.tapStation(s, .popular) }) }
+        }
+    }
+}
+/* a place by the time it is there: its clock, its day in 24 bars and its most played stations. it wears the trending band's surface */
+@MainActor struct DawnBand: View {
+    @Environment(Radio.self) private var radio
+    let at: Dawn, list: [Station], g: CGFloat, size: CGFloat
+    var body: some View {
+        let l = Array(list.prefix(14))
+        VStack(alignment: .leading, spacing: 0) {
+            TimelineView(.everyMinute) { t in top(t.date) } // the hour can turn a morning into an afternoon while you look
+            Swap(id: at) { Shelf(g: g) { ForEach(l) { s in card(s) } } } // another place starts from its first station
+        }
+        .padding(.horizontal, g).padding(.top, 22).padding(.bottom, 20).background(Tok.sunk).padding(.horizontal, -g).padding(.top, 28)
+        .accessibilityElement(children: .contain).accessibilityLabel(at.title())
+    }
+    private func top(_ now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text(at.title(now)).font(.inter(26, .semibold)).tracking(-0.39).foregroundStyle(Tok.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                Button { radio.browse.nextDawn() } label: {
+                    Text("Another").font(.inter(15, .medium)).foregroundStyle(Tok.ink).padding(.horizontal, 18).frame(height: 44).background(Tok.sunk2, in: Capsule()).contentShape(Capsule())
+                }
+                .buttonStyle(Give()).accessibilityLabel("Another place, further east")
+            }
+            HStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    Text(at.clock(now)).font(.inter(14, .medium)).foregroundStyle(Tok.ink)
+                    Text("in " + at.city).font(.inter(14)).foregroundStyle(Tok.mute)
+                }
+                .monospacedDigit().lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+                DayBars(hour: at.hour(now))
+            }
+        }
+        .padding(.bottom, 8)
+    }
+    private func card(_ s: Station) -> some View {
+        let parts = radio.sub(s).components(separatedBy: " · ").filter { $0 != s.land }
+        return CardFace(of: .spot(s), name: s.name, sub: parts.isEmpty ? s.land : parts.joined(separator: " · "), now: radio.tuned == s, size: size, ground: Tok.sunk2)
+            .tapHold(shrink: true, { radio.browse.tapStation(s, .dawn) }, hold: { radio.openMenu(radio.byId[s.id] ?? s) })
+    }
+}
+/* a day in 24 bars, tall by daylight. the hour is ink, never orange: it's a clock, and nothing here is playing */
+@MainActor struct DayBars: View {
+    let hour: Int
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 4) {
+            ForEach(0..<24, id: \.self) { h in
+                Capsule().fill(h == hour ? Tok.ink : Tok.land).frame(width: h == hour ? 3 : 2, height: tall(h))
+            }
+        }
+        .frame(height: 24, alignment: .bottom).fixedSize().accessibilityHidden(true)
+    }
+    private func tall(_ h: Int) -> CGFloat {
+        let sun = h > 5 && h < 19 ? sin(Double(h - 5) / 14 * Double.pi) : 0
+        let t = 6 + 15 * sun
+        return CGFloat(h == hour ? max(13, t) : t)
     }
 }
 /* one thing gives way to another in the same place */
@@ -220,10 +312,11 @@ struct HeardID: Hashable { let song: Song, l: [String] }
 }
 @MainActor struct Shelf<C: View>: View {
     let g: CGFloat
+    var inset: CGFloat = 0, gap: CGFloat = 14
     @ViewBuilder let cards: C
     var body: some View {
-        ScrollView(.horizontal) { LazyHStack(alignment: .top, spacing: 14) { cards }.scrollTargetLayout().padding(.vertical, 4) }
-            .contentMargins(.horizontal, g, for: .scrollContent).scrollTargetBehavior(.viewAligned(limitBehavior: .never)).scrollIndicators(.hidden)
+        ScrollView(.horizontal) { LazyHStack(alignment: .top, spacing: gap) { cards }.scrollTargetLayout().padding(.vertical, 4) }
+            .contentMargins(.horizontal, g - inset, for: .scrollContent).scrollTargetBehavior(.viewAligned(limitBehavior: .never)).scrollIndicators(.hidden)
             .padding(.horizontal, -g).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -264,8 +357,9 @@ struct HeardID: Hashable { let song: Song, l: [String] }
 @MainActor struct StationCard: View {
     @Environment(Radio.self) private var radio
     let s: Station, list: Browse.Lists, size: CGFloat
+    var sub: String? = nil
     var body: some View {
-        CardFace(of: .spot(s), name: s.name, sub: radio.sub(s), now: radio.tuned == s, size: size)
+        CardFace(of: .spot(s), name: s.name, sub: sub ?? radio.sub(s), now: radio.tuned == s, size: size)
             .tapHold(shrink: true, { radio.browse.tapStation(s, list) }, hold: { radio.openMenu(radio.byId[s.id] ?? s) })
     }
 }

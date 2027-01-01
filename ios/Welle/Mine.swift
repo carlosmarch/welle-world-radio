@@ -160,9 +160,12 @@ extension Radio {
         Task { await fetch(ids) }
     }
     func forgetTaste() {
-        let was = taste, now = moment
-        tones.unsave(); unseeded = false; taste = Taste(); moment = Moment(); Store.set("taste", taste); browse.stale()
-        tell("Suggestions start over") { [weak self] in self?.taste = was; self?.moment = now; Store.set("taste", was); self?.browse.stale() }
+        let was = taste, now = moment, had = played
+        tones.unsave(); unseeded = false; taste = Taste(); moment = Moment(); played = []; Store.set("taste", taste); Store.set("played", played); browse.stale()
+        tell("Suggestions start over") { [weak self] in
+            self?.taste = was; self?.moment = now; self?.played = had
+            Store.set("taste", was); Store.set("played", had); self?.browse.stale()
+        }
     }
 
     /* ---------- menus ---------- */
