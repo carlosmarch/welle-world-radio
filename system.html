@@ -252,6 +252,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
       <li><b>What's playing</b>: the LED, the tuned tag, the station's dot</li>
       <li><b>What's chosen</b>: a filter value, a saved check, the lock</li>
       <li><b>A station's place</b> on its cover, as on the map</li>
+      <li><b>The New tag</b> on Browse, until it's opened once</li>
       <li><b>The one primary action</b>: Tune, Next, Start listening</li>
       <li><b>Focus</b>: a 2px ring</li>
     </ul></div>
@@ -367,7 +368,7 @@ body.sys{margin:0;display:block;overflow:auto;background:var(--bg);color:var(--i
 
   <h3>Header controls · <code>.views .fbtn</code></h3>
   <div class="stage">
-    <div class="views"><button aria-pressed="true">Map</button><button aria-pressed="false">Browse</button></div>
+    <div class="views"><button aria-pressed="true">Map</button><button aria-pressed="false">Browse <span class="vnew">New</span></button></div>
     <button class="fbtn cog"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
     <button class="fbtn cog" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
     <span class="note" style="margin:0">rest · open</span>
