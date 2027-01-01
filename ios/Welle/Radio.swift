@@ -97,6 +97,9 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     struct Flight { var t0 = 0.0; let dur: Double; let step: (Double) -> Void; let done: (Bool) -> Void }
     @ObservationIgnored var flight: Flight?
     @ObservationIgnored var intro: (x: Double, y: Double, k: Double)?
+    @ObservationIgnored var easing: Double?  // coming from browse: the zoom the map is settling at
+    @ObservationIgnored var arrived: Double? // when that began, 0 until its first frame
+    var fade = 1.0                 // the map and the scale fade in with it
     @ObservationIgnored var demoHome: Station?
     @ObservationIgnored var nudge: Task<Void, Never>?
     @ObservationIgnored var nudging = false
@@ -535,7 +538,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     func setMode(_ m: Mode) {
         guard m != mode else { return }
         browse.leaveSearch(); endGhosts()
-        halt()
+        halt(); endEase()
         mode = m; Store.set("mode", m)
         if m == .tags { // browse opens with the page in view, and lock belongs to the scale
             if deckL > 0 { setLevel(0, quiet: true) }
@@ -545,6 +548,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         browse.open()
         syncArt()
         if let t = tuned { setTuned(t) }
+        if m == .map { easeIn() }
     }
 
     func learn(_ f: (inout Taste) -> Void) { seed(); f(&taste); taste.trim(); Store.set("taste", taste) }

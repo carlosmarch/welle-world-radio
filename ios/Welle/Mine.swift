@@ -113,7 +113,7 @@ extension Radio {
             r.hidden.removeAll { $0.id == s.id }; Store.set("hidden", r.hidden)
             if let z, let at { r.saved.insert(z, at: min(at, r.saved.count)); r.keepSaved() }
             r.applyCustom()
-            if was { r.fly(s, max(r.k, 6 * 1024), rebuild: true) }
+            if was { r.fly(s, max(r.rest, 6 * 1024), rebuild: true) }
         }
     }
     /* what was tuned has been hidden: the needle finds another */
@@ -446,7 +446,7 @@ extension Radio {
                 let d = min(Double(size.width) * 0.08, 70)
                 for (dx, ms) in [(-d, 800), (2 * d, 800)] {
                     let x0 = cx, x1 = cx - dx / k
-                    halt(); fm = (nil, k); nudging = true
+                    halt(); fm = (nil, rest); nudging = true
                     flight = Flight(dur: 0.65, step: { [weak self] p in guard let r = self else { return }; r.cx = x0 + (x1 - x0) * Radio.inOut(p); r.followMap(); r.autoTune() }, done: { _ in })
                     ticker.start()
                     if !(await wait(ms)) { return }
