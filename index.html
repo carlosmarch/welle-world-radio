@@ -2966,6 +2966,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it). each one has a picture. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.16.2','2027-01-01','Clips play on iPhone','*The clip in What’s new playing on a phone',[],[],['The clips in What’s new play on iPhone and in Safari again']],
   ['2.16.1','2027-01-01','A picture for every release','*What’s new scrolls from one release to the next, each with its picture',[],['Every release in What’s new has a picture or a short clip, and they all share one look']],
   ['2.16.0','2027-01-01','Last heard, and morning somewhere','*Another is tapped under Morning in …, and the next place east comes up with its time and its stations',['Last heard in Browse brings back the stations you listened to without saving them','Morning in … finds a place where the day is starting, with its local time and stations. Another goes on east'],['Popular stations show four to a swipe, so more of them fit','The first shelf of tags comes sooner']],
   ['2.15.2','2027-01-01','Browse is easier to spot','*The orange New tag beside Browse goes as Browse opens',[],['An orange New tag marks Browse beside Map until you open it']],
@@ -3040,11 +3041,15 @@ const RELEASES=[
 const newsTheme=()=>document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 /* clips load as they come near and play only while in view; with reduced motion the still stays */
 let relIO=null;
+/* a clip is fetched whole and played from memory: safari only takes a video from a server that sends it in parts, and ours sends files in one go */
+function clipOn(m,src){if(m._s===src){if(m.src)m.play().catch(()=>{});return}m._s=src;const go=u=>{if(m._s!==src||!m.isConnected)return;m.src=u;if(!m._off)m.play().catch(()=>{})};
+  fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(m._s===src&&m.isConnected)go(m._u=URL.createObjectURL(b))}).catch(()=>go(src))} // opened as a file there's no fetching, so it's asked for as it was
+function clipOff(m){m._s='';m.pause();m.classList.remove('on');if(m.hasAttribute('src')){m.removeAttribute('src');m.load()}if(m._u){URL.revokeObjectURL(m._u);m._u=''}}
 function relPic(v,alt,th){const f=el('div','nshot'),i=el('img'),src=`media/new-${v}-${th}`,clip=alt[0]==='*';i.loading='lazy';i.width=780;i.height=600;i.alt=clip?alt.slice(1):alt;i.src=src+'.webp';f.append(i);
   if(clip&&!RM.matches){const m=el('video');m.muted=m.loop=m.playsInline=true;m.setAttribute('muted','');m.setAttribute('playsinline','');m.setAttribute('aria-hidden','true');m.disableRemotePlayback=true;m.preload='none';m.dataset.src=src+'.mp4';m.onplaying=()=>m.classList.add('on');f.append(m);relIO.observe(m)}
   return f}
 function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('aria-label','Every release');if(relIO)relIO.disconnect();
-  relIO=new IntersectionObserver(es=>{for(const {target:m,isIntersecting:on,intersectionRatio:k} of es){if(k>=.25){if(!m.hasAttribute('src'))m.src=m.dataset.src;m.play().catch(()=>{})}else{m.pause();if(!on&&m.hasAttribute('src')){m.classList.remove('on');m.removeAttribute('src');m.load()}}}},{root:nbody,threshold:[0,.25]}); // out of sight a clip is let go: phones only hold so many at once
+  relIO=new IntersectionObserver(es=>{for(const {target:m,isIntersecting:on,intersectionRatio:k} of es){m._off=k<.25;if(!m._off)clipOn(m,m.dataset.src);else if(on)m.pause();else clipOff(m)}},{root:nbody,threshold:[0,.25]}); // out of sight a clip is let go: phones only hold so many at once
   for(const [v,d,title,pic,...kinds] of RELEASES){const a=el('article'),m=el('p',null,v+' · '),t=el('time',null,new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));t.dateTime=d;m.append(t);a.append(el('h3',null,title),m);if(pic)a.append(relPic(v,pic,th));
     kinds.forEach((items,i)=>{if(!items.length)return;const r=el('div','nkind'),u=el('ul');for(const x of items)u.append(el('li',null,x));r.append(el('h4',null,['New','Better','Fixed'][i]),u);a.append(r)});
     const n=ANNS.find(n=>n.v===v);if(n){const b=el('button','hbtn nann','Show announcement');b.setAttribute('aria-label','Show announcement: '+n.title);b.onclick=()=>{sfx.click();openAnn(n,'news')};a.append(b)}w.append(a)}
@@ -3054,12 +3059,12 @@ const newsOpen=()=>!!newsFrom;
 function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');else if(deckL)setLevel(0,true);if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
 function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
   const t=newsTheme(),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
-  if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');v.src=`media/news-${t}.mp4`;c.append(v)} // until it plays, or if it can't, the still under it tells the same
+  if(!RM.matches){const v=el('video');v.muted=v.loop=v.autoplay=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disableRemotePlayback=true;v.onplaying=()=>v.classList.add('on');c.append(v);setTimeout(clipOn,0,v,`media/news-${t}.mp4`)} // until it plays, or if it can't, the still under it tells the same
   const top=el('div','ntop');top.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c);nbody.append(top,relList())}
 function openNews(from){if(newsOpen())return;newsFrom=from;newsRead=false;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
   clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;ncard.focus({preventScroll:true})}
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
-  newsT=setTimeout(()=>{news.hidden=true;nbody.textContent='';if(relIO)relIO.disconnect()},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
+  newsT=setTimeout(()=>{news.hidden=true;nbody.querySelectorAll('video').forEach(clipOff);nbody.textContent='';if(relIO)relIO.disconnect()},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
 $('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
 nbody.addEventListener('scroll',()=>{if(newsRead||!newsOpen()||nbody.scrollTop<80)return;newsRead=true;track('news_releases',{source:newsFrom})},{passive:true});
 /* swipe down to put it away, from the top or from the list once it's scrolled up */
