@@ -2,7 +2,7 @@
 
 What each part of the Browse page shows, where it comes from and what a tap does. The rules and the reasons behind them are in [`AGENTS.md`](../AGENTS.md) §4 (*Browse*, *Taste*, *Rarely heard*, *Because you heard*); this is the walk through the page. If the two disagree, the code wins, then `AGENTS.md`.
 
-Written from the code and a look at the running page at 2.8.2, December 2026. Function names are in `index.html`: search for them.
+Written from the code and a look at the running page at 2.16.0, January 2027. Function names are in `index.html`: search for them.
 
 Browse finds stations by everything except place, which is the map's job. In the code it's mode `tags`. It always opens at the top; Welle starts here when you left it here.
 
@@ -18,19 +18,22 @@ Browse finds stations by everything except place, which is the map's job. In the
 
 ## The All page, top to bottom
 
-Drawn by `renderHome()`, in this order. From 900px wide, blocks 3, 4 and 7 show two side by side (`.two`): a second song by someone else, a second genre, a second rare station. Below that only the first shows.
+Drawn by `renderHome()`, in this order. From 900px wide, blocks 4, 7 and 10 show two side by side (`.two`): a second song by someone else, a second genre, a second rare station. Below that only the first shows.
 
 | # | Block | What fills it | Shown when | Code |
 | --- | --- | --- | --- | --- |
 | 1 | **Tiles** | Up to 6: My stations, the last 3 mixes, 2 saved filters, your top tags, then the biggest genres, countries and moods | Always | `renderHome()` |
-| 2 | **For you** | 14 of up to 100 stations: 7 that fit the last minutes, then 7 that share tags you like over time. Leaves out saved ones, ones you just left and ones heard for 5 minutes or more | You have a liked tag and at least 5 stations fit | `forYou()`, `rankYou()` |
-| 3 | **Because you heard** | The song you just starred, else the latest of your last 20 that leads somewhere (*Because you starred* when it has a star), over 3 stations like it, from three countries when it can | A song leads to at least 3 stations; not with sample stations | `songCard()`, `likeSong()` |
-| 4 | **More like …** | A big card and a shelf of tags found on the same stations as one genre: the one picked, else the strongest right now, else one of your top 3 by day, else the one playing, else the biggest | At least 3 related tags | `kinCards()`, `kin()`, `featCard()` |
-| 5 | **Popular stations** | The 14 most played | At least 2 | `stCard()` |
-| 6 | **Trending** | The 14 that gained most plays on the day before, with that day's count struck out | At least 2 are rising | `riseBand()`, `trendPool()` |
-| 7 | **Rarely heard** | One little-played station at a time, from 300 random ones, asked for when the card comes near. *Another* moves on | Radio Browser answers; not with sample stations | `rareCard()`, `fetchRare()` |
-| 8 | **[Country] on the air** | Up to 12 genres in the tuned station's country. A tap tunes genre and country together | A station is tuned and at least 2 genres are there. Follows the needle to another country | `fillLand()`, `landNow()` |
-| 9 | **Shelves of tags** | Moods, Genres, Decades, Countries, Regions, Languages, Topics, 14 covers each. Kinds picked from in onboarding come first. In each: what's picked, up to 4 you like, then the biggest | Regions needs a country | `fillSec()`, `shelfOf()` |
+| 2 | **Last heard** | The last 14 stations you heard for 20 s or more and haven't saved, newest first, with when. The one playing keeps its place until the page is drawn again | You've heard one | `playedPool()`, `keepPlayed()`, `playedAgo()` |
+| 3 | **For you** | 14 of up to 100 stations: 7 that fit the last minutes, then 7 that share tags you like over time. Leaves out saved ones, ones you just left and ones heard for 5 minutes or more | You have a liked tag and at least 5 stations fit | `forYou()`, `rankYou()` |
+| 4 | **Because you heard** | The song you just starred, else the latest of your last 20 that leads somewhere (*Because you starred* when it has a star), over 3 stations like it, from three countries when it can | A song leads to at least 3 stations; not with sample stations | `songCard()`, `likeSong()` |
+| 5 | **Morning in …** | A band with a place where it's between 6:00 and 10:30 now, its clock, its day in 24 bars and its 14 most played stations. *Another* goes east, to a day at least an hour and a half further on. The title follows the hour: Morning, Afternoon, Evening, Night | A place in `DAWN` has at least 4 stations | `dawnCard()`, `dawnPick()`, `dawnFill()`, `dawnNow()` |
+| 6 | **First shelf of tags** | Moods, or the first kind picked from in onboarding | Always | `fillSec()`, `shelfOf()` |
+| 7 | **More like …** | A big card and a shelf of tags found on the same stations as one genre: the one picked, else the strongest right now, else one of your top 3 by day, else the one playing, else the biggest | At least 3 related tags | `kinCards()`, `kin()`, `featCard()` |
+| 8 | **Popular stations** | The 16 most played, as rows, four to a swipe | At least 8 | `quickPicks()` |
+| 9 | **Trending** | The 14 that gained most plays on the day before, with that day's count struck out | At least 2 are rising | `riseBand()`, `trendPool()` |
+| 10 | **Rarely heard** | One little-played station at a time, from 300 random ones, asked for when the card comes near. *Another* moves on | Radio Browser answers; not with sample stations | `rareCard()`, `fetchRare()` |
+| 11 | **[Country] on the air** | Up to 12 genres in the tuned station's country. A tap tunes genre and country together | A station is tuned and at least 2 genres are there. Follows the needle to another country | `fillLand()`, `landNow()` |
+| 12 | **The other shelves of tags** | Moods, Genres, Decades, Countries, Regions, Languages, Topics, 14 covers each. Kinds picked from in onboarding come first. In each: what's picked, up to 4 you like, then the biggest | Regions needs a country | `fillSec()`, `shelfOf()` |
 
 ## What a tap does
 
@@ -55,9 +58,9 @@ Drawn in code from the tag's name, so a tag always looks the same (`drawCover()`
 
 The page is drawn when you come to Browse or change chip, when hidden tags change, or when the station list grows or shrinks by about a third (`sigNow()`). Leaving a search puts back the page as it was (`kept`). Otherwise a tap only updates the tag shelves, the counts and the lit covers, and *[Country] on the air* when the country changes (`homeNow()`).
 
-Blocks 2, 3 and 4 also change while you look (`NOWB`, `nowDraw()`): at once after a star, a save, a tap or a skip, and at most every 20 s for what you hear. They wait while you touch, scroll or point at them.
+Blocks 2, 3, 4 and 7 also change while you look (`NOWB`, `nowDraw()`): at once after a star, a save, a tap or a skip, and at most every 20 s for what you hear. They wait while you touch, scroll or point at them.
 
 ## Worth a look
 
 1. **A block that isn't there yet waits.** *Because you heard* comes in only when its place is out of view, or the next time the page is drawn, so nothing is pushed down while you look.
-2. **The tags start far down.** Up to eight blocks come before the first shelf of tags, though the chips are a shortcut.
+2. **Most tags start far down.** One shelf comes sixth; the others follow the station blocks, though the chips are a shortcut.
