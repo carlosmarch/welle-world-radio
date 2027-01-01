@@ -12,6 +12,7 @@ import SwiftUI
             Playing(slim: slim, phone: phone).modifier(Rise(on: live, from: 16, late: 0.08))
             if !slim {
                 TuningScale(height: phone ? 84 : 96, seeking: boot)
+                    .modifier(Arriving())
                     .tourAnchor("band")
                     .offset(y: boot ? foot + 22 - screen / 2 : 0) // starting: the scale alone, its needle in the middle of the screen
                     .opacity(radio.stage == .out ? 0 : 1)
@@ -36,6 +37,11 @@ import SwiftUI
         content.offset(y: on || still ? 0 : from).animation(on ? .welle(0.9).delay(late) : nil, value: on)
             .opacity(on ? 1 : 0).animation(on ? .easeOut(duration: 0.7).delay(late) : nil, value: on)
     }
+}
+/* coming from browse, the map and the scale fade in together. it reads the fade itself, so only it is redrawn as that moves */
+@MainActor struct Arriving: ViewModifier {
+    @Environment(Radio.self) private var radio
+    func body(content: Content) -> some View { content.opacity(radio.fade) }
 }
 /* while the scale is held the name sinks out of its way and save and play shrink into their centres; let go and they come back one after the other */
 @MainActor struct Held: ViewModifier {

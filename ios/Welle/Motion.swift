@@ -36,9 +36,11 @@ extension Radio {
     var minK: Double { 0.42 * Double(min(size.width, size.height)) * 2 * .pi } // all the way out: the whole globe, with a margin
     var maxK: Double { 90 * 1024 }
     var proj: Geo.Proj { Geo.Proj(cx, cy, k, size) }
+    var rest: Double { easing ?? k } // the zoom the map is at or, while it eases in from browse, the one it settles at
     func clamp() {
-        k = max(minK, min(maxK, k))
-        let h = Double(size.height) / k // half the view, in world heights
+        let z = max(minK, min(maxK, rest))
+        if easing == nil { k = z } else { easing = z }
+        let h = Double(size.height) / z // half the view, in world heights
         cy = h * 2 > 0.86 ? 0.45 : max(0.02 + h, min(0.88 - h, cy))
     }
     func setSize(_ s: CGSize) {
@@ -54,14 +56,15 @@ extension Radio {
         rebuild()
         if first { autoTune() }
     }
-    func saveView() { if intro == nil { Store.set("view", ViewPoint(x: Geo.wrap(cx), y: cy, k: k)) } }
+    func saveView() { if intro == nil { Store.set("view", ViewPoint(x: Geo.wrap(cx), y: cy, k: rest)) } }
 
     /* a finger on the map: it pans and zooms about where the fingers are, and the station nearest the centre tunes in */
-    func mapTouch() { touchedAt = Date(); cutFlight(); powerUp(); fm = (nil, k) }
+    func mapTouch() { touchedAt = Date(); cutFlight(); powerUp(); fm = (nil, rest) }
     func mapBegin() { if moving { halt() }; dragging = true }
     func mapMove(_ dx: Double, _ dy: Double, scale: Double, at p: CGPoint) {
         cx -= dx / k; cy -= dy / (k / 2)
         if scale != 1 {
+            easing = nil // a pinch takes the zoom over from where it is; a drag or a tap lets it finish easing in
             let k1 = max(minK, min(maxK, k * scale)), px = Double(p.x - size.width / 2), py = Double(p.y - size.height / 2)
             cx += px / k - px / k1; cy += (py / k - py / k1) * 2
             k = k1
@@ -98,7 +101,7 @@ extension Radio {
             fillRows()
             return
         }
-        let P = proj, c = P.cx, rel = { (x: Double) in x - c + Geo.near(x, c) } // west to east from the centre of the view, across the date line too
+        let P = Geo.Proj(cx, cy, rest, size), c = P.cx, rel = { (x: Double) in x - c + Geo.near(x, c) } // west to east from the centre of the view, across the date line too
         if let sc = scope { list = sc.list.prefix(400).sorted { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y } }
         else {
             var v: [Station] = []
@@ -142,13 +145,13 @@ extension Radio {
         guard !list.isEmpty else { return }
         pos = posAtCentre()
         let s = list[idxAt(pos)]
-        if s != fm.s { if fm.s != nil, fm.k == k { tickBar(s) }; fm.s = s } // ticks only for a pan: a pinch reshuffles the bars
+        if s != fm.s { if fm.s != nil, fm.k == rest { tickBar(s) }; fm.s = s } // ticks only for a pan: a pinch reshuffles the bars
     }
     private func tickBar(_ s: Station) { tones.tick(1 - Double(s.rank) / Double(max(1, stations.count))); if scaleHeld || dragging { detent.selectionChanged() } }
     /* a pan lets go onto its station or, when it ends between stations, the nearest one; a zoom stays where it was put */
     func settleMap() {
         fm.s = nil
-        guard mode == .map, !moving, !scaleHeld, !list.isEmpty, abs(k - fm.k) <= 1e-3 else { return }
+        guard mode == .map, !moving, !scaleHeld, !list.isEmpty, abs(rest - fm.k) <= 1e-3 else { return }
         pos = posAtCentre()
         var i = anchor.flatMap(list.firstIndex(of:))
         lastIdx = i == nil ? -1 : idxAt(pos)
@@ -169,9 +172,10 @@ extension Radio {
             f.step(p)
             if p >= 1, flight != nil { flight = nil; f.done(true) }
         }
+        if let a = arrived { arrive(now, a) }
         if moving { step(dt) }
         if focus != focusTo { focus += (focusTo - focus) * (still ? 1 : 1 - pow(0.75, dt / 16.7)); if abs(focusTo - focus) < 0.01 { focus = focusTo } }
-        if !moving, flight == nil, focus == focusTo { ticker.stop(); lastT = 0 }
+        if !moving, flight == nil, arrived == nil, focus == focusTo { ticker.stop(); lastT = 0 }
     }
     private func step(_ dt: Double) {
         guard !list.isEmpty else { halt(); return }
@@ -257,7 +261,8 @@ extension Radio {
     /* over to a station the short way round, rising as it crosses and coming down on it */
     func fly(_ s: Station, _ to: Double, rebuild re: Bool) {
         cutFlight(); setTuned(s)
-        let k1 = max(k, to), x1 = s.x + Geo.near(s.x, cx)
+        let k1 = max(rest, to), x1 = s.x + Geo.near(s.x, cx)
+        easing = nil // a flight takes the zoom over from where it is
         let done = { [weak self] (ok: Bool) in guard let r = self else { return }; if ok { r.cx = x1; r.cy = s.y; r.k = k1; r.clamp() }; if re { r.rebuild() } else { r.syncBand() }; r.saveView() }
         if mode == .tags || still || size.width == 0 { done(true); return }
         let w = Double(max(size.width, size.height)), way = Radio.way((cx * 1024, cy * 512, w / k * 1024), (x1 * 1024, s.y * 512, w / k1 * 1024))
@@ -300,6 +305,22 @@ extension Radio {
         ticker.start()
     }
 
+    /* from browse to the map: it fades in from a little further out and settles at the zoom you left, over the station playing. only the zoom moves, so the scale can turn meanwhile */
+    func easeIn() {
+        guard size.width > 0, stage == .live else { return }
+        fade = 0; arrived = 0
+        if !still, flight == nil { easing = k; k *= 0.6 } // below the usual limits on purpose, like the way home
+        ticker.start()
+    }
+    private func arrive(_ now: Double, _ from: Double) {
+        let t0 = from == 0 ? now : from, t = now - t0, f = min(1, t / (still ? 0.2 : 0.45)), p = min(1, t / 0.8)
+        arrived = t0
+        fade = 1 - (1 - f) * (1 - f)
+        if let z = easing { k = z * (0.6 + 0.4 * (1 - pow(1 - p, 3))); if p >= 1 { easing = nil; k = z } }
+        if f >= 1, easing == nil { arrived = nil }
+    }
+    func endEase() { if let z = easing { k = z; easing = nil }; fade = 1; arrived = nil }
+
     /* ---------- random ---------- */
     /* the dial spins to it: the station gets a bar where it falls west to east, the needle sweeps there with ticks and the chord, and the map travels along. locked, random still changes station, so it flies */
     func surprise() {
@@ -307,10 +328,11 @@ extension Radio {
         guard var s = pool.randomElement() else { return }
         while pool.count > 1, s == tuned { s = pool.randomElement()! }
         tones.click(); settings = []; halt(); cutFlight(); powerUp()
-        guard mode == .map, !locked, !list.isEmpty else { fly(s, max(k, 6 * 1024), rebuild: true); return }
+        guard mode == .map, !locked, !list.isEmpty else { fly(s, max(rest, 6 * 1024), rebuild: true); return }
         /* zoomed out, the map stops at its top and bottom edges, so a station far north or south can't come under the ring: zoom in just enough first */
-        let h = Double(size.height), kk = max(k, h / max(0.004, s.y - 0.02), h / max(0.004, 0.88 - s.y)) * 1.02
-        if kk > k * 1.02 {
+        let h = Double(size.height), kk = max(rest, h / max(0.004, s.y - 0.02), h / max(0.004, 0.88 - s.y)) * 1.02
+        if kk > rest * 1.02 {
+            easing = nil
             let k0 = k, k1 = min(maxK, kk)
             flight = Flight(dur: still ? 0.001 : 0.35, step: { [weak self] p in self?.k = k0 * pow(k1 / k0, Radio.inOut(p)); self?.clamp() }, done: { [weak self] ok in if ok { self?.rebuild(); self?.spin(to: s) } })
             ticker.start()
@@ -378,7 +400,7 @@ extension Radio {
         if let kind, !(scope?.kind == kind && scope?.key == key) { setScope(kind, key: key, label: label, at: (st.x, st.y)) }
         if let sc = scope, !sc.ids.contains(st.id) { setScope(nil) }
         halt(); paused = false; powerUp()
-        fly(st, max(k, 6 * 1024), rebuild: true)
+        fly(st, max(rest, 6 * 1024), rebuild: true)
         if deckL > 1 { setLevel(1) } // the list you picked it from is on screen, so the deck's own stays shut
     }
 

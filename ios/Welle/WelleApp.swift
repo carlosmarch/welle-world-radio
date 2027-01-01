@@ -47,7 +47,7 @@ import SwiftUI
         let slip: CGFloat = finding ? radio.browse.lift : 0, shown: Double = 1 + Double(slip) / 50 // the header, as the search box takes its place
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                WorldMap().tourAnchor("map").opacity(live || radio.home ? 1 : 0).offset(y: live || radio.home || radio.still ? 0 : -16)
+                WorldMap().modifier(Arriving()).tourAnchor("map").opacity(live || radio.home ? 1 : 0).offset(y: live || radio.home || radio.still ? 0 : -16)
                     .animation(radio.home ? .timingCurve(0.3, 0.2, 0.3, 1, duration: 1.2) : .welle(0.9), value: live || radio.home)
                     .accessibilityHidden(radio.mode == .tags)
                 Tok.or.opacity(0.3).frame(width: 2).opacity(radio.sliding && radio.mode == .map ? 1 : 0).animation(.easeOut(duration: radio.sliding ? 0.15 : 0.35), value: radio.sliding).allowsHitTesting(false)
