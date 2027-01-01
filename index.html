@@ -655,11 +655,11 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .nbody h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .ntop>p{margin:0 0 18px;font-size:16px;line-height:1.4;color:var(--mute)}
 .nclip{flex:1 0 auto;position:relative;min-height:min(272px,72vw);margin:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk) center/cover;cursor:pointer}
-.nclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.nclip video.on{opacity:1}
+.nclip .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.nclip .clip.on{opacity:1}
 .nrel{flex:none}.nrel article{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.nrel article:first-child{margin-top:20px;padding-top:0;border-top:0}
 .nrel h3{margin:0;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em;color:var(--ink)}.nrel article>p{margin:2px 0 0;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .nshot{position:relative;margin:14px 0 16px;aspect-ratio:13/10;border-radius:20px;overflow:hidden;background:var(--sunk)}.nshot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line)}
-.nshot img:not([src]){visibility:hidden}.nshot :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}.nshot video{opacity:0}.nshot video.on{opacity:1}
+.nshot img:not([src]){visibility:hidden}.nshot img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}.nshot .clip{opacity:0}.nshot .clip.on{opacity:1}
 .nkind{display:grid;grid-template-columns:56px 1fr;gap:8px;margin-top:12px;font-size:16px;line-height:1.4}.nkind h4{margin:0;font-size:14px;line-height:22.4px;font-weight:400;color:var(--mute)}
 .nkind ul{list-style:none;margin:0;padding:0}.nkind li+li{margin-top:8px}
 .nann{height:44px;border-radius:22px;margin-top:18px}
@@ -2964,7 +2964,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
   setTimeout(go,1500)}
 /* ---------- what's new: the latest additions, announced once to people who already know Welle (ANNS, a card) and kept in Settings (a sheet, with every release under them). For the next announcement, add it to the top of ANNS, rewrite vNews() and raise NEWS; for any release, add it to RELEASES ---------- */
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
-/* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it). each one has a picture. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
+/* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (-clip.webp beside it, and an .mp4 for the iOS app). each one has a picture. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
   ['2.16.4','2027-01-01','A picture for every release','What’s new with a picture for each release',[],['Every release in What’s new has a picture, and the big ones a short clip']],
   ['2.16.0','2027-01-01','Last heard, and morning somewhere','*Another is tapped under Morning in …, and the next place east comes up with its time and its stations',['Last heard in Browse brings back the stations you listened to without saving them','Morning in … finds a place where the day is starting, with its local time and stations. Another goes on east'],['Popular stations show four to a swipe, so more of them fit','The first shelf of tags comes sooner']],
@@ -3039,27 +3039,25 @@ const RELEASES=[
   ['1.0.0','2026-11-29','The first Welle','The map above the tuning scale and its orange needle',['A world map and one tuning scale, in light and dark','My stations, and filters by genre, mood, era, language and country','Rename or hide any station','A player behind the handle, with Lock to browse while you listen']]];
 const newsTheme=()=>document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 /* clips load as they come near and play only while in view; with reduced motion the still stays */
-/* one player for every clip, in the one nearest the middle once the scrolling rests. a phone shuts a page that starts and drops a player for each picture that flies by */
-let relIO=null,clipAt=null,clipU='',clipAb=null,clipT=0;
-const clipV=el('video');clipV.muted=clipV.loop=clipV.playsInline=true;clipV.setAttribute('muted','');clipV.setAttribute('playsinline','');clipV.setAttribute('aria-hidden','true');clipV.disableRemotePlayback=true;clipV.onplaying=()=>clipV.classList.add('on');
-/* a clip is fetched whole and played from memory: safari only takes a video from a server that sends it in parts, and ours sends files in one go */
-function clipOn(h){if(clipAt===h)return;clipOff();clipAt=h;clipAb=new AbortController();const src=h.dataset.clip,go=u=>{if(clipAt!==h)return;h.append(clipV);clipV.src=u;clipV.play().catch(()=>{})};
-  fetch(src,{signal:clipAb.signal}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(clipAt===h)go(clipU=URL.createObjectURL(b))}).catch(()=>go(src))} // opened as a file there's no fetching, so it's asked for as it was
-function clipOff(){if(!clipAt)return;clipAt=null;clipAb.abort();clipV.classList.remove('on');if(clipV.hasAttribute('src')){clipV.pause();clipV.removeAttribute('src');clipV.load()}clipV.remove();if(clipU){URL.revokeObjectURL(clipU);clipU=''}}
+/* a clip is an animated picture, not a video: shutting a playing video down, by scrolling on or closing, crashed the page on iphones. one moves at a time, the nearest the middle once the scrolling rests */
+let clipAt=null,clipT=0;
+function clipOn(h){if(clipAt===h)return;clipOff();clipAt=h;const i=el('img','clip');i.alt='';i.decoding='async';i.onload=()=>i.classList.add('on');i.src=h.dataset.clip;h.append(i)}
+function clipOff(){if(!clipAt)return;const i=clipAt.querySelector('.clip');if(i)i.remove();clipAt=null}
 const clipSeen=h=>{const a=h.getBoundingClientRect(),b=nbody.getBoundingClientRect();return Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))/a.height};
 function clipPick(){if(!newsOpen()||RM.matches)return;const b=nbody.getBoundingClientRect(),mid=b.top+b.height/2;let best=null,d=1e9;
   for(const h of nbody.querySelectorAll('[data-clip]')){if(clipSeen(h)<.4)continue;const a=h.getBoundingClientRect(),x=Math.abs(a.top+a.height/2-mid);if(x<d){d=x;best=h}}
   if(best)clipOn(best);else clipOff()}
 function clipSoon(){if(clipAt&&!clipSeen(clipAt))clipOff();clearTimeout(clipT);clipT=setTimeout(clipPick,180)}
-/* a picture is held in memory the same way: let go by its address alone, the browser would keep it unpacked, some 3 MB each */
+/* a picture is held in memory while it's near: let go by its address alone, the browser would keep it unpacked, and all of them are a few hundred MB */
+let relIO=null;
 function picOn(i){if(i._on)return;const on=i._on={},go=u=>{if(i._on===on)i.src=u};
-  fetch(i.dataset.src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(i._on===on)go(i._u=URL.createObjectURL(b))}).catch(()=>go(i.dataset.src))}
+  fetch(i.dataset.src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(i._on===on)go(i._u=URL.createObjectURL(b))}).catch(()=>go(i.dataset.src))} // opened as a file there's no fetching, so it's asked for as it was
 function picOff(i){i._on=null;i.removeAttribute('src');if(i._u){URL.revokeObjectURL(i._u);i._u=''}}
+const picsOff=()=>{if(relIO)relIO.disconnect();nbody.querySelectorAll('.nshot img[data-src]').forEach(picOff)};
 function relPic(v,alt,th){const f=el('div','nshot'),i=el('img'),src=`media/new-${v}-${th}`,clip=alt[0]==='*';i.decoding='async';i.width=780;i.height=600;i.alt=clip?alt.slice(1):alt;i.dataset.src=src+'.webp';f.append(i);relIO.observe(i);
-  if(clip)f.dataset.clip=src+'.mp4';
+  if(clip)f.dataset.clip=src+'-clip.webp';
   return f}
-function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('aria-label','Every release');if(relIO)relIO.disconnect();
-  relIO=new IntersectionObserver(es=>{for(const {target:i,isIntersecting:on} of es)if(on)picOn(i);else picOff(i)},{root:nbody,rootMargin:'120% 0px'}); // a picture far from view is let go: all of them at once are a few hundred MB
+function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('aria-label','Every release');relIO=new IntersectionObserver(es=>{for(const {target:i,isIntersecting:on} of es)if(on)picOn(i);else picOff(i)},{root:nbody,rootMargin:'120% 0px'});
   for(const [v,d,title,pic,...kinds] of RELEASES){const a=el('article'),m=el('p',null,v+' · '),t=el('time',null,new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));t.dateTime=d;m.append(t);a.append(el('h3',null,title),m);if(pic)a.append(relPic(v,pic,th));
     kinds.forEach((items,i)=>{if(!items.length)return;const r=el('div','nkind'),u=el('ul');for(const x of items)u.append(el('li',null,x));r.append(el('h4',null,['New','Better','Fixed'][i]),u);a.append(r)});
     const n=ANNS.find(n=>n.v===v);if(n){const b=el('button','hbtn nann','Show announcement');b.setAttribute('aria-label','Show announcement: '+n.title);b.onclick=()=>{sfx.click();openAnn(n,'news')};a.append(b)}w.append(a)}
@@ -3067,14 +3065,14 @@ function relList(){const w=el('section','nrel'),th=newsTheme();w.setAttribute('a
 const newsOpen=()=>!!newsFrom;
 /* the clip is Browse itself, scrolled and tapped once, as the app draws it (scene in demo/news); a tap on it goes there. it's silent, so nothing plays until you tap */
 function newsGo(){closeNews('browse');if(sheetOpen)closeSheet();if(mode!=='tags')setMode('tags');else if(deckL)setLevel(0,true);if(searching)exitSearch();if(tagTab!=='all')setTagTab('all');hbody.scrollTop=0}
-function vNews(){nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
+function vNews(){picsOff();nbody.textContent='';const h=el('h2',null,'Meet Browse');h.id='ntitle';
   const t=newsTheme(),c=el('button','nclip');c.setAttribute('aria-label','Open Browse');c.onclick=newsGo;c.style.backgroundImage=`url(media/news-${t}.webp)`;
-  c.dataset.clip=`media/news-${t}.mp4`; // until it plays, or if it can't, the still under it tells the same
+  c.dataset.clip=`media/news-${t}-clip.webp`; // until it plays, or if it can't, the still under it tells the same
   const top=el('div','ntop');top.append(h,el('p',null,'Your stations, your filters and every kind of radio, on one page beside Map.'),c);nbody.append(top,relList())}
 function openNews(from){if(newsOpen())return;newsFrom=from;newsRead=false;store.set('news',NEWS);track('news_open',{source:from});closeMenu();newsBack=document.activeElement;
   clearTimeout(newsT);ncard.style.cssText='';$('nveil').style.cssText='';news.classList.remove('out');vNews();news.hidden=false;nbody.scrollTop=0;clipSoon();ncard.focus({preventScroll:true})}
 function closeNews(how){if(!newsOpen())return;track('news_close',{source:newsFrom,via:how});newsFrom='';clearTimeout(newsT);sfx.click();ncard.style.cssText='';$('nveil').style.cssText='';news.classList.add('out');
-  newsT=setTimeout(()=>{news.hidden=true;clearTimeout(clipT);clipOff();nbody.querySelectorAll('.nshot img').forEach(picOff);nbody.textContent='';if(relIO)relIO.disconnect()},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
+  newsT=setTimeout(()=>{news.hidden=true;clearTimeout(clipT);clipOff();picsOff();nbody.textContent=''},300);if(newsBack&&newsBack!==document.body&&newsBack.isConnected)newsBack.focus({preventScroll:true})}
 $('nx').onclick=()=>closeNews('close');$('nveil').onclick=()=>closeNews('veil');
 nbody.addEventListener('scroll',clipSoon,{passive:true});
 nbody.addEventListener('scroll',()=>{if(newsRead||!newsOpen()||nbody.scrollTop<80)return;newsRead=true;track('news_releases',{source:newsFrom})},{passive:true});

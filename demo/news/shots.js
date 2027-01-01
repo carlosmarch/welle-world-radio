@@ -1,4 +1,4 @@
-/* the pictures and clips beside the releases in What's new (media/new-<version>-<light|dark>.webp and .mp4), taken from the running app:
+/* the pictures and clips beside the releases in What's new (media/new-<version>-<light|dark>.webp, and for a clip -clip.webp for the web and .mp4 for the iOS app), taken from the running app:
      node demo/news/shots.js [out dir] [scene …]      needs playwright, ffmpeg and a network; answers are kept in $CACHE
    the app is served from this folder under its real address, so the workers answer. analytics and covers of real records are blocked, and streams are replaced by silence.
    clips run on a clock of their own, one step a frame, so they are smooth however slow the machine is */
@@ -162,7 +162,8 @@ async function scene(b,v,theme){const S={...SCENE[v]},name=path.join(OUT,`new-${
   fs.writeFileSync(T+'/s.png',await paint(clip?S.still:0,true));
   if(clip&&CLIPS.has(v)){for(let i=0;i<S.n;i++)fs.writeFileSync(`${T}/o${String(i).padStart(4,'0')}.jpg`,await paint(i));
     if(S.back)for(let i=0;i<S.n;i++)fs.copyFileSync(`${T}/o${String(S.n-1-i).padStart(4,'0')}.jpg`,`${T}/o${String(S.n+i).padStart(4,'0')}.jpg`); // and back the way it came
-    ff(['-framerate',''+FPS,'-i',T+'/o%04d.jpg','-c:v','libx264','-vf','scale=780:600','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart',name+'.mp4'])}
+    ff(['-framerate',''+FPS,'-i',T+'/o%04d.jpg','-c:v','libx264','-vf','scale=780:600','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart',name+'.mp4'])
+    ff(['-i',name+'.mp4','-vf','fps=15','-c:v','libwebp_anim','-quality','62','-compression_level','5','-loop','0',name+'-clip.webp'])}
   ff(['-i',T+'/s.png','-c:v','libwebp','-vf','scale=780:600','-quality','84',name+'.webp']);await sp.close();fs.rmSync(T,{recursive:true});console.log(path.basename(name))}
 /* pictures that hold still: [top of the piece, what to do first, how the page opens] */
 const STILL={
