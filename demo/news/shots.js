@@ -5,6 +5,8 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),crypto=require('crypto'),{spawnSync}=require('child_process');
 const ROOT=path.join(__dirname,'../..'),OUT=path.resolve(process.argv[2]||path.join(ROOT,'media')),only=process.argv.slice(3),CACHE=process.env.CACHE||fs.mkdtempSync('/tmp/welle-'),HOST='https://welleradio.app/';
 const W=390,H=560,FPS=30,CH=300,ST='cf0140f1-6299-4841-8e2d-3acd95a93eb0'; // ABC Lounge, Paris. a picture is CH px of the phone's height
+/* the releases that have a clip: their description in RELEASES starts with *. the rest only get the still of their scene */
+const CLIPS=new Set([...fs.readFileSync(path.join(ROOT,'index.html'),'utf8').matchAll(/^ *\['([\d.]+)','[^']*','[^']*','\*/gm)].map(m=>m[1]));
 const MIME={html:'text/html',svg:'image/svg+xml',png:'image/png',webp:'image/webp',mp4:'video/mp4',webmanifest:'application/json'};
 const wav=(()=>{const n=8000*120,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.writeUInt32LE(36+n,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(8000,28);b.writeUInt16LE(1,32);b.writeUInt16LE(8,34);b.write('data',36);b.writeUInt32LE(n,40);return b})();
 /* a made-up record cover: grooves in dots, so no real one ends up in a picture */
@@ -80,6 +82,7 @@ const paired=()=>({mail:new Map,ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like
 /* a browser's address bar over the page, and a link as a chat shows it: the two things Welle can't draw itself */
 const bar=(p,t,y=12)=>p.evaluate(([t,y])=>{let b=document.getElementById('shotbar');if(!b){b=document.createElement('div');b.id='shotbar';b.style.cssText=`position:fixed;left:16px;right:16px;top:${y}px;height:48px;z-index:99;border-radius:24px;background:var(--sunk);color:var(--ink);font:500 16px/48px "Inter Tight",sans-serif;text-align:center;overflow:hidden;white-space:nowrap;box-shadow:0 0 0 1px var(--line)`;document.body.append(b)}b.innerHTML=t},[t,y]);
 const SCENE={
+  '2.16.4':{o:{h:700},y:120,n:1,go:async p=>{await settings(p);await row(p,'What’s new');await wait(p,2000);for(let i=0;i<2;i++){await p.evaluate(()=>{const b=document.getElementById('nbody'),i=b.querySelector('[data-src*="new-2.13.0"]');b.scrollTop+=i.getBoundingClientRect().top-205});await wait(p,2500)}}},
   '2.16.3':{o:{h:700},y:120,n:130,still:86,go:async p=>{await settings(p);await row(p,'What’s new');await wait(p,2000);p.y0=await p.evaluate(()=>{const a=document.querySelectorAll('.nshot');return [...a].findIndex(x=>/new-2\.14\.0/.test(x.dataset.clip||''))});p.y0=await p.evaluate(k=>{const b=document.getElementById('nbody'),f=e=>e.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop,a=b.querySelectorAll('.nshot');return [f(a[1])-130,f(a[k])-130]},p.y0);await p.evaluate(y=>document.getElementById('nbody').scrollTop=y,p.y0[0]);await wait(p,1500)},each:(p,i)=>p.evaluate(y=>document.getElementById('nbody').scrollTop=y,p.y0[0]+(p.y0[1]-p.y0[0])*(ease(i,6,50,0,1)-ease(i,96,126,0,1)))},
   '2.16.2':{o:{h:700},y:170,n:110,still:60,cam:[[0,1,195,320],[20,1,195,320],[50,1.25,195,350],[80,1.25,195,350],[104,1,195,320]],go:async p=>{await settings(p);await row(p,'What’s new');await wait(p,2500)}},
   '2.16.0':{o:{h:700,at:'2027-01-01T06:30:00Z'},y:120,n:96,still:60,go:async p=>{await browse(p);for(let i=0;i<2;i++)await to(p,'.dawn',130)},from:[320,400],keys:[[30,'.dawn .rnext','tap'],[72,[330,390]]]},
@@ -160,10 +163,10 @@ async function scene(b,v,theme){const S={...SCENE[v]},name=path.join(OUT,`new-${
   const track=p.track;await p.context().close();
   const sp=await b.newPage();await sp.setContent(stageHTML);const cam=camera(S,Y,h,track),base=Math.min(780/w,S.h?600/h:9),paint=async(i,png,ptr)=>{const c=cam(i),d=await sp.evaluate(([src,f])=>draw(src,f),['data:image/jpeg;base64,'+fs.readFileSync(`${T}/${i}.jpg`,'base64'),{dark:theme==='dark',png,k:base*c.z,cx:c.x,cy:c.y,u:w/W,box:{x:box.x,y:box.y,w:box.width,h:box.height},pop:S.pop?1-Math.pow(1-Math.max(0,Math.min(1,(i-S.pop[0])/(S.pop[1]-S.pop[0]))),4):1,ptr:track[i]}]);return Buffer.from(d.split(',')[1],'base64')};
   fs.writeFileSync(T+'/s.png',await paint(clip?S.still:0,true));
-  if(clip){for(let i=0;i<S.n;i++)fs.writeFileSync(`${T}/o${String(i).padStart(4,'0')}.jpg`,await paint(i));
+  if(clip&&CLIPS.has(v)){for(let i=0;i<S.n;i++)fs.writeFileSync(`${T}/o${String(i).padStart(4,'0')}.jpg`,await paint(i));
     if(S.back)for(let i=0;i<S.n;i++)fs.copyFileSync(`${T}/o${String(S.n-1-i).padStart(4,'0')}.jpg`,`${T}/o${String(S.n+i).padStart(4,'0')}.jpg`); // and back the way it came
-    ff(['-framerate',''+FPS,'-i',T+'/o%04d.jpg','-c:v','libx264','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart',name+'.mp4'])}
-  ff(['-i',T+'/s.png','-c:v','libwebp','-quality','84',name+'.webp']);await sp.close();fs.rmSync(T,{recursive:true});console.log(path.basename(name))}
+    ff(['-framerate',''+FPS,'-i',T+'/o%04d.jpg','-c:v','libx264','-vf','scale=780:600','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart',name+'.mp4'])}
+  ff(['-i',T+'/s.png','-c:v','libwebp','-vf','scale=780:600','-quality','84',name+'.webp']);await sp.close();fs.rmSync(T,{recursive:true});console.log(path.basename(name))}
 /* pictures that hold still: [top of the piece, what to do first, how the page opens] */
 const STILL={
   '2.7.0':[178,async p=>{await browse(p);await p.evaluate(()=>{const b=document.getElementById('hbody');b.scrollTop+=b.querySelector('.rise').getBoundingClientRect().top-116});await wait(p,1200)},{h:700}],
