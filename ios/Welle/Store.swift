@@ -35,6 +35,9 @@ struct Kept: Codable, Sendable {
 /* where the map was looking: centre in 0…1 world coordinates, k = world width in points */
 struct ViewPoint: Codable { var x: Double; var y: Double; var k: Double }
 
+/* a station you heard, kept with what it takes to play it again, and when */
+struct Heard: Codable { let s: Station, t: Date }
+
 /* a song you've heard: artist, title, station and its name, when, and its cover and deezer's number for its genre, if known */
 struct Song: Codable, Hashable {
     var a: String, b: String, s: String, n: String, t: Date, c: String?, g: Int? = nil

@@ -154,6 +154,7 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
     var recent: [String] = Store.get("recent", [String]())
     var lately: [Pick] = Store.get("lately", [Pick]())
     var taste: Taste = Store.get("taste", Taste())
+    var played: [Heard] = Store.get("played", [Heard]()) // the stations you last heard, newest first. like taste, it never leaves the phone
     var theme: Theme = Store.get("theme", Theme.auto) { didSet { Store.set("theme", theme); if tuned != nil { describe() } } }
     @ObservationIgnored var htSet: Set<Tag> = []
     @ObservationIgnored var unseeded = false
@@ -259,14 +260,14 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         try? await Task.sleep(for: .seconds(0.45))
         stage = .pre
         all = await Task.detached(priority: .userInitiated) { l.filter { !Txt.creed($0.orig, $0.tags.joined(separator: ",")) } }.value // a list kept from before still holds the ones left out since
-        let ids = Set(l.map(\.id))
-        for z in saved where !ids.contains(z.id) && z.lat.isFinite { z.thin = z.bare; all.append(z) } // my stations from outside the list stand in with what was saved, so they're on the scale at once
+        var ids = Set(l.map(\.id))
+        for z in saved + played.map(\.s) where z.lat.isFinite && ids.insert(z.id).inserted { z.thin = z.bare; all.append(z) } // my stations and the last heard from outside the list stand in with what was saved, so they're on the scale at once
         applyCustom()
         autoTune()
         if tuned == nil, mode == .tags, let f = list.first { setTuned(f) }
         rebuild()
         browse.open()
-        Task { try? await Task.sleep(for: .seconds(5)); await fetch(saved.filter(\.thin).map(\.id)) }
+        Task { try? await Task.sleep(for: .seconds(5)); let far = saved + played.map(\.s); await fetch(far.filter(\.thin).map(\.id)) }
         sync.start()
         Task { for i in all.indices { if i % 200 == 199 { try? await Task.sleep(for: .milliseconds(8)) }; if i < all.count { _ = all[i].hay } } } // so the first search doesn't wait for it
         if needOnb { openOnb(); return } // first visit: straight from the loader to onboarding; the radio makes its entrance when it closes
@@ -385,13 +386,20 @@ struct NowSong: Equatable { let id: String, t: String; var a: String, g = 0; let
         if let s = heardS {
             if stay?.s != s { stay = Stay(s: s, not: Set(pick.tags.map(\.key))) }
             let sec = heardSec, n = sec < 20 ? 0 : 1 + Int(sec / 60), had = stay?.n ?? 0
-            if n > had { moment.like(s, Double(min(10, n - had))); stay?.n = n; momentGo() }
+            if n > had { keepPlayed(byId[s.id] ?? s); moment.like(s, Double(min(10, n - had))); stay?.n = n; momentGo() }
             if let g = song, g.id == s.id, Date().timeIntervalSince(g.at) >= 20 {
                 if songSeen?.at != g.at { songSeen = (at: g.at, genre: false); momentGo() } // the card follows a song without a genre too
                 if g.g > 0, songSeen?.genre == false { songSeen?.genre = true; moment.song(g.g, nil, 2); momentGo() }
             }
         }
         if Date() >= momentDue { browse.follow() }
+    }
+    /* from 20 s on, a station is one you heard */
+    private func keepPlayed(_ s: Station) {
+        guard s.lat.isFinite else { return }
+        let rest = played.filter { $0.s.id != s.id }
+        played = Array(([Heard(s: s, t: Date())] + rest).prefix(30))
+        Store.set("played", played)
     }
     /* twenty seconds on a station is a play. one you've left by then isn't */
     private func countPlay(_ s: Station) {

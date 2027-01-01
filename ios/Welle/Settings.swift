@@ -115,7 +115,7 @@ extension Radio {
             if !radio.hidden.isEmpty { row("hide", "Hidden stations", n: radio.hidden.count, end: "chevron") { radio.push(.hidden) } }
             if !radio.hiddenTags.isEmpty { row("tag", "Hidden tags", n: radio.hiddenTags.count, end: "chevron") { radio.push(.tags) } }
 
-            if !radio.taste.t.isEmpty { Sec("For you"); row("tune", "Start suggestions over", "What it learned stays on this device") { radio.forgetTaste() } }
+            if !radio.taste.t.isEmpty || !radio.played.isEmpty { Sec("For you"); row("tune", "Start suggestions over", "What it learned stays on this device") { radio.forgetTaste() } }
 
             Sec("Share")
             if let s = radio.tuned { let o = radio.scope?.kind == .pick ? radio.pick : nil; row("share", "Share this station", [s.orig, o?.label].compactMap { $0 }.joined(separator: " · ")) { radio.share(s, o) } }
