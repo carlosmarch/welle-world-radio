@@ -1,12 +1,16 @@
 import Foundation
 
-/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, 2.2.3, 2.8.2 and 2.15.0, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.6 and 2.5.0 are left out too: they're for the web app on the home screen. 2.11.1 is left out as the app already did both. 2.11.0 leaves out the menu that scrolls, since this one always fits. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
+/* every release, newest first, the same list as RELEASES in the web app, but for 2.2.0, 2.2.3, 2.8.2 and 2.15.0, which are only for wide browser windows, and 2.2.5, which mends a part of 2.2.4 the app never had: *Show all* by the title. 2.2.6 and 2.5.0 are left out too: they're for the web app on the home screen. 2.14.1, 2.14.2 and 2.15.1 are about the web app's address and scrollbars, and 2.15.2, the New tag, isn't here yet. 2.11.1 is left out as the app already did both. 2.11.0 leaves out the menu that scrolls, since this one always fits. 2.2.4 leaves that out, and the play button under a mouse. the pictures come from its site; one that starts with a star is a clip */
 struct Release {
     let version, date, title: String
     var picture: String? = nil
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.16.0", date: "2027-01-01", title: "Last heard, and morning somewhere", picture: "*Another is tapped under Morning in …, and the next place east comes up with its time and its stations",
+                new: ["Last heard in Browse brings back the stations you listened to without saving them",
+                      "Morning in … finds a place where the day is starting, with its local time and stations. Another goes on east"],
+                better: ["Popular stations show four to a swipe, so more of them fit", "The first shelf of tags comes sooner"]),
         Release(version: "2.14.0", date: "2026-12-31", title: "Browse follows you as you listen", picture: "*Soul is tapped in Browse, and stations under For you change to follow",
                 new: ["For you, Because you heard and More like … change while you listen: stay on a station, skip one, tap a tag or star a song, and they follow within seconds",
                       "Star a song and stations like it come up under Because you starred"],

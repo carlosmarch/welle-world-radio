@@ -1,8 +1,72 @@
 import SwiftUI
 import CoreLocation
 
+/* a place by the time it is there. a land with several hours is held to one of them by its longitudes or a state. the same places as DAWN in the web app */
+struct Dawn: Hashable {
+    let land: String, zone: String, city: String
+    var lons: ClosedRange<Double>? = nil
+    var state: String? = nil
+
+    static let all: [Dawn] = [
+        Dawn(land: "New Zealand", zone: "Pacific/Auckland", city: "Auckland", lons: 165...180),
+        Dawn(land: "Australia", zone: "Australia/Sydney", city: "Sydney", lons: 145...154),
+        Dawn(land: "Japan", zone: "Asia/Tokyo", city: "Tokyo"),
+        Dawn(land: "Philippines", zone: "Asia/Manila", city: "Manila"),
+        Dawn(land: "Thailand", zone: "Asia/Bangkok", city: "Bangkok"),
+        Dawn(land: "India", zone: "Asia/Kolkata", city: "Mumbai"),
+        Dawn(land: "United Arab Emirates", zone: "Asia/Dubai", city: "Dubai"),
+        Dawn(land: "Turkey", zone: "Europe/Istanbul", city: "Istanbul"),
+        Dawn(land: "Türkiye", zone: "Europe/Istanbul", city: "Istanbul"),
+        Dawn(land: "Greece", zone: "Europe/Athens", city: "Athens"),
+        Dawn(land: "South Africa", zone: "Africa/Johannesburg", city: "Johannesburg"),
+        Dawn(land: "Italy", zone: "Europe/Rome", city: "Rome"),
+        Dawn(land: "France", zone: "Europe/Paris", city: "Paris", lons: (-5)...10),
+        Dawn(land: "Germany", zone: "Europe/Berlin", city: "Berlin"),
+        Dawn(land: "Spain", zone: "Europe/Madrid", city: "Madrid", lons: (-10)...5),
+        Dawn(land: "United Kingdom", zone: "Europe/London", city: "London"),
+        Dawn(land: "Portugal", zone: "Europe/Lisbon", city: "Lisbon", lons: (-18)...(-6)),
+        Dawn(land: "Senegal", zone: "Africa/Dakar", city: "Dakar"),
+        Dawn(land: "Brazil", zone: "America/Sao_Paulo", city: "São Paulo", lons: (-53)...(-34)),
+        Dawn(land: "Argentina", zone: "America/Argentina/Buenos_Aires", city: "Buenos Aires"),
+        Dawn(land: "Chile", zone: "America/Santiago", city: "Santiago", lons: (-76)...(-66)),
+        Dawn(land: "United States", zone: "America/New_York", city: "New York City", state: "New York"),
+        Dawn(land: "Colombia", zone: "America/Bogota", city: "Bogotá"),
+        Dawn(land: "Peru", zone: "America/Lima", city: "Lima"),
+        Dawn(land: "Mexico", zone: "America/Mexico_City", city: "Mexico City", lons: (-104)...(-90)),
+        Dawn(land: "United States", zone: "America/Los_Angeles", city: "Los Angeles", state: "California"),
+        Dawn(land: "United States", zone: "Pacific/Honolulu", city: "Honolulu", state: "Hawaii"),
+    ]
+    /* minutes into its day */
+    func minutes(_ now: Date = Date()) -> Int? {
+        guard let z = TimeZone(identifier: zone) else { return nil }
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = z
+        let d = c.dateComponents([.hour, .minute], from: now)
+        return (d.hour ?? 0) * 60 + (d.minute ?? 0)
+    }
+    func hour(_ now: Date) -> Int { (minutes(now) ?? 0) / 60 }
+    func clock(_ now: Date) -> String {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: zone)
+        f.dateStyle = .none; f.timeStyle = .short
+        return f.string(from: now)
+    }
+    func title(_ now: Date = Date()) -> String {
+        let h = hour(now)
+        let part = h < 5 || h >= 22 ? "Night" : h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening"
+        let the = land.hasPrefix("United") || land.hasPrefix("Phil") ? "the " : ""
+        return part + " in " + (state ?? the + land)
+    }
+    func has(_ s: Station) -> Bool {
+        guard s.land == land else { return false }
+        if let state { return s.state == state }
+        if let lons { return !s.approx && lons.contains(s.lon) }
+        return true
+    }
+}
+
 /* browse: what there is to hear, on one page. your lists, the search and a shelf for each kind of tag. a tap turns the scale into that tag, worldwide.
-   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the orange disc from cover to cover. three blocks follow what you do (follow) */
+   the page is drawn when it opens and then stays put: a tap only draws the shelves of tags around it again, and tuning only moves the orange disc from cover to cover. four blocks follow what you do (follow) */
 @MainActor @Observable final class Browse {
     enum Tab: String, Codable, CaseIterable {
         case all, mine, songs, stations, genre, mood, era, topic, lang, country, region
@@ -15,10 +79,10 @@ import CoreLocation
         var facet: Facet? { Facet(rawValue: rawValue) }
     }
     enum Lists: String {
-        case popular, trending, near, me, you, mine, songs
+        case popular, trending, near, me, you, mine, songs, played, dawn
         var name: String {
             switch self {
-            case .popular: "Popular"; case .trending: "Trending"; case .near: "Nearby"; case .me: "Near you"; case .you: "For you"; case .mine: "My stations"; case .songs: "Songs"
+            case .popular: "Popular"; case .trending: "Trending"; case .near: "Nearby"; case .me: "Near you"; case .you: "For you"; case .mine: "My stations"; case .songs: "Songs"; case .played: "Last heard"; case .dawn: "Morning"
             }
         }
     }
@@ -26,7 +90,7 @@ import CoreLocation
 
     struct Card: Identifiable { let pick: Pick; var count: Int; var name: String?; var pic: Pick?; var id: String { pick.key } }
     struct Section { let f: Facet; var total = 0; var cards: [Card] = [] }
-    struct Page { var tiles: [CoverOf] = [], you: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], rising = 0, heard: Song?, alike: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
+    struct Page { var tiles: [CoverOf] = [], played: [Station] = [], you: [Station] = [], dawn: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], rising = 0, heard: Song?, alike: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
     struct Found { var tags: [(tag: Tag, count: Int)] = [], stations: [Station] = [], far: [Station] = [], state: Far = .none; enum Far { case none, asking, done, failed } }
 
     @ObservationIgnored weak var radio: Radio!
@@ -52,6 +116,7 @@ import CoreLocation
     @ObservationIgnored private var turnN = 0
     var opened = 0                 // the page comes in afresh once for each
     private var rarePool: [Rare]?  // asked for once a visit, when the card comes near
+    var dawn: Dawn?                // the place Morning in … shows, kept for the visit
     var rareAt = ""                // the one the card shows
     @ObservationIgnored private var rareBusy = false
     @ObservationIgnored var here: (x: Double, y: Double)?
@@ -110,9 +175,12 @@ import CoreLocation
         let mine: [Tag] = likes.sorted { a, b in a.n != b.n ? a.n > b.n : a.i < b.i }.map { $0.t }
         for t in mine { add(Pick(t.f, t.v)) } // what you like, most first
         for i in 0..<3 { for f in [Facet.genre, .country, .mood] { let v = vals(f); if i < v.count { add(Pick(f, v[i].v)) } } } // a first visit starts on the biggest ones
+        p.played = lastHeard()
         p.you = forYou(by)
         nearKin(&p, by)
-        p.popular = Array(pool(.popular).prefix(14));
+        if dawn.map({ stations(in: $0).count < 2 }) ?? true { dawn = morning() }
+        p.dawn = dawn.map { stations(in: $0) } ?? []
+        p.popular = Array(pool(.popular).prefix(16))
         let up = pool(.trending)
         p.trending = Array(up.prefix(14)); p.rising = up.count
         lastSong(&p)
@@ -127,8 +195,40 @@ import CoreLocation
         r.momentDue = .distantFuture; r.momentAt = Date()
     }
 
-    /* ---------- the three blocks that follow what you do ---------- */
-    enum Live { case you, song, kin }
+    /* ---------- morning in …: a place where it's morning as you look, and its most played stations ---------- */
+    private func stations(in d: Dawn) -> [Station] { Array(radio.stations.lazy.filter { d.has($0) }.prefix(100)) }
+    private func enough(_ d: Dawn) -> Bool { stations(in: d).count >= 4 }
+    /* one where it's 6:00 to 10:30, at random, else the closest to eight */
+    private func morning() -> Dawn? {
+        var l: [(d: Dawn, m: Int)] = []
+        for d in Dawn.all { if let m = d.minutes() { l.append((d: d, m: m)) } }
+        let now = l.filter { $0.m >= 360 && $0.m < 630 }.shuffled()
+        if let z = now.first(where: { enough($0.d) }) { return z.d }
+        let near = l.sorted { abs($0.m - 480) < abs($1.m - 480) }
+        return near.first { enough($0.d) }?.d
+    }
+    /* another goes on east, to where the day is at least an hour and a half further */
+    func nextDawn() {
+        guard let here = dawn, let at = here.minutes() else { return }
+        var l: [(d: Dawn, on: Int)] = []
+        for d in Dawn.all {
+            guard let m = d.minutes() else { continue }
+            let on = (m - at + 1440) % 1440
+            if on >= 90 { l.append((d: d, on: on)) }
+        }
+        l.sort { $0.on < $1.on }
+        guard let z = l.first(where: { enough($0.d) }) else { return }
+        radio.tones.tick(); radio.touchedAt = Date()
+        withAnimation(.easeOut(duration: radio.still ? 0.2 : 0.5)) { dawn = z.d; page.dawn = stations(in: z.d) }
+    }
+
+    /* ---------- the four blocks that follow what you do ---------- */
+    enum Live { case played, you, song, kin }
+    /* saved ones are in my stations already */
+    private func lastHeard() -> [Station] {
+        let r = radio!, l = r.played.compactMap { r.byId[$0.s.id] }
+        return l.filter { r.on_.contains($0.id) && !r.savedIDs.contains($0.id) }
+    }
     private func forYou(_ by: [Facet: Tally]) -> [Station] {
         let r = radio!, n = r.stations.count
         func some(_ f: Facet) -> Bool { !r.taste.tops(f, by[f]!, n).isEmpty }
@@ -170,6 +270,11 @@ import CoreLocation
         func waits(_ b: Live) -> Bool { if let z = lastTap, z.at == b { return now.timeIntervalSince(z.t) < 10 }; return false }
         let by = Tags.counts(r.stations, hidden: r.htSet)
         var p = page
+        if !p.played.isEmpty, !waits(.played) {
+            var l = lastHeard()
+            if let t = r.tuned, l.contains(t), let i = p.played.prefix(14).firstIndex(of: t) { l.removeAll { $0 == t }; l.insert(t, at: min(i, l.count)) } // the one playing keeps its place until the page is drawn again
+            p.played = l
+        }
         if p.you.count > 4, !waits(.you) {
             var l = forYou(by)
             if l.count > 4 {
@@ -181,7 +286,8 @@ import CoreLocation
         if p.feat != nil, !waits(.kin) { nearKin(&p, by) }
         withAnimation(.easeOut(duration: r.still ? 0.2 : 0.5)) { page = p; recount() }
         r.momentAt = now
-        r.momentDue = waits(.you) || waits(.song) || waits(.kin) ? now.addingTimeInterval(2) : .distantFuture
+        let later = waits(.played) || waits(.you) || waits(.song) || waits(.kin)
+        r.momentDue = later ? now.addingTimeInterval(2) : .distantFuture
     }
     /* the genres of the tuned station's country. it follows the needle to another country */
     private func onAir(_ c: String) -> [Card] {
@@ -368,10 +474,11 @@ import CoreLocation
     /* a station's card: a tap tunes the scale to its list, as from the list itself; on the one playing it pauses */
     func tapStation(_ s: Station, _ l: Lists) {
         if l == .you { lastTap = (at: .you, t: Date()) }
+        if l == .played { lastTap = (at: .played, t: Date()) }
         if radio.tuned == s { radio.togglePause(); return }
         radio.tones.click()
-        let p = pool(l)
-        radio.playFrom(s, .list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: l.name)
+        let p = pool(l), label = l == .dawn ? dawn?.title() ?? l.name : l.name
+        radio.playFrom(s, .list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: label)
     }
 
     /* because you heard: its song was removed, here or on another device */
@@ -429,6 +536,8 @@ import CoreLocation
         case .you: return page.you
         case .mine: return radio.listing(.saved, "")
         case .songs: return []
+        case .played: return page.played
+        case .dawn: return page.dawn
         }
     }
     private var trend: [Station] { radio.stations.enumerated().filter { $0.element.clicktrend > 0 }.sorted { $0.element.clicktrend != $1.element.clicktrend ? $0.element.clicktrend > $1.element.clicktrend : $0.offset < $1.offset }.map(\.element) }
