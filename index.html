@@ -433,6 +433,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .views{display:flex;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--sunk) 92%,transparent)}
 .views button{height:30px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
 .views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.views .vnew{display:inline-block;margin:0 -4px 0 6px;padding:0 6px;border-radius:9px;background:var(--or);color:#fff;font-size:11px;font-weight:600;line-height:18px;vertical-align:1px}.views [aria-pressed=true] .vnew,.vnew[hidden]{display:none} /* until Browse is opened once */
 .tags{position:absolute;inset:0;display:none}
 .window.tagmode .tags{display:block}
 .window.tagmode #map,.window.tagmode .beam{display:none}
@@ -690,7 +691,7 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
       <div class="hbody" id="hbody"></div></div></div>
   <div class="beam" aria-hidden="true"></div>
   <div class="ctl">
-    <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Browse</button></div>
+    <div class="views" id="views" role="group" aria-label="View"><button data-m="map">Map</button><button data-m="tags">Browse <span class="vnew" id="vnew" hidden>New</span></button></div>
     <button class="fbtn cog" id="cog" aria-label="Settings" aria-expanded="false" aria-controls="sheet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(.78) translate(-12 -12)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button>
   </div>
 </div>
@@ -1998,7 +1999,7 @@ function buildGroups(){
   tagOf=new Map();gStart=new Set();let n=0;
   groups.forEach((gr,i)=>{gr.list.sort((a,b)=>a.rank-b.rank);gr.start=n;gStart.add(n);n+=gr.list.length;for(const s of gr.list)tagOf.set(s.id,i)})}
 function stationHold(s){const i=list.indexOf(s);if(i<0)return;haltMotion();powerUp();pos=i;lastIdx=i;setTuned(s);paintBand();openMenu()}
-function setMode(m){turnStop();if(easeIn)easeIn.stop();const back=m==='map'&&m!==mode;if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);haltMotion()}useHost();
+function setMode(m){turnStop();if(easeIn)easeIn.stop();const back=m==='map'&&m!==mode;if(m!==mode){track('view_mode',{mode:m});if(searching)exitSearch();endGhosts();mode=m;store.set('mode',m);if(m==='tags')store.set('browsed',true);haltMotion()}$('vnew').hidden=store.get('browsed',false);useHost();
   const c=resize.done?viewCenter():null,tg=mode==='tags';if(tg){if(deckL)setLevel(0,true);if(locked){locked=false;finishLock();if(tuned)peek=tuned}} // Browse opens with the page in view, and Lock belongs to the scale
   if(slide)slide.cancel();win.classList.toggle('tagmode',tg);device.classList.toggle('slim',slimNow());
   if(c){resize();centreOn(c)} // the panel's height changed: the map keeps its centre
@@ -2927,6 +2928,7 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (.mp4 beside it), 0 none. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.15.2','2027-01-01','Browse is easier to spot',0,[],['An orange New tag marks Browse beside Map until you open it']],
   ['2.15.1','2026-12-31','Scrollbars out of the way',0,[],['On a computer, lists no longer keep a scrollbar beside them. A thin mark shows where you are while you scroll, then fades']],
   ['2.15.0','2026-12-31','A wider player',0,['On a computer, drag the edge between the map and the player to make the player wider. Double-click it to go back'],['The cover grows with it, and Welle remembers the width','Going from Browse to the map, the map eases in over the station playing']],
   ['2.14.2','2026-12-31','Links to the new address',0,[],['Links you share or pair with from a Welle installed from the old address now open welleradio.app']],
