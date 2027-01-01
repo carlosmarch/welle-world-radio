@@ -461,7 +461,7 @@ Versions follow semantic versioning, as semantic-release does it, but by hand, s
 - **Something new** raises the minor number (2.1.0 → 2.2.0).
 - **Better or fixed only** raises the patch number (2.1.0 → 2.1.1).
 - **Replacing or removing something people know** raises the major number (2.1.0 → 3.0.0).
-- Docs, tests, analytics and the workers' insides aren't releases.
+- Docs, tests, analytics and the workers' insides aren't releases, and neither are fixes to What's new itself: several in a row read as noise, so fold them into the entry that's there.
 
 Write for listeners, by §3: a short title for the release and one short line per change, not the PR's title. Every release gets a picture: a scene in `SCENE` (`demo/news/shots.js`), then `node demo/news/shots.js media <version>` writes `media/new-<version>-<light|dark>.webp` at 780×600, and `.mp4` for a clip. Make it a still that shows the change at its best moment. Clips are only for the big releases (a new part of Welle, not a refinement), six or so in the whole list, because a page full of them crashed on phones: mark one with `*` before its description in `RELEASES`, and only then does the recorder write an `.mp4`. All share the look of the Browse clip: a soft backdrop, the piece of the interface that matters on top as a card, the arrow with its ring, and a zoom where it helps to see. Show one thing in each, and only as much of the screen as it needs. It films the real app first and puts it on that stage after (`scene()`, `camera()`), with analytics blocked and made-up record covers (`sleeve()`); keep real ones and pairing codes out of the pictures. Adding a release doesn't raise `NEWS`, so it interrupts nobody. Versions up to 2.0.1 were put together from the PRs, a day at a time.
 
