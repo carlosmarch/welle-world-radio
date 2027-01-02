@@ -10,6 +10,8 @@ extension Color {
 extension Tok {
     static let sunk2 = Color.pair(0xe9e7e1, 0x2c2c2c) // a sunk button pressed, and the ground under a cover on a tile
     static let press = Color.pair(0xf4f3ef, 0x222222) // a row pressed
+    static let key = Color.pair(0x2a2a28, 0x3a3a38)   // the dark of the keys, in both themes
+    static let onKey = Color.pair(0xffffff, 0xecebe6)
     static let rim = Color.pair(0xe4e2dc, 0x333333)   // the outline of a chip
     static let chosen = Color.pair(0xfdf1ea, 0x2a201b)
 }
@@ -134,7 +136,7 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 /* ---------- covers ---------- */
 @MainActor struct CoverView: View {
     let of: CoverOf
-    var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false, wide = false // wide: a station's place on a 16:9 cover
+    var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false, wide = false, high = false // wide: a station's place on a 16:9 cover. high: the disc sits at the top, clear of a name across the foot
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var art: CoverArt?
@@ -157,7 +159,7 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         }
         .aspectRatio(wide ? 16 / 9 : 1, contentMode: .fit).frame(width: size, height: size.map { wide ? $0 * 9 / 16 : $0 })
         .background(ground)
-        .overlay(alignment: small ? .center : .bottomTrailing) { // the tuned one gets the orange disc: in the corner, or in the middle of a small one
+        .overlay(alignment: small ? .center : high ? .topTrailing : .bottomTrailing) { // the tuned one gets the orange disc: in the corner, or in the middle of a small one
             NowDisc(size: !small ? 40 : (size ?? 56) < 50 ? 28 : 32, small: small, live: now && radio.playing)
                 .scaleEffect(now || still ? 1 : 0.7).opacity(now ? 1 : 0).animation(still ? .easeOut(duration: 0.15) : .pop(0.28), value: now).padding(small ? 0 : 10)
         }
@@ -173,6 +175,30 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
             Self.kept[key] = a; art = a
         }
         .accessibilityHidden(true)
+    }
+}
+/* a tall piece of the grille, beside a theme: the right half of one big pattern, so a record looks out from the edge. light dots on the keys' dark in both themes */
+@MainActor struct TallArt: View {
+    let tag: Tag
+    var body: some View {
+        Canvas { c, s in
+            let q = 8.5, w = Double(s.width), h = Double(s.height)
+            guard w > 0, h > 0 else { return }
+            let nx = Int((w / q).rounded(.up)), ny = Int((h / q).rounded(.up)) | 1, mid = (ny - 1) / 2
+            let g = Covers.pattern(tag.f.rawValue, tag.v, ny, false)
+            var on = Path(), quiet = Path()
+            for j in 0..<ny {
+                for i in 0..<nx {
+                    let a: Double = 0.1 + 0.9 * min(1, abs(g(mid + i, j))), r: Double = max(0.25, q * 0.45 * a)
+                    let x: Double = (Double(i) + 0.5) * q, y: Double = h / 2 + Double(j - mid) * q
+                    let dot = CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+                    if a <= 0.16 { quiet.addEllipse(in: dot) } else { on.addEllipse(in: dot) }
+                }
+            }
+            c.fill(quiet, with: .color(Tok.mute))
+            c.fill(on, with: .color(Tok.onKey))
+        }
+        .background(Tok.key).accessibilityHidden(true)
     }
 }
 /* four bars of the scale on an orange disc. they move while it plays and stand still while paused */
@@ -242,7 +268,7 @@ extension View {
 }
 @MainActor struct StationRow: View {
     let s: Station
-    var mark = true, dim = false, cover = false, ground = Tok.sunk
+    var sub: String? = nil, mark = true, dim = false, cover = false, ground = Tok.sunk
     let go: () -> Void
     var hold: (() -> Void)? = nil
     @Environment(Radio.self) private var radio
@@ -250,7 +276,7 @@ extension View {
         let saved = radio.savedIDs.contains(s.id), now = radio.tuned == s
         HStack(spacing: 12) {
             if cover { CoverView(of: .spot(s), size: 44, radius: 8, ground: ground, now: now).opacity(dim && !now ? 0.5 : 1) }
-            RowText(title: s.name, sub: radio.sub(s), on: now, dim: dim)
+            RowText(title: s.name, sub: sub ?? radio.sub(s), on: now, dim: dim)
             if mark, saved { SaveRing(on: true, size: 20).accessibilityLabel("saved") }
         }
         .rowBox().tapHold(go, hold: hold ?? { radio.openMenu(radio.byId[s.id] ?? s) })

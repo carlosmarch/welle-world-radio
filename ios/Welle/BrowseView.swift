@@ -152,9 +152,11 @@ struct Deeper: Shape {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: w >= 852 ? 3 : 2), spacing: 8) { ForEach(p.tiles, id: \.self) { Tile(of: $0) } }.modifier(Enter(i: 0, go: b.opened))
                     if !p.played.isEmpty { stations("Last heard", p.played, .played, all: nil).modifier(Enter(i: 1, go: b.opened)) }
                     if p.you.count > 4 { stations("For you", p.you, .you, all: nil).modifier(Enter(i: 1, go: b.opened)) }
+                    if p.mixes.count > 1 { mixed(p.mixes).modifier(Enter(i: 2, go: b.opened)) }
                     if let x = p.heard, p.alike.count > 2 { Swap(id: HeardID(song: x, l: p.alike.prefix(3).map(\.id))) { HeardCard(song: x, alike: p.alike) }.modifier(Enter(i: 2, go: b.opened)) }
                     if let d = b.dawn, p.dawn.count > 1 { DawnBand(at: d, list: p.dawn, g: g, size: w >= 852 ? 168 : 148).modifier(Enter(i: 3, go: b.opened)) }
                     kinds(Array(p.order.prefix(1)), b) // one shelf of tags this high up, so they aren't all at the end
+                    if let z = p.theme { ThemeCard(at: z, cards: p.themed, w: min(w, 560)).modifier(Enter(i: 4, go: b.opened)) }
                 }
                 Group {
                     if let f = p.feat {
@@ -165,6 +167,7 @@ struct Deeper: Shape {
                     }
                     if p.popular.count > 7 { QuickPicks(list: p.popular, g: g, wide: w + 2 * g).modifier(Enter(i: 5, go: b.opened)) }
                     if p.trending.count > 1 { RiseBand(top: p.trending, all: p.rising, g: g, size: w >= 852 ? 256 : 216).modifier(Enter(i: 6, go: b.opened)) }
+                    if !p.up.isEmpty { RiseGenres(all: p.up, g: g, wide: w + 2 * g).modifier(Enter(i: 7, go: b.opened)) }
                     if b.rares?.isEmpty != true { RareCard().modifier(Enter(i: 7, go: b.opened)) }
                     if p.air.count > 1 { VStack(alignment: .leading, spacing: 0) { Head(Facet.land(p.land) + " on the air"); shelf(p.air) }.modifier(Enter(i: 8, go: b.opened)) }
                     kinds(Array(p.order.dropFirst()), b)
@@ -188,6 +191,12 @@ struct Deeper: Shape {
         }
     }
     private func shelf(_ c: [Browse.Card], _ f: Facet? = nil) -> some View { Shelf(g: g) { ForEach(c) { TagCard(card: $0, shelf: f, size: w >= 852 ? 168 : 148) } } }
+    private func mixed(_ l: [Mix]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Head("Mixed for you")
+            Shelf(g: g) { ForEach(l) { MixCard(mix: $0, size: w >= 852 ? 200 : 168) } }
+        }
+    }
     /* when you heard it, then where it is: the land can be cut short, the time can't */
     private func heardAt(_ s: Station) -> String {
         if radio.playing, radio.tuned == s { return "now · " + s.land }
@@ -221,6 +230,91 @@ struct Deeper: Shape {
             ForEach(l) { s in StationRow(s: s, cover: true, go: { radio.browse.tapStation(s, .popular) }) }
         }
     }
+}
+/* two tags you like in one picture, their names on a strip across its foot and three of their stations under it */
+@MainActor struct MixCard: View {
+    @Environment(Radio.self) private var radio
+    let mix: Mix, size: CGFloat
+    var body: some View {
+        let b = radio.browse, of = CoverOf.pick(mix.pick), now = b.isNow(of)
+        VStack(alignment: .leading, spacing: 8) {
+            CoverView(of: of, size: size, now: now, high: true).overlay(alignment: .bottom) { name(now) }
+            Text(mix.names.joined(separator: ", ")).font(.inter(13)).foregroundStyle(Tok.mute).lineLimit(2).multilineTextAlignment(.leading)
+        }
+        .frame(width: size, alignment: .topLeading)
+        .tapHold(shrink: true, { b.tapCard(of) }, hold: { b.holdCard(of) })
+        .accessibilityAddTraits(now ? .isSelected : [])
+    }
+    private func name(_ now: Bool) -> some View {
+        Text(mix.pick.label).font(.inter(14, .semibold)).foregroundStyle(now ? Tok.or : Tok.ink).lineLimit(1)
+            .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+            .background(Tok.bg, in: RoundedRectangle(cornerRadius: 8)).padding(8)
+    }
+}
+/* the day's theme: a tall picture standing a little over its card, beside a title, a line and a few covers */
+@MainActor struct ThemeCard: View {
+    let at: Theme, cards: [Browse.Card], w: CGFloat
+    var body: some View {
+        let art: CGFloat = (w * 0.29).rounded()
+        words
+            .padding(EdgeInsets(top: 22, leading: 18, bottom: 16, trailing: 16))
+            .frame(width: max(0, w - art), alignment: .leading).padding(.leading, art)
+            .background(Tok.sunk, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(alignment: .leading) {
+                TallArt(tag: Tag(f: Facet.kind(at.art), v: at.art)).frame(width: art)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 12, topTrailingRadius: 12))
+                    .padding(.top, -14)
+            }
+            .padding(.top, 44)
+            .accessibilityElement(children: .contain).accessibilityLabel(at.title)
+    }
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(at.title).font(.inter(26, .semibold)).tracking(-0.39).foregroundStyle(Tok.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(at.line).font(.inter(15)).lineSpacing(3).foregroundStyle(Tok.mute).fixedSize(horizontal: false, vertical: true).padding(.top, 6).padding(.bottom, 8)
+            Shelf(g: 16) { ForEach(cards) { TagCard(card: $0, shelf: nil, size: 124, ground: Tok.sunk2) } } // the covers run on to the card's edge
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+/* the stations gaining plays in one genre, three rows to a swipe. a chip changes the rows and nothing else, so the chosen one is ink: orange is for what's tuned */
+@MainActor struct RiseGenres: View {
+    @Environment(Radio.self) private var radio
+    let all: [Rising], g: CGFloat, wide: CGFloat
+    var body: some View {
+        let at = radio.browse.riseG, l: [Station] = Array((all.first { $0.g == at }?.list ?? []).prefix(12)), size: CGFloat = min(322, wide * 0.82)
+        VStack(alignment: .leading, spacing: 0) {
+            Head("Trending by genre")
+            chips(at)
+            Swap(id: at) { // another genre starts from its first station
+                Shelf(g: g, inset: 12, gap: 8) { ForEach(0..<(l.count / 3), id: \.self) { i in column(Array(l.dropFirst(i * 3).prefix(3))).frame(width: size) } }
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Trending by genre")
+    }
+    private func chips(_ at: String) -> some View {
+        ScrollViewReader { to in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { ForEach(all) { z in chip(z.g, z.g == at) } }.padding(.horizontal, g).padding(.vertical, 4)
+            }
+            .scrollIndicators(.hidden).frame(height: 44).padding(.horizontal, -g).padding(.bottom, 4)
+            .onChange(of: at) { _, x in withAnimation(radio.still ? nil : .welle) { to.scrollTo(x) } }
+        }
+    }
+    private func chip(_ t: String, _ on: Bool) -> some View {
+        Button { radio.browse.showRise(t) } label: {
+            Text(Txt.title(t)).font(.inter(14, .medium)).foregroundStyle(on ? Tok.bg : Tok.ink).padding(.horizontal, 14).frame(height: 36)
+                .background(on ? Tok.ink : Tok.bg, in: Capsule()).overlay { Capsule().strokeBorder(on ? Tok.ink : Tok.rim, lineWidth: 1) }
+                .padding(.vertical, 4).contentShape(Rectangle()).padding(.vertical, -4)
+        }
+        .buttonStyle(Fade()).accessibilityAddTraits(on ? .isSelected : []).id(t)
+    }
+    private func column(_ l: [Station]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(l) { s in StationRow(s: s, sub: gained(s), cover: true, go: { radio.browse.tapStation(s, .rising) }) }
+        }
+    }
+    private func gained(_ s: Station) -> String { "+" + s.clicktrend.formatted() + (s.clicktrend == 1 ? " play · " : " plays · ") + s.land }
 }
 /* a place by the time it is there: its clock, its day in 24 bars and its most played stations. it wears the trending band's surface */
 @MainActor struct DawnBand: View {
@@ -348,9 +442,10 @@ struct HeardID: Hashable { let song: Song, l: [String] }
 @MainActor struct TagCard: View {
     @Environment(Radio.self) private var radio
     let card: Browse.Card, shelf: Facet?, size: CGFloat?
+    var ground = Tok.sunk
     var body: some View {
         let b = radio.browse, of = CoverOf.pick(card.pick)
-        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.label, sub: count(card.count), now: b.isNow(of), size: size)
+        CardFace(of: .pick(card.pic ?? card.pick), name: card.name ?? card.pick.label, sub: count(card.count), now: b.isNow(of), size: size, ground: ground)
             .tapHold(shrink: true, { b.tapCard(of, shelf: shelf) }, hold: { b.holdCard(of) })
     }
 }
