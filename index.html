@@ -2135,19 +2135,19 @@ const GSHAPE={pads:'pills',echo:'pills',bend:'pills',beat:'decks',step:'decks',s
   KSHAPE={spot:'station',mood:'waves',era:'arches',topic:'sheet',lang:'bubble',country:'clover',region:'clover',saved:'clover'},shapeOf=(f,v)=>SHAPE[f==='genre'?GSHAPE[famOf(v)]:v==='oldies'?'petals':KSHAPE[f]];
 /* the shape and its echoes in a box of the canvas, then what it holds, in(left, top, side). the echoes go one of eight ways, the tag's own; a station has none, and sits in the middle */
 function drawShape(x,P,key,ox,oy,w,h,small,ground,face,inside){const m=Math.min(w,h),one=P===SHAPE.station,a=(hseed(key+'a')*8|0)*Math.PI/4,dx=one?0:Math.cos(a),dy=one?0:Math.sin(a),r=m*(one?.42:.36),k=Math.max(Math.abs(dx),Math.abs(dy))||1,step=m*(small?.085:.052)/k**.5,
-  cx=ox+w/2-dx*m*.09/k,cy=oy+h/2-dy*m*.09/k,lw=Math.max(1,small?m*.02:Math.min(m*.0085,1.5*dpr)),n=one?0:Math.ceil(m*.95/step);
+  cx=ox+w/2-dx*m*.09/k,cy=oy+h/2-dy*m*.09/k,lw=Math.max(1,small?m*.014:Math.min(m*.0065,dpr)),n=one?0:Math.ceil(m*.95/step);
   const at=i=>{x.save();x.translate(cx+dx*step*i,cy+dy*step*i);x.scale(r,r)};x.save();x.beginPath();x.rect(ox,oy,w,h);x.clip();
-  for(let i=n;i>=0;i--){at(i);x.lineWidth=lw*2/r;x.lineJoin='round';x.strokeStyle=ground?C.bg:C.ink;x.stroke(P);if(!i)x.fillStyle=face;else if(ground)x.fillStyle=ground;else x.globalCompositeOperation='destination-out';x.fill(P);x.restore()} // filling over the stroke leaves only the outline of the whole
+  for(let i=n;i>=0;i--){at(i);x.lineWidth=lw*2/r;x.lineJoin='round';x.strokeStyle=ground?C.mute:C.land;if(!one)x.stroke(P);if(!i)x.fillStyle=face;else if(ground)x.fillStyle=ground;else x.globalCompositeOperation='destination-out';x.fill(P);x.restore()} // filling over the stroke leaves only the outline of the whole
   at(0);x.clip(P);x.setTransform(1,0,0,1,0,0);inside(cx-r,cy-r,r*2);x.restore();x.restore()}
 const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
 function drawCover(x,f,v,ox,oy,w,small,under,h=w){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?13:land?23:21):small?9:15,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
   if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,h)} // otherwise the surface under it shows, a shade darker on a tile
-  const light=flip||spot,g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small),ground=under&&patOf('genre',under,n,small),base=fine?.15:.1;
-  drawShape(x,shapeOf(f,v),spot?v.id:f+v,ox,oy,w,h,small,flip?C.ink:'',light?C.bg:C.ink,(l,t,s)=>{const q=s/n;
+  const g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small),ground=under&&patOf('genre',under,n,small),base=fine?.15:.1;
+  drawShape(x,shapeOf(f,v),spot?v.id:f+v,ox,oy,w,h,small,flip?C.ink:'',flip?C.ink:C.bg,(l,t,s)=>{const q=s/n;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
       if(ground&&(quiet||r<.3)){quiet=true;r=.15+.6*ground(i,j)}
-      x.fillStyle=quiet?(light?C.land:C.mute):light?C.dot:C.bg;x.beginPath();x.arc(l+(i+.5)*q,t+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}
-    if(spot){x.fillStyle=C.or;x.beginPath();x.arc(l+s/2,t+s/2,s*(small?.15:.075),0,7);x.fill()}})}
+      x.fillStyle=quiet?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(l+(i+.5)*q,t+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}
+    if(spot){x.fillStyle=C.or;x.beginPath();x.arc(l+s/2,t+s/2,s*(small?.11:.055),0,7);x.fill()}})}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.round(c.parentNode.clientHeight*dpr);if(!w||!C.ink)return;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
   if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawCover(x,...vs[0],0,0,w,false,'',ht);return}c.width=c.height=w;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
