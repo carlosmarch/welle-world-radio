@@ -7,6 +7,10 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.17.0", date: "2027-01-02", title: "Mixes, themes and genres on the rise", picture: "Mixed for you: Jazz · Chill and Soul · France, each on one cover, with its stations under it",
+                new: ["Mixed for you pairs the genres you like with a mood, a decade or a place. Tap one to tune it, hold it to save or share it",
+                      "A theme a day in Browse, such as After dark or Play it back: a title and a few covers to start from",
+                      "Trending by genre shows the stations gaining plays in jazz, soul or whatever you pick"]),
         Release(version: "2.16.0", date: "2027-01-01", title: "Last heard, and morning somewhere", picture: "*Another is tapped under Morning in …, and the next place east comes up with its time and its stations",
                 new: ["Last heard in Browse brings back the stations you listened to without saving them",
                       "Morning in … finds a place where the day is starting, with its local time and stations. Another goes on east"],
