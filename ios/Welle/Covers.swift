@@ -1,7 +1,9 @@
 import Foundation
 
-/* covers. each kind of tag has its own way of filling the grille: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
+/* covers. a cover's shape says what it is before its name does: a station is always a circle, a tag never is. each kind of tag has a shape of its own, and a genre the one of its family.
+   the shape holds the grille, and each kind has its own way of filling it: a genre is the pattern of its family (all rock leans, all house is four to the floor), a mood a wave (calm is slow, a party is fast),
    a decade its numerals, a language a letter of its own, a topic a pattern of its own, a country its own map with its stations lit, my stations a map of yours.
+   a tag's outline goes out behind it like a wave, off the edge of the cover; a station's circle stands alone.
    the same numbers as the web app's drawCover(), so a tag has the same cover in both. a pattern gets the dot's place (u, v from -1 to 1; i, j of n), a pace k and the tag's own number p */
 enum CoverOf: Hashable {
     case mine            // my stations: a map with them lit
@@ -10,9 +12,101 @@ enum CoverOf: Hashable {
 }
 
 struct CoverArt: Sendable {
-    struct Dot: Sendable { let x, y, r: Double } // in parts of the cover's width
-    struct Square: Sendable { let x, y, w: Double; let flip: Bool; var spot = false; let on: [Dot], quiet: [Dot] } // flip: light dots on ink. spot: a station's place, in orange as on the map
+    struct Dot: Sendable { let x, y, r: Double } // in parts of the cover's width, like everything here
+    struct Square: Sendable {
+        let x, y, w, h: Double, flip: Bool, spot: Bool // flip: light dots on ink. spot: a station's place, in orange as on the map
+        let shape: CoverShape, cx, cy, r, dx, dy: Double, echoes: Int, line: Double, cap: Bool // the shape's middle and reach, how far each echo steps, and its hairline: capped at a point on big covers
+        let on: [Dot], quiet: [Dot]
+    }
     let squares: [Square]
+}
+
+/* drawn from -1 to 1. every part turns the same way, so filled over their strokes they join into one */
+enum CoverShape: String, CaseIterable, Sendable {
+    case station, pills, decks, lean, spikes, crown, steps, petals, cloud, violin, domes, sway, gem, pair, waves, arches, bubble, sheet, clover
+    enum Step: Sendable { case move(Double, Double), line(Double, Double), curve(Double, Double, Double, Double, Double, Double), close }
+
+    var steps: [Step] {
+        var o = Pen()
+        switch self {
+        case .station: o.dot(0, 0, 1)
+        case .pills: for i in 0..<3 { let k = Double(i); o.box(-1 + k * 0.6, -1 + k * 0.18, 0.8, 1.64, 0.4) } // three side by side, each a step lower
+        case .decks: for i in 0..<3 { o.box(i == 1 ? -1 : -0.72, -1 + Double(i) * 0.66, 1.72, 0.68, 0.34) } // three on top of each other, the middle one pushed out
+        case .lean:
+            o.box(-0.98, -1, 0.94, 2, 0.3); o.box(0.04, -1, 0.94, 2, 0.3)
+            o.lean(0.86, -0.3)
+        case .spikes: o.poly((0..<22).map { i in let r = i % 2 == 0 ? 1.04 : 0.72, a = Pen.turn(i, 22); return (cos(a) * r, sin(a) * r) })
+        case .crown:
+            o.box(-1, -1, 0.9, 2, 0.45); o.box(0.1, -1, 0.9, 2, 0.45)
+            o.poly([(-0.55, -0.2), (-0.3, -0.62), (-0.15, -0.42), (0, -0.9), (0.15, -0.42), (0.3, -0.62), (0.55, -0.2), (0.55, 0.5), (0.3, 0.8), (0.15, 0.6), (0, 1), (-0.15, 0.6), (-0.3, 0.8), (-0.55, 0.5)])
+        case .steps: o.dot(-0.48, 0.48, 0.52); o.dot(0, 0, 0.56); o.dot(0.48, -0.48, 0.52)
+        case .petals:
+            o.dot(0, 0, 0.72)
+            for i in 0..<8 { let a = Pen.turn(i, 8); o.dot(cos(a) * 0.68, sin(a) * 0.68, 0.32) }
+        case .cloud: o.dot(-0.5, 0.12, 0.5); o.dot(0.5, 0.12, 0.5); o.dot(0, -0.28, 0.56); o.box(-0.62, 0, 1.24, 0.62, 0.3)
+        case .violin: o.dot(0, -0.5, 0.5); o.dot(0, 0.36, 0.64); o.box(-0.4, -0.4, 0.8, 0.7, 0.1)
+        case .domes: o.box(-1, -0.1, 1.04, 0.94, 0.52, 0.52, 0, 0); o.box(-0.04, -0.1, 1.04, 0.94, 0.52, 0.52, 0, 0); o.box(-0.6, -0.84, 1.2, 1.2, 0.6, 0.6, 0, 0)
+        case .sway: o.box(-1, -1, 1.5, 1.06, 0.53, 0.53, 0, 0.53); o.box(-0.5, -0.06, 1.5, 1.06, 0, 0.53, 0.53, 0.53)
+        case .gem: for (x, y) in [(0, -0.48), (0.48, 0), (0, 0.48), (-0.48, 0)] as [(Double, Double)] { o.poly([(x, y - 0.52), (x + 0.52, y), (x, y + 0.52), (x - 0.52, y)]) }
+        case .pair: o.dot(-0.38, -0.2, 0.62); o.dot(0.38, 0.2, 0.62)
+        case .waves: for i in 0..<4 { o.box(i % 2 == 0 ? -1 : -0.78, -0.96 + Double(i) * 0.48, 1.78, 0.5, 0.25) }
+        case .arches: o.box(-1, -0.84, 1.02, 1.68, 0.5, 0.5, 0.06, 0.06); o.box(-0.02, -0.84, 1.02, 1.68, 0.5, 0.5, 0.06, 0.06) // one for each numeral
+        case .bubble: o.box(-0.94, -0.94, 1.88, 1.88, 0.94, 0.94, 0.94, 0.06) // a word spoken
+        case .sheet: o.box(-0.92, -0.92, 1.84, 1.84, 0.06, 0.8, 0.06, 0.8)
+        case .clover:
+            for (x, y) in [(-0.44, -0.44), (0.44, -0.44), (0.44, 0.44), (-0.44, 0.44)] as [(Double, Double)] { o.dot(x, y, 0.56) }
+            o.box(-0.5, -0.5, 1, 1, 0.1)
+        }
+        return o.out
+    }
+
+    private static let byFamily: [String: CoverShape] = [
+        "pads": .pills, "echo": .pills, "bend": .pills, "beat": .decks, "step": .decks, "slant": .lean, "hatch": .lean, "zig": .spikes, "star": .spikes, "snow": .spikes,
+        "rings": .crown, "notes": .steps, "swirl": .petals, "ball": .petals, "disc": .petals, "burst": .petals, "glow": .cloud, "staff": .violin, "hills": .domes,
+        "sway": .sway, "weave": .gem, "braid": .pair, "print": .sheet, "lanes": .sheet, "turns": .sheet, "stairs": .sheet, "sends": .sheet]
+    static func of(_ f: Facet, _ v: String) -> CoverShape {
+        if f == .genre { return byFamily[Covers.family(v)] ?? .crown }
+        if v == "oldies" { return .petals }
+        switch f {
+        case .mood: return .waves
+        case .era: return .arches
+        case .topic: return .sheet
+        case .lang: return .bubble
+        default: return .clover
+        }
+    }
+
+    private struct Pen {
+        var out: [Step] = []
+        static func turn(_ i: Int, _ n: Int) -> Double { Double(i) / Double(n) * 2 * Double.pi - Double.pi / 2 }
+        mutating func poly(_ l: [(Double, Double)]) {
+            for (i, p) in l.enumerated() { out.append(i == 0 ? .move(p.0, p.1) : .line(p.0, p.1)) }
+            out.append(.close)
+        }
+        mutating func dot(_ x: Double, _ y: Double, _ r: Double) { box(x - r, y - r, 2 * r, 2 * r, r) }
+        mutating func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ a: Double) { box(x, y, w, h, a, a, a, a) }
+        /* a corner for each radius, clockwise from the top left */
+        mutating func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) {
+            let k = 0.44772, X = x + w, Y = y + h // how far a quarter turn's handles stop short of the corner
+            out.append(.move(x + a, y))
+            out.append(.line(X - b, y)); out.append(.curve(X - b * k, y, X, y + b * k, X, y + b))
+            out.append(.line(X, Y - c)); out.append(.curve(X, Y - c * k, X - c * k, Y, X - c, Y))
+            out.append(.line(x + d, Y)); out.append(.curve(x + d * k, Y, x, Y - d * k, x, Y - d))
+            out.append(.line(x, y + a)); out.append(.curve(x, y + a * k, x + a * k, y, x + a, y))
+            out.append(.close)
+        }
+        mutating func lean(_ k: Double, _ s: Double) {
+            func t(_ x: Double, _ y: Double) -> Double { x * k + y * s }
+            out = out.map { z in
+                switch z {
+                case .move(let x, let y): return .move(t(x, y), y)
+                case .line(let x, let y): return .line(t(x, y), y)
+                case .curve(let a, let b, let c, let d, let x, let y): return .curve(t(a, b), b, t(c, d), d, t(x, y), y)
+                case .close: return .close
+                }
+            }
+        }
+    }
 }
 
 /* what the maps on covers are drawn from */
@@ -180,40 +274,24 @@ enum Covers {
             return w.isLand(Int(x), Int(y.rounded(.down))) ? (mine ? -0.3 : -0.42) : 0
         }
     }
-    /* a station's cover: where it is, the land around it with one big dot in the middle, orange as on the map */
-    private static func spotGrid(_ s: Station, _ n: Int, _ w: CoverWorld, _ nx: Int? = nil, _ ny: Int? = nil) -> Grid {
-        let q = 56 / Double(n), m = (nx ?? n) >> 1, k = (ny ?? n) >> 1
+    /* a station's cover: where it is, the land around it with room in the middle for one big dot, orange as on the map */
+    private static func spotGrid(_ s: Station, _ n: Int, _ w: CoverWorld) -> Grid {
+        let q = 56 / Double(n), m = n >> 1
         return { i, j in
-            let d = abs(i - m) + abs(j - k)
-            if d < 2 { return d > 0 ? 0.6 : 1 }
-            if d == 2 { return 0 }
-            let x: Double = wrap(s.x * BW + Double(i - m) * q) * 2, y: Double = (s.y * BH + Double(j - k) * q) * 2
+            if abs(i - m) + abs(j - m) < 3 { return 0 }
+            let x: Double = wrap(s.x * BW + Double(i - m) * q) * 2, y: Double = (s.y * BH + Double(j - m) * q) * 2
             return w.isLand(Int(x), Int(y.rounded(.down))) ? -0.5 : 0
         }
     }
 
-    /* the same on a wide cover, h as a part of its width: dots of the same reach, more of them across */
-    static func wide(_ s: Station, _ h: Double, _ world: CoverWorld) -> CoverArt {
-        let nx = 27, q = 0.94 / Double(nx), ny = (Int(h * 0.94 / q) - 1) | 1, g = spotGrid(s, 23, world, nx, ny), ox = 0.03, oy = (h - Double(ny) * q) / 2
-        var on: [CoverArt.Dot] = [], quiet: [CoverArt.Dot] = []
-        for j in 0..<ny {
-            for i in 0..<nx {
-                let a = g(i, j)
-                if a == 0 { continue }
-                let d = CoverArt.Dot(x: ox + (Double(i) + 0.5) * q, y: oy + (Double(j) + 0.5) * q, r: q * 0.47 * abs(a))
-                if a < 0 { quiet.append(d) } else { on.append(d) }
-            }
-        }
-        return CoverArt(squares: [CoverArt.Square(x: 0, y: 0, w: 1, flip: false, spot: true, on: on, quiet: quiet)])
-    }
-
     private enum One { case mine, spot(Station), tag(Tag) }
-    private static func square(_ o: One, _ ox: Double, _ oy: Double, _ w: Double, _ small: Bool, _ under: String?, _ world: CoverWorld) -> CoverArt.Square {
+    private static func square(_ o: One, _ ox: Double, _ oy: Double, _ w: Double, _ small: Bool, _ under: String?, _ world: CoverWorld, h: Double? = nil) -> CoverArt.Square {
         var f = "saved", v = "", land = false, num = false, letter = false
-        if case .tag(let t) = o { f = t.f.rawValue; v = t.v; land = t.f == .country || t.f == .region; num = t.f == .era && v != "oldies"; letter = t.f == .lang }
-        if case .spot = o { f = "spot"; land = true }
+        var shape = CoverShape.clover
+        if case .tag(let t) = o { shape = .of(t.f, t.v); f = t.f.rawValue; v = t.v; land = t.f == .country || t.f == .region; num = t.f == .era && v != "oldies"; letter = t.f == .lang }
+        if case .spot = o { f = "spot"; land = true; shape = .station }
         if case .mine = o { land = true }
-        let n = land || num || letter ? (small ? 15 : land ? 23 : 21) : small ? 11 : 17
+        let n = land || num || letter ? (small ? 13 : land ? 23 : 21) : small ? 9 : 15
         let flip = f == "saved" || (!land && hseed(v + (under ?? "") + "~") > 0.72)
         let g: Grid
         switch o {
@@ -224,19 +302,26 @@ enum Covers {
         case .tag where num: g = Glyphs.grid(numerals(v), n)
         default: g = pattern(f, v, n, small)
         }
-        let ground = under.map { pattern("genre", $0, n, small) }, pad = w * 0.07, q = (w - pad * 2) / Double(n), base = land || num || letter ? 0.15 : 0.1
+        let ground = under.map { pattern("genre", $0, n, small) }, base = land || num || letter ? 0.15 : 0.1
+        /* the echoes go one of eight ways, the tag's own; a station has none, and sits in the middle */
+        let h = h ?? w, m = min(w, h), one = shape == .station, a = Double(Int(hseed(f + v + "a") * 8)) * Double.pi / 4
+        let dx = one ? 0 : cos(a), dy = one ? 0 : sin(a), reach = m * (one ? 0.42 : 0.36), k = one ? 1 : max(abs(dx), abs(dy))
+        let step = m * (small ? 0.085 : 0.052) / k.squareRoot(), echoes = one ? 0 : Int((m * 0.95 / step).rounded(.up))
+        let cx = ox + w / 2 - dx * m * 0.09 / k, cy = oy + h / 2 - dy * m * 0.09 / k, q = 2 * reach / Double(n)
         var on: [CoverArt.Dot] = [], quiets: [CoverArt.Dot] = []
         for j in 0..<n {
             for i in 0..<n {
                 let a = g(i, j)
                 var r = abs(a), quiet = a < 0
                 if land { if r == 0 { continue } } else { r = base + (1 - base) * min(1, r); quiet = r <= 0.16 } // even the quiet dots show: it's a grille
-                if let ground, quiet || r < 0.3 { quiet = true; r = 0.15 + (flip ? 0.55 : 0.8) * ground(i, j) }
-                let d = CoverArt.Dot(x: ox + pad + (Double(i) + 0.5) * q, y: oy + pad + (Double(j) + 0.5) * q, r: q * 0.47 * r)
+                if let ground, quiet || r < 0.3 { quiet = true; r = 0.15 + 0.6 * ground(i, j) }
+                let d = CoverArt.Dot(x: cx - reach + (Double(i) + 0.5) * q, y: cy - reach + (Double(j) + 0.5) * q, r: q * 0.47 * r)
                 if quiet { quiets.append(d) } else { on.append(d) }
             }
         }
-        return CoverArt.Square(x: ox, y: oy, w: w, flip: flip, spot: f == "spot", on: on, quiet: quiets)
+        if one { on = [CoverArt.Dot(x: cx, y: cy, r: reach * (small ? 0.22 : 0.11))] }
+        return CoverArt.Square(x: ox, y: oy, w: w, h: h, flip: flip, spot: one, shape: shape, cx: cx, cy: cy, r: reach, dx: dx * step, dy: dy * step, echoes: echoes,
+                               line: m * (small ? 0.014 : 0.0065), cap: !small, on: on, quiet: quiets)
     }
     static func numerals(_ v: String) -> String {
         var t = v
@@ -244,14 +329,15 @@ enum Covers {
         return t.hasSuffix("s") ? String(t.dropLast()) : t
     }
 
-    static func draw(_ o: CoverOf, small: Bool, _ w: CoverWorld) -> CoverArt {
+    /* h: how tall a wide cover is, as a part of its width */
+    static func draw(_ o: CoverOf, small: Bool, _ w: CoverWorld, h: Double = 1) -> CoverArt {
         let vs: [One]
         switch o {
         case .mine: vs = [.mine]
         case .spot(let s): vs = [.spot(s)]
         case .pick(let p): vs = p.tags.map { .tag($0) }
         }
-        guard vs.count > 1, case .pick(let p) = o else { return CoverArt(squares: vs.prefix(1).map { square($0, 0, 0, 1, small, nil, w) }) }
+        guard vs.count > 1, case .pick(let p) = o else { return CoverArt(squares: vs.prefix(1).map { square($0, 0, 0, 1, small, nil, w, h: h) }) }
         let t = p.tags
         if t.count == 2, let gi = t.firstIndex(where: { $0.f == .genre }), t[1 - gi].f != .genre, t[1 - gi].f != .topic { // a genre and one other tag make one picture: germany, its land in rock's stripes
             return CoverArt(squares: [square(vs[1 - gi], 0, 0, 1, small, t[gi].v, w)])

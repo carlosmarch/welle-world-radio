@@ -134,11 +134,55 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
 }
 
 /* ---------- covers ---------- */
+/* the shape and its echoes, then the dots it holds. the face is the page's colour on the sunk surface, its outlines hairlines, so the dots do the drawing */
+enum CoverInk {
+    private static let paths: [CoverShape: Path] = Dictionary(uniqueKeysWithValues: CoverShape.allCases.map { ($0, path($0)) })
+    private static func path(_ s: CoverShape) -> Path {
+        var p = Path()
+        for z in s.steps {
+            switch z {
+            case .move(let x, let y): p.move(to: CGPoint(x: x, y: y))
+            case .line(let x, let y): p.addLine(to: CGPoint(x: x, y: y))
+            case .curve(let a, let b, let c, let d, let x, let y): p.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: a, y: b), control2: CGPoint(x: c, y: d))
+            case .close: p.closeSubpath()
+            }
+        }
+        return p
+    }
+    static func draw(_ a: CoverArt, _ c: GraphicsContext, _ w: Double, ground: Color, pixel: Double) {
+        for q in a.squares {
+            guard let shape = paths[q.shape] else { continue }
+            let box = Path(CGRect(x: q.x * w, y: q.y * w, width: q.w * w, height: q.h * w)), r = q.r * w
+            let line = max(pixel, q.cap ? min(1, q.line * w) : q.line * w)
+            var x = c
+            x.clip(to: box)
+            if q.flip { x.fill(box, with: .color(Tok.ink)) }
+            func at(_ i: Int) -> GraphicsContext {
+                var z = x
+                z.translateBy(x: (q.cx + q.dx * Double(i)) * w, y: (q.cy + q.dy * Double(i)) * w)
+                z.scaleBy(x: r, y: r)
+                return z
+            }
+            for i in stride(from: q.echoes, through: 0, by: -1) { // filling over the stroke leaves only the outline of the whole
+                let z = at(i)
+                if !q.spot { z.stroke(shape, with: .color(q.flip ? Tok.mute : Tok.land), style: StrokeStyle(lineWidth: 2 * line / r, lineJoin: .round)) }
+                z.fill(shape, with: .color(q.flip ? Tok.ink : i == 0 ? Tok.bg : ground))
+            }
+            x.clip(to: shape.applying(CGAffineTransform(a: r, b: 0, c: 0, d: r, tx: q.cx * w, ty: q.cy * w)))
+            for (dots, col) in [(q.quiet, q.flip ? Tok.mute : Tok.land), (q.on, q.flip ? Tok.bg : q.spot ? Tok.or : Tok.dot)] {
+                var p = Path()
+                for d in dots { let r = max(0.25, d.r * w); p.addEllipse(in: CGRect(x: d.x * w - r, y: d.y * w - r, width: 2 * r, height: 2 * r)) }
+                x.fill(p, with: .color(col))
+            }
+        }
+    }
+}
 @MainActor struct CoverView: View {
     let of: CoverOf
     var size: CGFloat? = nil, radius: CGFloat = 12, ground = Tok.sunk, now = false, wide = false, high = false // wide: a station's place on a 16:9 cover. high: the disc sits at the top, clear of a name across the foot
     @Environment(Radio.self) private var radio
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.displayScale) private var px
     @State private var art: CoverArt?
     private struct Key: Hashable { let of: CoverOf, small: Bool, wide: Bool, v: Int, mine: [String] }
     @MainActor private static var kept: [Key: CoverArt] = [:]
@@ -147,15 +191,7 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
         let small = (size ?? 148) < 80, key = Key(of: of, small: small, wide: wide, v: radio.worldV, mine: of == .mine ? radio.saved.map(\.id) : []) // the cover of my stations is a map of them
         Canvas { c, s in
             guard let a = art ?? Self.kept[key] else { return }
-            let w = Double(s.width)
-            for q in a.squares {
-                if q.flip { c.fill(Path(CGRect(x: q.x * w, y: q.y * w, width: q.w * w, height: q.w * w)), with: .color(Tok.ink)) }
-                for (dots, col) in [(q.quiet, q.flip ? Tok.mute : Tok.land), (q.on, q.flip ? Tok.bg : q.spot ? Tok.or : Tok.dot)] {
-                    var p = Path()
-                    for d in dots { let r = max(0.25, d.r * w); p.addEllipse(in: CGRect(x: d.x * w - r, y: d.y * w - r, width: 2 * r, height: 2 * r)) }
-                    c.fill(p, with: .color(col))
-                }
-            }
+            CoverInk.draw(a, c, Double(s.width), ground: ground, pixel: 1 / max(1, Double(px)))
         }
         .aspectRatio(wide ? 16 / 9 : 1, contentMode: .fit).frame(width: size, height: size.map { wide ? $0 * 9 / 16 : $0 })
         .background(ground)
@@ -169,7 +205,7 @@ struct Go: ButtonStyle { var radius: CGFloat = 20; func makeBody(configuration c
             var w = radio.world
             if of == .mine { w.mine = radio.listing(.saved, "") }
             let o = of, world = w, wide = wide
-            let a = await Task.detached(priority: .userInitiated) { () -> CoverArt in if wide, case .spot(let s) = o { return Covers.wide(s, 0.5625, world) }; return Covers.draw(o, small: small, world) }.value
+            let a = await Task.detached(priority: .userInitiated) { Covers.draw(o, small: small, world, h: wide ? 0.5625 : 1) }.value
             guard !Task.isCancelled else { return }
             if Self.kept.count > 400 { Self.kept.removeAll() }
             Self.kept[key] = a; art = a

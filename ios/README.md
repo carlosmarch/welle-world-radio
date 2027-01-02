@@ -1,6 +1,6 @@
 # Welle for iOS
 
-A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.17.0**, but for what's listed under [Different from the web app](#different-from-the-web-app). It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It builds with Xcode 15.2 and runs on a phone, but changes are still made without either, so expect a small fix now and then.
+A native SwiftUI version of Welle: the same map, the same tuning scale, the same one orange needle. It follows the web app as of **2.17.1**, but for what's listed under [Different from the web app](#different-from-the-web-app). It was written without a Mac: what decides things (tags, covers, suggestions, stations) is compiled and compared with the web app's, and the screens are checked against hand-written stand-ins for Apple's frameworks, which catch typos and wrong types but not everything Xcode does. It builds with Xcode 15.2 and runs on a phone, but changes are still made without either, so expect a small fix now and then.
 
 ## Open and run
 
@@ -43,7 +43,6 @@ With a free account, an app installed on your phone stops opening after 7 days. 
 - **The player beside the map** (web 2.2.0) is for wide browser windows; the app keeps the bottom panel. Browse filling the width there (web 2.2.3) is too: the app’s search box stops at 640 points, which only shows on an iPad.
 - **Show all** in Browse stays at the right edge, as on the web on phones; right after the title is for wide windows only (web 2.2.5). The play button that covers show under a mouse there (web 2.2.4) isn't in the app.
 - **What follows the moment** in Browse (web 2.14.0) works as on the web, except that a block that wasn’t there yet comes in the next time the page is drawn, not while it’s out of view.
-- **Not yet: the shapes of covers.** On the web a tag's cover is a shape with its outline repeated behind it, and a station's a plain circle; the app still fills the square with the grille.
 - **Not yet: the New tag on Browse** in the view switch (web 2.15.2).
 - **The player's width** (web 2.15.0) is for the column in wide browser windows, which the app doesn't have.
 - **Two by two** in Browse (web 2.8.2) is for wide windows; the app shows one song, one theme, one genre and one rare station at a time, on an iPad too.
