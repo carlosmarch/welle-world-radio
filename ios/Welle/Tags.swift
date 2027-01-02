@@ -97,6 +97,75 @@ enum Tags {
     }
 }
 
+/* two tags you like as one filter, and three of the stations it holds */
+struct Mix: Identifiable, Hashable { let pick: Pick, names: [String]; var id: String { pick.key } }
+/* the stations gaining plays in one genre, most first */
+struct Rising: Identifiable, Hashable { let g: String, list: [Station]; var id: String { g } }
+/* a title, a line, the tag its picture is drawn from and its covers. one a day, in turn, the same as EDITS in the web app */
+struct Theme: Hashable {
+    let title, line, art: String, tags: [String]
+    static let all: [Theme] = [
+        Theme(title: "Play it back", line: "Every decade still has stations of its own.", art: "oldies", tags: ["1980s", "1970s", "1960s", "1990s", "1950s", "2000s"]),
+        Theme(title: "After dark", line: "Slow stations for a late hour.", art: "chill", tags: ["downtempo", "chill", "lounge", "smooth jazz", "ambient", "chillout"]),
+        Theme(title: "On the floor", line: "Somewhere it’s always Saturday night.", art: "techno", tags: ["house", "techno", "disco", "deep house", "trance", "drum and bass"]),
+        Theme(title: "Warm currents", line: "Rhythms from the Caribbean to Lagos.", art: "reggae", tags: ["reggae", "salsa", "cumbia", "afrobeats", "dancehall", "bachata"]),
+        Theme(title: "All talk", line: "Voices from everywhere, no songs.", art: "talk", tags: ["news", "talk", "comedy", "culture", "sports", "politics"]),
+        Theme(title: "By hand", line: "Wood, wire and not much else.", art: "folk", tags: ["folk", "blues", "country", "bluegrass", "acoustic", "americana"]),
+        Theme(title: "Louder", line: "For when the neighbours are out.", art: "metal", tags: ["metal", "hard rock", "punk", "alternative rock", "hardcore", "heavy metal"]),
+    ]
+}
+
+extension Tags {
+    /* each of your genres with a mood, a decade or a place, in the partners' order, as long as five stations have both. the same partner twice at most */
+    static func mixes(_ stations: [Station], genres: [String], partners: [Tag]) -> [Mix] {
+        var has: [String: [Facet: Tally]] = [:]
+        for g in genres { has[g] = counts(stations, Pick(.genre, g)) }
+        var use: [Tag: Int] = [:], seen = Set<String>(), out: [Mix] = []
+        for _ in 0..<3 {
+            for g in genres where out.count < 8 {
+                var best: (t: Tag, n: Int)?
+                for t in partners {
+                    let n = use[t] ?? 0
+                    if n > 1 || seen.contains(g + t.key) || n >= (best?.n ?? 9) { continue } // the least used so far, and of two alike the first
+                    if (has[g]?[t.f]?[t.v] ?? 0) > 4 { best = (t: t, n: n) }
+                }
+                guard let p = best?.t else { continue }
+                seen.insert(g + p.key); use[p, default: 0] += 1
+                let o = Pick([.genre: [g], p.f: [p.v]])
+                out.append(Mix(pick: o, names: names(stations.filter { o.fits($0) })))
+            }
+        }
+        return out
+    }
+    /* the most played ones with a name that reads well */
+    private static func names(_ l: [Station]) -> [String] {
+        let few = l.filter { s in s.name.utf16.count <= 28 && (s.name.unicodeScalars.first.map { $0.properties.isAlphabetic || $0.properties.numericType != nil } ?? false) }
+        return (few.count > 2 ? few : l).prefix(3).map { $0.name.trimmingCharacters(in: .whitespaces) }
+    }
+
+    /* your genres first, then well-known ones, each with at least three stations on the rise. up: those stations, fastest first */
+    static let known = ["pop", "rock", "jazz", "electronic", "classical", "hip hop", "house", "soul", "ambient", "disco", "folk", "metal", "reggae", "blues", "country", "techno"]
+    static func rising(_ up: [Station], mine: [String], hidden: Set<Tag>) -> [Rising] {
+        var m: [String: [Station]] = [:], seen = Set<String>(), out: [Rising] = []
+        for s in up { for t in s.tags { m[t, default: []].append(s) } }
+        for g in Array(mine.prefix(4)) + known where out.count < 12 && seen.insert(g).inserted && !hidden.contains(Tag(f: .genre, v: g)) {
+            if let l = m[g], l.count > 2 { out.append(Rising(g: g, list: Array(l.prefix(100)))) }
+        }
+        return out.count > 1 ? out : []
+    }
+
+    /* the day's theme, or the next one with at least three covers to show */
+    static func theme(day: Int, _ by: [Facet: Tally]) -> (at: Theme, on: [(t: Tag, c: Int)])? {
+        for i in Theme.all.indices {
+            let z = Theme.all[(day + i) % Theme.all.count]
+            var on: [(t: Tag, c: Int)] = []
+            for v in z.tags { let t = Tag(f: Facet.kind(v), v: v); if let c = by[t.f]?[v], c > 1 { on.append((t: t, c: c)) } }
+            if on.count > 2 { return (at: z, on: on) }
+        }
+        return nil
+    }
+}
+
 /* what you like, learned here and kept here: minutes listened, stations and filters saved, tags you stay with, what you pick from a search. points halve every 30 days, so it follows you.
    it never leaves the device */
 struct Taste: Codable {

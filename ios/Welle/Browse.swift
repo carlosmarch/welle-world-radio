@@ -79,10 +79,10 @@ struct Dawn: Hashable {
         var facet: Facet? { Facet(rawValue: rawValue) }
     }
     enum Lists: String {
-        case popular, trending, near, me, you, mine, songs, played, dawn
+        case popular, trending, near, me, you, mine, songs, played, dawn, rising
         var name: String {
             switch self {
-            case .popular: "Popular"; case .trending: "Trending"; case .near: "Nearby"; case .me: "Near you"; case .you: "For you"; case .mine: "My stations"; case .songs: "Songs"; case .played: "Last heard"; case .dawn: "Morning"
+            case .popular: "Popular"; case .trending: "Trending"; case .near: "Nearby"; case .me: "Near you"; case .you: "For you"; case .mine: "My stations"; case .songs: "Songs"; case .played: "Last heard"; case .dawn: "Morning"; case .rising: "Trending by genre"
             }
         }
     }
@@ -90,7 +90,7 @@ struct Dawn: Hashable {
 
     struct Card: Identifiable { let pick: Pick; var count: Int; var name: String?; var pic: Pick?; var id: String { pick.key } }
     struct Section { let f: Facet; var total = 0; var cards: [Card] = [] }
-    struct Page { var tiles: [CoverOf] = [], played: [Station] = [], you: [Station] = [], dawn: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], rising = 0, heard: Song?, alike: [Station] = [], land = "", air: [Card] = [], order: [Facet] = [] }
+    struct Page { var tiles: [CoverOf] = [], played: [Station] = [], you: [Station] = [], dawn: [Station] = [], like = "", feat: Card?, lands = "", kin: [Card] = [], popular: [Station] = [], trending: [Station] = [], rising = 0, heard: Song?, alike: [Station] = [], land = "", air: [Card] = [], mixes: [Mix] = [], theme: Theme?, themed: [Card] = [], up: [Rising] = [], order: [Facet] = [] }
     struct Found { var tags: [(tag: Tag, count: Int)] = [], stations: [Station] = [], far: [Station] = [], state: Far = .none; enum Far { case none, asking, done, failed } }
 
     @ObservationIgnored weak var radio: Radio!
@@ -117,6 +117,7 @@ struct Dawn: Hashable {
     var opened = 0                 // the page comes in afresh once for each
     private var rarePool: [Rare]?  // asked for once a visit, when the card comes near
     var dawn: Dawn?                // the place Morning in … shows, kept for the visit
+    var riseG = ""                 // the genre chosen under Trending by genre, kept for the visit
     var rareAt = ""                // the one the card shows
     @ObservationIgnored private var rareBusy = false
     @ObservationIgnored var here: (x: Double, y: Double)?
@@ -177,12 +178,24 @@ struct Dawn: Hashable {
         for i in 0..<3 { for f in [Facet.genre, .country, .mood] { let v = vals(f); if i < v.count { add(Pick(f, v[i].v)) } } } // a first visit starts on the biggest ones
         p.played = lastHeard()
         p.you = forYou(by)
+        var with: [(t: Tag, n: Double, i: Int)] = []
+        for f in [Facet.mood, .era, .country] { for v in my[f]!.prefix(3) { let t = Tag(f: f, v: v); with.append((t: t, n: r.taste.liked(t.key), i: with.count)) } }
+        with.sort { a, b in a.n != b.n ? a.n > b.n : a.i < b.i }
+        var partners: [Tag] = with.map { $0.t } // the ones you like, then the biggest
+        for f in [Facet.mood, .era] { for z in vals(f).prefix(4) { partners.append(Tag(f: f, v: z.v)) } }
+        p.mixes = Tags.mixes(S, genres: Array(my[.genre]!.prefix(5)), partners: partners)
+        if let z = Tags.theme(day: Int(Date().timeIntervalSince1970 / 86400), by) {
+            p.theme = z.at
+            p.themed = z.on.map { Card(pick: Pick($0.t.f, $0.t.v), count: $0.c) }
+        }
         nearKin(&p, by)
         if dawn.map({ stations(in: $0).count < 2 }) ?? true { dawn = morning() }
         p.dawn = dawn.map { stations(in: $0) } ?? []
         p.popular = Array(pool(.popular).prefix(16))
-        let up = pool(.trending)
-        p.trending = Array(up.prefix(14)); p.rising = up.count
+        let up = trend
+        p.trending = Array(up.prefix(14)); p.rising = min(100, up.count)
+        p.up = Tags.rising(up, mine: my[.genre]!, hidden: r.htSet)
+        if !p.up.contains(where: { $0.g == riseG }) { riseG = p.up.first?.g ?? "" }
         lastSong(&p)
         p.land = r.tuned?.country ?? ""
         p.air = onAir(p.land)
@@ -328,6 +341,7 @@ struct Dawn: Hashable {
         func again(_ c: Card) -> Card { var c = c; let t = c.pick.tags; if t.count == 1 { c.count = n(t[0]) }; return c }
         for f in secs.keys { secs[f]!.cards = secs[f]!.cards.map(again) }
         page.kin = page.kin.map(again)
+        page.themed = page.themed.map(again)
         found.tags = found.tags.map { ($0.tag, n($0.tag)) }
     }
     /* the mix changed: the shelf under the finger stays as it is, the others are drawn again around it, and what you tapped doesn't move */
@@ -477,8 +491,15 @@ struct Dawn: Hashable {
         if l == .played { lastTap = (at: .played, t: Date()) }
         if radio.tuned == s { radio.togglePause(); return }
         radio.tones.click()
-        let p = pool(l), label = l == .dawn ? dawn?.title() ?? l.name : l.name
+        let p = pool(l), label = l == .dawn ? dawn?.title() ?? l.name : l == .rising ? "Trending " + Txt.title(riseG) : l.name
         radio.playFrom(s, .list, key: l.rawValue + ":" + p.map(\.id).joined(separator: ","), label: label)
+    }
+
+    /* a chip under Trending by genre changes its rows and nothing else */
+    func showRise(_ g: String) {
+        guard g != riseG else { return }
+        radio.tones.click(); radio.touchedAt = Date()
+        withAnimation(.easeOut(duration: radio.still ? 0.2 : 0.3)) { riseG = g }
     }
 
     /* because you heard: its song was removed, here or on another device */
@@ -538,6 +559,7 @@ struct Dawn: Hashable {
         case .songs: return []
         case .played: return page.played
         case .dawn: return page.dawn
+        case .rising: return page.up.first { $0.g == riseG }?.list ?? []
         }
     }
     private var trend: [Station] { radio.stations.enumerated().filter { $0.element.clicktrend > 0 }.sorted { $0.element.clicktrend != $1.element.clicktrend ? $0.element.clicktrend > $1.element.clicktrend : $0.offset < $1.offset }.map(\.element) }

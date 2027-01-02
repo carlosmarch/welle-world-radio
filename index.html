@@ -505,6 +505,15 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 .feat .fbar button{position:relative}
 /* popular as quick picks: four rows to a swipe, the next four showing at the edge */
 .shelf.picks{gap:8px;padding:0 calc(var(--hg) - 12px);scroll-padding:0 calc(var(--hg) - 12px)}.pcol4{flex:none;width:min(322px,82vw);scroll-snap-align:start}.pcol4 .row{min-height:60px}
+/* trending by genre: the same rows, three to a swipe, under chips that change the list and nothing else */
+.shelf.gch{gap:8px;margin-bottom:4px}.gch .pill{position:relative;scroll-snap-align:start}.gch .pill::after{content:"";position:absolute;inset:-5px 0}.gch .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* mixed for you: two tags you like in one picture, their names on a strip across its foot and the stations under it */
+.shelf .hcard.mix{display:grid;width:168px;align-content:start}.mix>.cvr{grid-area:1/1;border-radius:12px}.mix>b{grid-area:1/1;align-self:end;position:relative;margin:8px;padding:6px 10px;border-radius:8px;background:var(--bg);font-size:14px;line-height:18px;font-weight:600}.mix .cst{top:10px;bottom:auto}
+.hcard.mix>small{margin-top:8px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* a theme: a tall piece of the grille, standing a little over its card, beside a title, a line and a few covers */
+.edit{position:relative;display:grid;grid-template-columns:29% minmax(0,1fr);margin-top:44px;border-radius:20px;background:var(--sunk)}.edit>.cvr{aspect-ratio:auto;margin-top:-14px;border-radius:20px 12px 12px 20px;background:var(--key);color:light-dark(var(--bg),var(--ink))}.edit>.cvr canvas{object-fit:cover}
+.ebody{min-width:0;padding:22px 0 16px 18px}.ebody h2{margin:0;padding-right:16px;font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.015em;text-wrap:balance}.ebody p{margin:6px 0 12px;padding-right:16px;font-size:15px;line-height:21px;color:var(--mute);text-wrap:pretty}
+.ebody .shelf{margin:0 0 0 -4px;padding:4px 16px 4px 4px;scroll-padding:0 4px;border-radius:0 0 20px 0}.ebody .shelf .hcard{width:124px}.ebody .cvr{background:light-dark(#e9e7e1,#2c2c2c)}
 /* a pair: two of a kind side by side on wide screens, the first alone below that */
 .two{display:grid;gap:0 24px}.two>:nth-child(2){display:none}
 .rise{margin:28px calc(var(--hg)*-1) 0;padding:22px var(--hg) 24px;background:var(--sunk)}
@@ -534,7 +543,8 @@ body:not(.booting) .device.slim :is(.band,.scope,.lock){display:none}
 :is(.tile,.hcard):focus-visible .cst{opacity:1;transform:none}
 @media(min-width:900px){.thome{--hg:24px}.tiles{grid-template-columns:repeat(3,1fr)}.shelf .hcard{width:168px}.rise .shelf .hcard{width:256px}.rise.dawn .shelf .hcard{width:168px}.dday{margin-right:12px}.hgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.feat{max-width:560px}.hbody .hgo{display:grid}
   .two{grid-template-columns:repeat(2,minmax(0,1fr))}.two>:nth-child(2){display:block}.two>:only-child{grid-column:1/-1}.two :is(.feat,.rare),.two>:is(.msg,.rare){max-width:none}
-  .two .shelf{margin:0;padding:4px 0;scroll-padding:0}.two .shelf .hcard{width:calc((100% - 28px)/3)}}
+  .two .shelf{margin:0;padding:4px 0;scroll-padding:0}.two .shelf .hcard{width:calc((100% - 28px)/3)}
+  .shelf .hcard.mix{width:200px}.two>.edit:nth-child(2){display:grid}.two .ebody .shelf{margin-left:-4px;padding:4px 16px 4px 4px;scroll-padding:0 4px}.two .ebody .shelf .hcard{width:132px}}
 .hbody.in>*{animation:hIn .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}@keyframes hIn{from{opacity:0;transform:translateY(14px)}}
 .pre .hbody.in>*{animation:none} /* a visit that starts here: the parts rise one after another as the page comes in, not before */
 @media(prefers-reduced-motion:reduce){.hbody.in>*{animation:onbIn .2s ease}.fresh{animation:onbIn .2s ease}.tile,.hcard,.rgo,.rnext{transition:none}.rare.turn .cvr canvas,.rare.turn .hcard>:is(b,small){animation:onbIn .2s ease}.cst{transition:opacity .15s;transform:none}.live .now>.cvr .eq i{animation:none}.hcard:active,.tile:active,.rgo:active,.rnext:active{transform:none}}
@@ -2148,7 +2158,10 @@ function drawCover(x,f,v,ox,oy,w,small,under,h=w){const spot=f==='spot',land=f==
       if(ground&&(quiet||r<.3)){quiet=true;r=.15+.6*ground(i,j)}
       x.fillStyle=quiet?(flip?C.mute:C.land):flip?C.bg:C.dot;x.beginPath();x.arc(l+(i+.5)*q,t+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}
     if(spot){x.fillStyle=C.or;x.beginPath();x.arc(l+s/2,t+s/2,s*(small?.11:.055),0,7);x.fill()}})}
+/* a tall one, beside a theme: the right half of a big pattern, so a record looks out from the edge */
+function drawTall(x,f,v,w,h,on){const q=dpr*8.5,nx=Math.ceil(w/q),ny=Math.ceil(h/q)|1,g=patOf(f,v,ny),o=(ny-1)/2;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const r=.1+.9*Math.min(1,Math.abs(g(o+i,j)));x.fillStyle=r<=.16?C.mute:on;x.beginPath();x.arc((i+.5)*q,h/2+(j-o)*q,Math.max(.5,q*.45*r),0,7);x.fill()}}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.round(c.parentNode.clientHeight*dpr);if(!w||!C.ink)return;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
+  if(c._tall){c.width=w;c.height=ht;drawTall(x,...vs[0],w,ht,getComputedStyle(c).color);return} // light dots on the keys' dark in both themes: a panel this big in white would glare at night
   if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawCover(x,...vs[0],0,0,w,false,'',ht);return}c.width=c.height=w;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
   const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
@@ -2246,7 +2259,7 @@ function tagRow(f,v,n){const o={[f]:[v]},b=wire(el('button','row'),o,'search'),t
 /* what each tag would leave, on every cover and row. one that would leave nothing shows its own count, because a tap starts over with it */
 function addCounts(){if(mode!=='tags')return;const m={},a={},get=(z,f,o)=>z[f]||(z[f]=new Map(facetCounts(f,o)));
   for(const b of hbody.querySelectorAll('.hcard,.row'))if(b._fv){const [f,v]=b._fv,c=get(m,f,pick).get(v)||get(a,f,{}).get(v)||0,n=b.querySelector('.n');if(n)n.textContent=c.toLocaleString();else b.querySelector('small').textContent=nst(c)}
-    else if(b._mix)b.querySelector('small').textContent=(b._fk?'Saved filter · ':'')+nst(selCount(b._mix))}
+    else if(b._mix&&!b._names)b.querySelector('small').textContent=(b._fk?'Saved filter · ':'')+nst(selCount(b._mix))}
 /* a kind of tag, in the tuned mix: the picked one first, then what would leave something. a shelf on the All page, a grid on its own */
 function fillSec(e){const f=e.dataset.f,all=tagTab==='all',some=Object.keys(pick).length;for(const c of e.querySelectorAll('.cvr'))coverIO.unobserve(c);e.textContent='';if(f==='region'&&!pick.country)return;
   const name=HTABS.find(([k])=>k===f)[1],vs=homeVals(f,pick,some?0:1);for(const v of arr(pick[f]).slice().reverse()){const i=vs.findIndex(z=>z[0]===v);vs.unshift(i<0?[v,0]:vs.splice(i,1)[0])}
@@ -2286,9 +2299,37 @@ function riseBand(){const all=listPool('trending'),top=all.slice(0,14);if(top.le
   h.append(el('h2',null,'Trending'),go);p.append(el('b',null,'Played more than the day before'),all.length>top.length?`The first ${top.length} of ${all.length} stations on the rise.`:'Stations on the rise.');r.append(p,...shelfGo(s,t));s.dataset.shelf='trending';
   s.append(...top.map(z=>{const b=stCard(z,'trending');if(z.clicks>0){const l=el('small','plays'),was=Math.max(0,z.clicks-z.trend).toLocaleString(),now=z.clicks.toLocaleString(),o=el('s',null,was),n=el('strong',null,now+' plays');o.setAttribute('aria-hidden','true');l.append(o,n,el('span','sr',`, up from ${was}`));b.append(l)}return b}));e.append(h,r,s);hbody.append(e)}
 /* popular, four rows at a time, so more names fit a screen than covers would */
-function quickPicks(){const l=listPool('popular').slice(0,16),k='popular:'+listPool('popular').map(s=>s.id).join(','),cols=[];
-  for(let i=0;i+4<=l.length;i+=4){const c=el('div','pcol4');c.append(...l.slice(i,i+4).map(s=>crow(s,()=>{if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k,LISTS.popular)},()=>{track('list_station_hold',{...stP(s),tab:'popular'});openMenu(byId.get(s.id)||s)})));cols.push(c)}
+const pickCols=(l,n,k,label,tab)=>{const cols=[];for(let i=0;i+n<=l.length;i+=n){const c=el('div','pcol4');c.append(...l.slice(i,i+n).map(s=>crow(s,()=>{if(tuned&&tuned.id===s.id){togglePause();return}sfx.click();playFrom(s,'list',k,label)},()=>{track('list_station_hold',{...stP(s),tab});openMenu(byId.get(s.id)||s)})));cols.push(c)}return cols};
+const idKey=(k,l)=>k+':'+l.map(s=>s.id).join(',');
+function quickPicks(){const l=listPool('popular'),cols=pickCols(l.slice(0,16),4,idKey('popular',l),LISTS.popular,'popular');
   shelfOf('Popular stations',cols,'popular',()=>{stSeg='popular';setTagTab('stations')});if(cols.length>1)hbody.lastChild.classList.add('picks')}
+/* trending by genre: your genres first, then well-known ones, each with at least three stations on the rise. a chip changes the rows; only a row tunes */
+const RGEN=['pop','rock','jazz','electronic','classical','hip hop','house','soul','ambient','disco','folk','metal','reggae','blues','country','techno'];let riseG='';
+function riseGenres(){const m=new Map(),up=trendPool();for(const s of up)for(const t of s.tags||[]){if(!m.has(t))m.set(t,[]);m.get(t).push(s)}
+  const ok=[...new Set([...tops('genre').slice(0,4),...RGEN])].filter(g=>(m.get(g)||[]).length>=3&&!htSet.has('genre|'+g)).slice(0,12);if(ok.length<2)return;if(!ok.includes(riseG))riseG=ok[0];
+  const e=el('section'),h=el('div','hsec'),c=el('div','shelf gch'),s=el('div','shelf picks'),t='Trending by genre';e.setAttribute('aria-label',t);h.append(el('h2',null,t),...shelfGo(s,t));c.setAttribute('role','group');c.setAttribute('aria-label','Genre');c.dataset.shelf='risegenres';s.dataset.shelf='risegenre';
+  const fill=turn=>{const l=m.get(riseG).slice(0,100),n=title(riseG);for(const x of s.querySelectorAll('.cvr'))coverIO.unobserve(x);
+    s.replaceChildren(...pickCols(l.slice(0,12),3,idKey('rising',l),'Trending '+n,'trending_genre'));[...s.querySelectorAll('.row')].forEach((b,i)=>{b.querySelector('.t small').textContent=`+${l[i].trend.toLocaleString()} ${l[i].trend===1?'play':'plays'} · ${landName(l[i].country)}`;if(turn){b.style.setProperty('--f',Math.min(i*30,240)+'ms');b.classList.add('fresh')}});
+    for(const b of c.children)b.setAttribute('aria-pressed',b._g===riseG?'true':'false');if(turn)s.scrollLeft=0};
+  c.append(...ok.map(g=>{const b=el('button','pill',title(g));b._g=g;b.onclick=()=>{if(g===riseG)return;riseG=g;track('trend_genre',{genre:g});sfx.click();fill(true);homeNow(true);b.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM.matches?'auto':'smooth'})};return b}));fill();e.append(h,c,s);hbody.append(e)}
+/* mixed for you: each of your genres with a mood, a decade or a place, yours first and then the biggest, as long as five stations have both. it's a filter like any other, so it can be saved and shared. nothing to go by, no shelf */
+function mixedYou(){const gs=tops('genre').slice(0,5);if(!gs.length)return;const ps=[...['mood','era','country'].flatMap(f=>tops(f).slice(0,3).map(v=>[f,v])).sort((a,b)=>liked(b.join('|'))-liked(a.join('|'))),...['mood','era'].flatMap(f=>homeVals(f).slice(0,4).map(([v])=>[f,v]))],use={},seen=new Set(),out=[];
+  for(let n=0;n<3;n++)for(const g of gs){if(out.length>7)break;const p=ps.filter(p=>!seen.has(g+p)&&(use[p]||0)<2).sort((a,b)=>(use[a]||0)-(use[b]||0)).find(([f,v])=>selCount({genre:[g],[f]:[v]})>4);if(!p)continue; // the same mood or place twice at most
+    seen.add(g+p);use[p]=(use[p]||0)+1;out.push({genre:[g],[p[0]]:[p[1]]})}
+  shelfOf('Mixed for you',out.map(o=>{const b=card(o,0,'mixed'),l=stations.filter(s=>matchSel(s,o)),few=l.filter(s=>s.name.length<=28&&/^[\p{L}\d]/u.test(s.name));b.classList.add('mix');b._names=true;b.querySelector('small').textContent=(few.length>2?few:l).slice(0,3).map(s=>s.name.trim()).join(', ');return b}),'mixed')}
+/* a theme a day, two side by side on wide screens: [title, line, the tag its picture is drawn from, its covers] */
+const EDITS=[['Play it back','Every decade still has stations of its own.','oldies',['1980s','1970s','1960s','1990s','1950s','2000s']],
+  ['After dark','Slow stations for a late hour.','chill',['downtempo','chill','lounge','smooth jazz','ambient','chillout']],
+  ['On the floor','Somewhere it’s always Saturday night.','techno',['house','techno','disco','deep house','trance','drum and bass']],
+  ['Warm currents','Rhythms from the Caribbean to Lagos.','reggae',['reggae','salsa','cumbia','afrobeats','dancehall','bachata']],
+  ['All talk','Voices from everywhere, no songs.','talk',['news','talk','comedy','culture','sports','politics']],
+  ['By hand','Wood, wire and not much else.','folk',['folk','blues','country','bluegrass','acoustic','americana']],
+  ['Louder','For when the neighbours are out.','metal',['metal','hard rock','punk','alternative rock','hardcore','heavy metal']]];
+function editCards(){const day=Math.floor(Date.now()/864e5),n=new Map(),d=el('div','two');for(const s of stations)for(const t of s.tags||[])n.set(t,(n.get(t)||0)+1);
+  for(let i=0;i<EDITS.length&&d.children.length<2;i++){const [t,line,art,tags]=EDITS[(day+i)%EDITS.length],on=tags.filter(v=>n.get(v)>1&&!htSet.has(kindOf(v)+'|'+v));if(on.length<3)continue;
+    const e=el('section','edit'),a=el('span','cvr'),c=el('canvas'),b=el('div','ebody'),s=el('div','shelf');c._vs=[[kindOf(art),art]];c._tall=true;a.setAttribute('aria-hidden','true');a.append(c);coverIO.observe(a);e.setAttribute('aria-label',t);s.dataset.shelf='edit'+d.children.length;
+    s.append(...on.map(v=>card({[kindOf(v)]:[v]},n.get(v),'theme')));b.append(el('h2',null,t),el('p',null,line),s);e.append(a,b);d.append(e)}
+  if(d.firstChild)hbody.append(d)}
 /* morning in …: a place where it's morning as you look, and its most played stations. Another goes on east, to where the day is at least an hour and a half further.
    a land with several hours is held to one of them by its longitudes or a state: [land, clock, its city, [west, east] or state] */
 const DAWN=[['New Zealand','Pacific/Auckland','Auckland',[165,180]],['Australia','Australia/Sydney','Sydney',[145,154]],['Japan','Asia/Tokyo','Tokyo'],['Philippines','Asia/Manila','Manila'],['Thailand','Asia/Bangkok','Bangkok'],['India','Asia/Kolkata','Mumbai'],['United Arab Emirates','Asia/Dubai','Dubai'],['Turkey','Europe/Istanbul','Istanbul'],['Türkiye','Europe/Istanbul','Istanbul'],['Greece','Europe/Athens','Athens'],['South Africa','Africa/Johannesburg','Johannesburg'],['Italy','Europe/Rome','Rome'],['France','Europe/Paris','Paris',[-5,10]],['Germany','Europe/Berlin','Berlin'],['Spain','Europe/Madrid','Madrid',[-10,5]],['United Kingdom','Europe/London','London'],['Portugal','Europe/Lisbon','Lisbon',[-18,-6]],['Senegal','Africa/Dakar','Dakar'],['Brazil','America/Sao_Paulo','São Paulo',[-53,-34]],['Argentina','America/Argentina/Buenos_Aires','Buenos Aires'],['Chile','America/Santiago','Santiago',[-76,-66]],['United States','America/New_York','New York City','New York'],['Colombia','America/Bogota','Bogotá'],['Peru','America/Lima','Lima'],['Mexico','America/Mexico_City','Mexico City',[-104,-90]],['United States','America/Los_Angeles','Los Angeles','California'],['United States','Pacific/Honolulu','Honolulu','Hawaii']];
@@ -2439,8 +2480,8 @@ function renderHome(){if(homeWait)return;if(Math.abs(stations.length-homeN)>home
     for(let i=0;i<3;i++)for(const f of ['genre','country','mood'])if(by[f][i])add({[f]:[by[f][i][0]]}); // a first visit starts on the biggest ones
     const box=el('div','tiles');for(const o of tl){const b=wire(el('button','tile'),o,'tiles');b.append(cover(o),el('b',null,cardName(o)));box.append(b)}hbody.append(box);
     const live=(...l)=>{for(const k of l){const e=el('div','nsec');e.dataset.n=k;hbody.append(e);NOWB[k](e)}},fav=f=>(taste.o||[]).includes(f==='region'?'country':f)?0:1,kinds=['mood','genre','era','country','region','lang','topic'].sort((a,b)=>fav(a)-fav(b)); // the kinds you picked in onboarding come first
-    live('played','you','song');dawnCard();secs(kinds.slice(0,1));live('kin');nowDue=Infinity;nowAt=Date.now(); // one shelf of tags this high up, so they aren't all at the end
-    quickPicks();riseBand();rareCard();
+    live('played','you');mixedYou();live('song');dawnCard();secs(kinds.slice(0,1));editCards();live('kin');nowDue=Infinity;nowAt=Date.now(); // one shelf of tags this high up, so they aren't all at the end
+    quickPicks();riseBand();riseGenres();rareCard();
     {const e=el('div','lsec');hbody.append(e);fillLand(e)}
     secs(kinds.slice(1));addCounts()}
   [...hbody.children].forEach((e,i)=>e.style.setProperty('--d',Math.min(i*40,320)+'ms'));
@@ -2998,6 +3039,8 @@ function maybeTour(){if(store.get('toured',false)||viaShare)return;
 const NEWS=2,news=$('news'),ncard=$('ncard'),nbody=$('nbody');let newsFrom='',newsT=0,newsBack=null,newsRead=false;
 /* every release, newest first: [version, date, title, what its picture shows, new, better, fixed]. the pictures are media/new-<version>-<light|dark>.webp, made by demo/news/shots.js, and show Welle as it looks now; a * marks a clip (-clip.webp beside it, and an .mp4 for the iOS app). each one has a picture. semantic versions, one per merged change: something new raises the middle number, better or fixed alone the last, and replacing something people know the first. the ones up to 2.0.1 were put together from the pull requests, a day at a time; what a later one took away is left out */
 const RELEASES=[
+  ['2.17.1','2027-01-02','Covers with a shape','Genres in Browse: each cover is a shape of dots, its outline repeating behind it like a wave',[],['Every kind of tag has a cover with a shape of its own: slabs for rock, steps for jazz, arches for decades','Stations are always a plain circle, so you can tell them from tags at a glance']],
+  ['2.17.0','2027-01-02','Mixes, themes and genres on the rise','Mixed for you: Jazz · Chill and Soul · France, each on one cover, with its stations under it',['Mixed for you pairs the genres you like with a mood, a decade or a place. Tap one to tune it, hold it to save or share it','A theme a day in Browse, such as After dark or Play it back: a title and a few covers to start from','Trending by genre shows the stations gaining plays in jazz, soul or whatever you pick']],
   ['2.16.4','2027-01-01','A picture for every release','What’s new with a picture for each release',[],['Every release in What’s new has a picture, and the big ones a short clip']],
   ['2.16.0','2027-01-01','Last heard, and morning somewhere','*Another is tapped under Morning in …, and the next place east comes up with its time and its stations',['Last heard in Browse brings back the stations you listened to without saving them','Morning in … finds a place where the day is starting, with its local time and stations. Another goes on east'],['Popular stations show four to a swipe, so more of them fit','The first shelf of tags comes sooner']],
   ['2.15.2','2027-01-01','Browse is easier to spot','The orange New tag beside Browse, over the map',[],['An orange New tag marks Browse beside Map until you open it']],
