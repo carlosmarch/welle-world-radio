@@ -2106,7 +2106,7 @@ function placeGrid(c,n,f,g0){const st=f==='saved'?listStations('saved'):f==='reg
 function spotGrid(s,n,nx=n,ny=n){const q=56/n,m=nx>>1,k=ny>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-k);if(d<3)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-k)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
 /* a cover's shape says what it is before its name does: a station is always a circle, a tag never is. each kind of tag has a shape of its own, and a genre the one of its family.
-   the shape holds the grille, and its outline goes out behind it like a wave, off the edge of the cover.
+   the shape holds the grille, and a tag's outline goes out behind it like a wave, off the edge of the cover. a station's circle stands alone.
    shapes are drawn from -1 to 1, and all their parts turn the same way, so they join into one */
 const SHAPE=(()=>{const T=Math.PI*2,dot=(p,x,y,r)=>{p.moveTo(x+r,y);p.arc(x,y,r,0,T);p.closePath()},
   box=(p,x,y,w,h,a,b=a,c=a,d=a)=>{p.moveTo(x+a,y);p.arcTo(x+w,y,x+w,y+h,b);p.arcTo(x+w,y+h,x,y+h,c);p.arcTo(x,y+h,x,y,d);p.arcTo(x,y,x+w,y,a);p.closePath()},
@@ -2133,9 +2133,9 @@ const SHAPE=(()=>{const T=Math.PI*2,dot=(p,x,y,r)=>{p.moveTo(x+r,y);p.arc(x,y,r,
   return Object.fromEntries(Object.entries(S).map(([k,f])=>[k,make(f)]))})();
 const GSHAPE={pads:'pills',echo:'pills',bend:'pills',beat:'decks',step:'decks',slant:'lean',hatch:'lean',zig:'spikes',star:'spikes',snow:'spikes',rings:'crown',notes:'steps',swirl:'petals',ball:'petals',disc:'petals',burst:'petals',glow:'cloud',staff:'violin',hills:'domes',sway:'sway',weave:'gem',braid:'pair',print:'sheet',lanes:'sheet',turns:'sheet',stairs:'sheet',sends:'sheet'},
   KSHAPE={spot:'station',mood:'waves',era:'arches',topic:'sheet',lang:'bubble',country:'clover',region:'clover',saved:'clover'},shapeOf=(f,v)=>SHAPE[f==='genre'?GSHAPE[famOf(v)]:v==='oldies'?'petals':KSHAPE[f]];
-/* the shape and its echoes in a box of the canvas, then what it holds, in(left, top, side). the echoes go one of eight ways, the tag's own */
-function drawShape(x,P,key,ox,oy,w,h,small,ground,face,inside){const m=Math.min(w,h),wide=w>h*1.2,a=wide?[0,.35,-.35][hseed(key+'a')*3|0]:(hseed(key+'a')*8|0)*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a),r=m*(wide?.4:.36),k=Math.max(Math.abs(dx),Math.abs(dy)),step=m*(small?.085:.052)/k**.5,
-  cx=wide?ox+r+m*.1:ox+w/2-dx*m*.09/k,cy=oy+h/2-(wide?dy*.1:dy*.09/k)*m,lw=Math.max(1,small?m*.02:Math.min(m*.0085,1.5*dpr)),n=Math.ceil((wide?w:m*.95)/step);
+/* the shape and its echoes in a box of the canvas, then what it holds, in(left, top, side). the echoes go one of eight ways, the tag's own; a station has none, and sits in the middle */
+function drawShape(x,P,key,ox,oy,w,h,small,ground,face,inside){const m=Math.min(w,h),one=P===SHAPE.station,a=(hseed(key+'a')*8|0)*Math.PI/4,dx=one?0:Math.cos(a),dy=one?0:Math.sin(a),r=m*(one?.42:.36),k=Math.max(Math.abs(dx),Math.abs(dy))||1,step=m*(small?.085:.052)/k**.5,
+  cx=ox+w/2-dx*m*.09/k,cy=oy+h/2-dy*m*.09/k,lw=Math.max(1,small?m*.02:Math.min(m*.0085,1.5*dpr)),n=one?0:Math.ceil(m*.95/step);
   const at=i=>{x.save();x.translate(cx+dx*step*i,cy+dy*step*i);x.scale(r,r)};x.save();x.beginPath();x.rect(ox,oy,w,h);x.clip();
   for(let i=n;i>=0;i--){at(i);x.lineWidth=lw*2/r;x.lineJoin='round';x.strokeStyle=ground?C.bg:C.ink;x.stroke(P);if(!i)x.fillStyle=face;else if(ground)x.fillStyle=ground;else x.globalCompositeOperation='destination-out';x.fill(P);x.restore()} // filling over the stroke leaves only the outline of the whole
   at(0);x.clip(P);x.setTransform(1,0,0,1,0,0);inside(cx-r,cy-r,r*2);x.restore();x.restore()}
