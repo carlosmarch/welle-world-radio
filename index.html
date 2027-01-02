@@ -2103,21 +2103,53 @@ function placeGrid(c,n,f,g0){const st=f==='saved'?listStations('saved'):f==='reg
   for(const s of lit){const i=Math.floor((s.x+nearOff(s.x,cx)-x0)/q),j=Math.floor((s.y-y0)/q);if(i>=0&&j>=0&&i<n&&j<n)g[j*n+i]++}
   return(i,j)=>{const k=g[j*n+i];if(k)return f==='saved'?1:.62+Math.min(.38,Math.log2(k)*.09);const x=Math.floor(wrapX(x0+(i+.5)*q)*MW/BW),y=Math.floor((y0+(j+.5)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?f==='saved'?-.3:-.42:0}} // below zero: land, in the grille's own grey. yours are few, so they stand out more
 /* a station's cover: where it is, the land around it with one big dot in the middle, orange as on the map */
-function spotGrid(s,n,nx=n,ny=n){const q=56/n,m=nx>>1,k=ny>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-k);if(d<2)return d?.6:1;if(d===2)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-k)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
-/* the same on a wide cover (the trending band): dots of the same reach, more of them across */
-function drawWide(x,s,w,h){const nx=27,q=w*.94/nx,ny=Math.floor(h*.94/q)-1|1,g=spotGrid(s,23,nx,ny),ox=(w-nx*q)/2,oy=(h-ny*q)/2;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=g(i,j);if(!a)continue;x.fillStyle=a<0?C.land:C.or;x.beginPath();x.arc(ox+(i+.5)*q,oy+(j+.5)*q,Math.max(.5,q*.47*Math.abs(a)),0,7);x.fill()}}
+function spotGrid(s,n,nx=n,ny=n){const q=56/n,m=nx>>1,k=ny>>1;return(i,j)=>{const d=Math.abs(i-m)+Math.abs(j-k);if(d<3)return 0;const x=Math.floor(wrapX(s.x+(i-m)*q)*MW/BW),y=Math.floor((s.y+(j-k)*q)*MH/BH);return mask&&y>=0&&y<MH&&mask[y*MW+x]?-.5:0}}
 /* one value's cover, in a square of the canvas. with a genre as its ground (under), the quiet dots around the figure draw that genre's pattern in the grille's grey */
+/* a cover's shape says what it is before its name does: a station is always a circle, a tag never is. each kind of tag has a shape of its own, and a genre the one of its family.
+   the shape holds the grille, and its outline goes out behind it like a wave, off the edge of the cover.
+   shapes are drawn from -1 to 1, and all their parts turn the same way, so they join into one */
+const SHAPE=(()=>{const T=Math.PI*2,dot=(p,x,y,r)=>{p.moveTo(x+r,y);p.arc(x,y,r,0,T);p.closePath()},
+  box=(p,x,y,w,h,a,b=a,c=a,d=a)=>{p.moveTo(x+a,y);p.arcTo(x+w,y,x+w,y+h,b);p.arcTo(x+w,y+h,x,y+h,c);p.arcTo(x,y+h,x,y,d);p.arcTo(x,y,x+w,y,a);p.closePath()},
+  poly=(p,l)=>{l.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath()},round=(n,at)=>Array.from({length:n},(_,i)=>at(i/n*T-T/4,i)),make=f=>{const p=new Path2D();f(p);return p};
+  const S={station:p=>dot(p,0,0,1),
+    pills:p=>{for(const i of [0,1,2])box(p,-1+i*.6,-1+i*.18,.8,1.64,.4)}, // three side by side, each a step lower
+    decks:p=>{for(const i of [0,1,2])box(p,i%2?-1:-.72,-1+i*.66,1.72,.68,.34)}, // three on top of each other, the middle one pushed out
+    lean:p=>{const q=new Path2D();box(q,-.98,-1,.94,2,.3);box(q,.04,-1,.94,2,.3);p.addPath(q,new DOMMatrix([.86,0,-.3,1,0,0]))},
+    spikes:p=>poly(p,round(22,(a,i)=>[Math.cos(a)*(i%2?.72:1.04),Math.sin(a)*(i%2?.72:1.04)])),
+    crown:p=>{box(p,-1,-1,.9,2,.45);box(p,.1,-1,.9,2,.45);poly(p,[[-.55,-.2],[-.3,-.62],[-.15,-.42],[0,-.9],[.15,-.42],[.3,-.62],[.55,-.2],[.55,.5],[.3,.8],[.15,.6],[0,1],[-.15,.6],[-.3,.8],[-.55,.5]])},
+    steps:p=>{dot(p,-.48,.48,.52);dot(p,0,0,.56);dot(p,.48,-.48,.52)},
+    petals:p=>{dot(p,0,0,.72);for(const [x,y] of round(8,a=>[Math.cos(a)*.68,Math.sin(a)*.68]))dot(p,x,y,.32)},
+    cloud:p=>{dot(p,-.5,.12,.5);dot(p,.5,.12,.5);dot(p,0,-.28,.56);box(p,-.62,0,1.24,.62,.3)},
+    violin:p=>{dot(p,0,-.5,.5);dot(p,0,.36,.64);box(p,-.4,-.4,.8,.7,.1)},
+    domes:p=>{box(p,-1,-.1,1.04,.94,.52,.52,0,0);box(p,-.04,-.1,1.04,.94,.52,.52,0,0);box(p,-.6,-.84,1.2,1.2,.6,.6,0,0)},
+    sway:p=>{box(p,-1,-1,1.5,1.06,.53,.53,0,.53);box(p,-.5,-.06,1.5,1.06,0,.53,.53,.53)},
+    gem:p=>{for(const [x,y] of [[0,-.48],[.48,0],[0,.48],[-.48,0]])poly(p,[[x,y-.52],[x+.52,y],[x,y+.52],[x-.52,y]])},
+    pair:p=>{dot(p,-.38,-.2,.62);dot(p,.38,.2,.62)},
+    waves:p=>{for(const i of [0,1,2,3])box(p,i%2?-.78:-1,-.96+i*.48,1.78,.5,.25)},
+    arches:p=>{box(p,-1,-.84,1.02,1.68,.5,.5,.06,.06);box(p,-.02,-.84,1.02,1.68,.5,.5,.06,.06)}, // one for each numeral
+    bubble:p=>box(p,-.94,-.94,1.88,1.88,.94,.94,.94,.06), // a word spoken
+    sheet:p=>box(p,-.92,-.92,1.84,1.84,.06,.8,.06,.8),
+    clover:p=>{for(const [x,y] of [[-.44,-.44],[.44,-.44],[.44,.44],[-.44,.44]])dot(p,x,y,.56);box(p,-.5,-.5,1,1,.1)}};
+  return Object.fromEntries(Object.entries(S).map(([k,f])=>[k,make(f)]))})();
+const GSHAPE={pads:'pills',echo:'pills',bend:'pills',beat:'decks',step:'decks',slant:'lean',hatch:'lean',zig:'spikes',star:'spikes',snow:'spikes',rings:'crown',notes:'steps',swirl:'petals',ball:'petals',disc:'petals',burst:'petals',glow:'cloud',staff:'violin',hills:'domes',sway:'sway',weave:'gem',braid:'pair',print:'sheet',lanes:'sheet',turns:'sheet',stairs:'sheet',sends:'sheet'},
+  KSHAPE={spot:'station',mood:'waves',era:'arches',topic:'sheet',lang:'bubble',country:'clover',region:'clover',saved:'clover'},shapeOf=(f,v)=>SHAPE[f==='genre'?GSHAPE[famOf(v)]:v==='oldies'?'petals':KSHAPE[f]];
+/* the shape and its echoes in a box of the canvas, then what it holds, in(left, top, side). the echoes go one of eight ways, the tag's own */
+function drawShape(x,P,key,ox,oy,w,h,small,ground,face,inside){const m=Math.min(w,h),wide=w>h*1.2,a=wide?[0,.35,-.35][hseed(key+'a')*3|0]:(hseed(key+'a')*8|0)*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a),r=m*(wide?.4:.36),k=Math.max(Math.abs(dx),Math.abs(dy)),step=m*(small?.085:.052)/k**.5,
+  cx=wide?ox+r+m*.1:ox+w/2-dx*m*.09/k,cy=oy+h/2-(wide?dy*.1:dy*.09/k)*m,lw=Math.max(1,small?m*.02:Math.min(m*.0085,1.5*dpr)),n=Math.ceil((wide?w:m*.95)/step);
+  const at=i=>{x.save();x.translate(cx+dx*step*i,cy+dy*step*i);x.scale(r,r)};x.save();x.beginPath();x.rect(ox,oy,w,h);x.clip();
+  for(let i=n;i>=0;i--){at(i);x.lineWidth=lw*2/r;x.lineJoin='round';x.strokeStyle=ground?C.bg:C.ink;x.stroke(P);if(!i)x.fillStyle=face;else if(ground)x.fillStyle=ground;else x.globalCompositeOperation='destination-out';x.fill(P);x.restore()} // filling over the stroke leaves only the outline of the whole
+  at(0);x.clip(P);x.setTransform(1,0,0,1,0,0);inside(cx-r,cy-r,r*2);x.restore();x.restore()}
 const patOf=(f,v,n,small)=>{const kind=f==='mood'?'wave':f==='topic'?TFIELD[v]||'turns':v==='oldies'?'disc':famOf(v),p=hseed(f+v),F=FIELD[kind],k=f==='mood'?MSPEED[v]||4:(3+hseed(v+'k')*2.2)*(small?.8:1);return(i,j)=>crisp(F(i/(n-1)*2-1,j/(n-1)*2-1,k,p,i,j,n))};
-function drawCover(x,f,v,ox,oy,w,small,under){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?15:land?23:21):small?11:17,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
-  if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,w)} // otherwise the surface under it shows, a shade darker on a tile
-  const g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small);
-  const ground=under&&patOf('genre',under,n,small),pad=w*.07,q=(w-pad*2)/n,base=fine?.15:.1;
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
-    if(ground&&(quiet||r<.3)){quiet=true;r=.15+(flip?.55:.8)*ground(i,j)}
-    x.fillStyle=quiet?(flip?C.mute:C.land):spot?C.or:flip?C.bg:C.dot;x.beginPath();x.arc(ox+pad+(i+.5)*q,oy+pad+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}}
+function drawCover(x,f,v,ox,oy,w,small,under,h=w){const spot=f==='spot',land=f==='country'||f==='region'||f==='saved'||spot,num=f==='era'&&v!=='oldies',fine=land||num||f==='lang',n=fine?(small?13:land?23:21):small?9:15,flip=f==='saved'||!land&&hseed(v+(under||'')+'~')>.72;
+  if(flip){x.fillStyle=C.ink;x.fillRect(ox,oy,w,h)} // otherwise the surface under it shows, a shade darker on a tile
+  const light=flip||spot,g=spot?spotGrid(v,n):land?placeGrid(v,n,f,under):f==='lang'?glyphGrid(glyphOf(v),n):num?glyphGrid(v.replace(/^\d\d(?=\d\d)|s$/g,''),n):patOf(f,v,n,small),ground=under&&patOf('genre',under,n,small),base=fine?.15:.1;
+  drawShape(x,shapeOf(f,v),spot?v.id:f+v,ox,oy,w,h,small,flip?C.ink:'',light?C.bg:C.ink,(l,t,s)=>{const q=s/n;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=g(i,j);let r=Math.abs(a),quiet=a<0;if(land){if(!r)continue}else{r=base+(1-base)*Math.min(1,r);quiet=r<=.16} // even the quiet dots show: it's a grille
+      if(ground&&(quiet||r<.3)){quiet=true;r=.15+.6*ground(i,j)}
+      x.fillStyle=quiet?(light?C.land:C.mute):light?C.dot:C.bg;x.beginPath();x.arc(l+(i+.5)*q,t+(j+.5)*q,Math.max(.5,q*.47*r),0,7);x.fill()}
+    if(spot){x.fillStyle=C.or;x.beginPath();x.arc(l+s/2,t+s/2,s*(small?.15:.075),0,7);x.fill()}})}
 function paintCover(c){const w=Math.round(c.parentNode.clientWidth*dpr),ht=Math.round(c.parentNode.clientHeight*dpr);if(!w||!C.ink)return;const x=c.getContext('2d'),vs=c._vs,small=c.parentNode.clientWidth<80;
-  if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawWide(x,vs[0][1],w,ht);return}c.width=c.height=w;
+  if(vs[0][0]==='spot'&&ht<w*.8){c.width=w;c.height=ht;drawCover(x,...vs[0],0,0,w,false,'',ht);return}c.width=c.height=w;
   if(vs.length<2){drawCover(x,...vs[0],0,0,w,small);return}
   const gi=vs.findIndex(([f,v])=>f==='genre');if(vs.length===2&&gi>=0&&!/genre|topic/.test(vs[1-gi][0])){drawCover(x,...vs[1-gi],0,0,w,small,vs[gi][1]);return} // a genre and one other tag make one picture: Germany, its land in rock's stripes
   const h=w/2,four=vs.length>3?vs:vs.length===3?[...vs,vs[0]]:[vs[0],vs[1],vs[1],vs[0]];four.slice(0,4).forEach((z,i)=>drawCover(x,...z,i%2*h,(i>>1)*h,h,true))} // other mixes share the cover, four up; so do a genre and a topic, since one pattern over another reads as neither
