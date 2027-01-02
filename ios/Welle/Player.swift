@@ -133,7 +133,13 @@ enum LockCover {
             }
             c.setFillColor(UIColor(Tok.sunk).resolvedColor(with: look).cgColor)
             c.fill(CGRect(x: 0, y: 0, width: side, height: side))
-            for q in a.squares { dots(q.quiet, Tok.land); dots(q.on, Tok.or) }
+            for q in a.squares { // a station's shape is a circle
+                let r = CGFloat(q.r) * side, face = CGRect(x: CGFloat(q.cx) * side - r, y: CGFloat(q.cy) * side - r, width: 2 * r, height: 2 * r)
+                c.setFillColor(UIColor(Tok.bg).resolvedColor(with: look).cgColor)
+                c.fillEllipse(in: face)
+                c.addEllipse(in: face); c.clip()
+                dots(q.quiet, Tok.land); dots(q.on, Tok.or)
+            }
         }
     }
 }

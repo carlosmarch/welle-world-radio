@@ -7,6 +7,8 @@ struct Release {
     var new: [String] = [], better: [String] = [], fixed: [String] = []
 
     static let all: [Release] = [
+        Release(version: "2.17.1", date: "2027-01-02", title: "Covers with a shape", picture: "Genres in Browse: each cover is a shape of dots, its outline repeating behind it like a wave",
+                better: ["Every kind of tag has a cover with a shape of its own: slabs for rock, steps for jazz, arches for decades", "Stations are always a plain circle, so you can tell them from tags at a glance"]),
         Release(version: "2.17.0", date: "2027-01-02", title: "Mixes, themes and genres on the rise", picture: "Mixed for you: Jazz · Chill and Soul · France, each on one cover, with its stations under it",
                 new: ["Mixed for you pairs the genres you like with a mood, a decade or a place. Tap one to tune it, hold it to save or share it",
                       "A theme a day in Browse, such as After dark or Play it back: a title and a few covers to start from",
