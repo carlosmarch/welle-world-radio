@@ -82,6 +82,7 @@ const paired=()=>({mail:new Map,ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like
 /* a browser's address bar over the page, and a link as a chat shows it: the two things Welle can't draw itself */
 const bar=(p,t,y=12)=>p.evaluate(([t,y])=>{let b=document.getElementById('shotbar');if(!b){b=document.createElement('div');b.id='shotbar';b.style.cssText=`position:fixed;left:16px;right:16px;top:${y}px;height:48px;z-index:99;border-radius:24px;background:var(--sunk);color:var(--ink);font:500 16px/48px "Inter Tight",sans-serif;text-align:center;overflow:hidden;white-space:nowrap;box-shadow:0 0 0 1px var(--line)`;document.body.append(b)}b.innerHTML=t},[t,y]);
 const SCENE={
+  '2.17.1':{o:{h:700},y:164,n:1,go:async p=>{await browse(p);await chip(p,'Genres');await wait(p,1500)}},
   '2.17.0':{o:{h:700,store:{...TASTE}},y:118,n:1,go:async p=>{await browse(p);await to(p,'h2|^Mixed',150)}},
   '2.16.4':{o:{h:700},y:120,n:1,go:async p=>{await settings(p);await row(p,'What’s new');await wait(p,2000);for(let i=0;i<2;i++){await p.evaluate(()=>{const b=document.getElementById('nbody'),i=b.querySelector('[data-src*="new-2.13.0"]');b.scrollTop+=i.getBoundingClientRect().top-205});await wait(p,2500)}}},
   '2.16.0':{o:{h:700,at:'2027-01-01T06:30:00Z'},y:120,n:96,still:60,go:async p=>{await browse(p);for(let i=0;i<2;i++)await to(p,'.dawn',130)},from:[320,400],keys:[[30,'.dawn .rnext','tap'],[72,[330,390]]]},
